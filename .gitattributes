@@ -1,0 +1,7 @@
+# Historical data and test fixtures include byte-level comparisons.
+* -text
+*.png binary
+*.ico binary
+*.mp3 binary
+*.wav binary
+*.ogg binary

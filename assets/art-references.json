@@ -1,0 +1,128 @@
+{
+  "revision": "1.3-equipment-long-pk",
+  "method": "Original code-native pixel art. Reference pages were consulted for silhouette and exterior equipment features; no photographs were copied into the sprites.",
+  "scope": "64x64 stylized character gameplay sprites, with 96x64 wide PK arms and emplacement frames; not engineering drawings or a change to statistics.",
+  "characterDesign": "Original alternate-world factions with refined helmet mounts, split lenses, mask vents, ear seals, chin harnesses, plate-carrier closures, pouch flaps, radio displays, cables, gloves, knee straps, boot laces and toe caps; no specific real unit uniform is claimed.",
+  "modernInfantry152": {
+    "revision": "1.52-modern-infantry",
+    "scope": "Original pixel infantry and faction-specific heavy armor. Public uniform and gear imagery informs cosmetic shapes and colors.",
+    "US": {
+      "references": ["https://www.army.mil/article/218172/army_returns_life_saving_helmet_to_soldier_unveils_new_protective_gear"],
+      "visualFocus": "Tight helmet and rail silhouette, sage and sand cloth, modular carrier"
+    },
+    "Russia": {
+      "references": ["https://www.rostec.ru/media/news/zashchita-dlya-zashchitnikov-prodolzhenie/"],
+      "visualFocus": "Rounded helmet, olive block camouflage, layered darker armor"
+    },
+    "Europe": {
+      "references": ["https://www.bundeswehr.de/de/die-uniformen-der-bundeswehr-eine-kleine-auswahl-101994", "https://www.bundeswehr.de/de/ausruestung-technik-bundeswehr/persoenliche-ausruestung-bekleidung"],
+      "visualFocus": "Cool slate-green camouflage, low-profile helmet, segmented modular carrier"
+    },
+    "heavyArmor": "Fictional matching game armor for each faction"
+  },
+  "weapons": {
+    "AK": {
+      "reference": "AK family",
+      "features": "Wooden furniture, curved ribbed magazine, distinct gas tube and raised front sight",
+      "source": "https://www.rostec.ru/media/news/avtomat-kalashnikova-evolyutsiya-legendy/"
+    },
+    "Abakan": {
+      "reference": "AN-94",
+      "features": "Long rectangular upper receiver, polymer stock, inclined magazine and compact sight housing",
+      "source": "https://kalashnikov.club/a/an-94-abakan-pobeditel-ne-stavshiy-osnovnym"
+    },
+    "VAL": {
+      "reference": "AS Val",
+      "features": "Skeleton folding stock, short receiver and long integral suppressor",
+      "source": "https://rosguard.gov.ru/page/index/specialnyj-avtomat-val"
+    },
+    "M7": {
+      "reference": "MCX SPEAR / M7 design language",
+      "features": "Tan modular furniture, extended slotted handguard, box magazine and optic",
+      "source": "https://api.army.mil/e2/c/downloads/2025/06/03/167e7d2f/army-equipment-for-festival.pdf"
+    },
+    "M240": {
+      "reference": "FN M240B",
+      "features": "Dark polymer stock, steel receiver, carrying handle, barrel heat shield, feed belt and bipod",
+      "source": "https://fnamerica.com/products/machine-guns/fn-m240b/"
+    },
+    "PK": {
+      "reference": "PK / PKM family",
+      "features": "Long PKM-family barrel, separate gas tube, conical flash hider, front-sight block, riveted receiver, wooden skeleton stock, visible belt and ammunition box, folding bipod and reinforced emplacement tripod; about 1.6 times the former source-pixel gun length.",
+      "source": "https://roe.ru/pdfs/pdf_7081.pdf"
+    },
+    "RiotSMG": {
+      "reference": "MP5-family exterior cues with fictional shield equipment",
+      "features": "Compact receiver, slim barrel, box magazine and compact optic",
+      "source": "https://www.heckler-koch.com/en/Products/Military%20and%20Law%20Enforcement/Submachine%20guns/MP5"
+    },
+    "USAS12": {
+      "reference": "USAS-12",
+      "features": "Bulky straight-line receiver, integral carrying handle, separate pistol grip and drum magazine",
+      "source": "https://www.atf.gov/media/19796/download",
+      "sourceScope": "Only physical exterior descriptions were used; no legal conclusions are presented by the game."
+    },
+    "Toz": {
+      "reference": "TOZ hunting-shotgun design language",
+      "features": "Wood furniture, hinged breech, paired shells and metal barrel assembly",
+      "source": "https://itoz.ru/upload/iblock/98d/pvvuvd4esbgrqjopth3z1u0ixlmhl6nb/udarnik_282188.pdf",
+      "sourceScope": "Factory publication establishes its hunting-shotgun exterior; the game's generic Toz name is not asserted to be a precise production variant."
+    },
+    "DoubleBarrel": {
+      "reference": "Generic break-action double shotgun",
+      "features": "Twin barrels, wood stock and hinged breech",
+      "fictionalized": true
+    },
+    "Uboyneg": {
+      "reference": "Original fictional heavy rifle",
+      "features": "Wood stock, raised optic, heavy barrel, bolt motion and top-loading animation",
+      "fictionalized": true
+    },
+    "Varlet": {
+      "reference": "Original fictional compact submachine gun",
+      "features": "Wire stock, short receiver, compact barrel and long box magazine",
+      "fictionalized": true
+    },
+    "Blade": {
+      "reference": "Original fictional cleaver",
+      "features": "Chipped steel edge, wear marks, guard and wrapped grip",
+      "fictionalized": true
+    }
+  },
+  "animation": {
+    "walkFrames": 20,
+    "runFrames": 20,
+    "reloadFrames": 24,
+    "reloadStyles": [
+      "magazine",
+      "drum",
+      "belt",
+      "break",
+      "single"
+    ],
+    "reloadTiming": "Normalized animation progress is bound to the original weapon and faction reload duration.",
+    "tilePacking": "Mixed-width frames share deduplicated atlas tiles; long PK frames occupy two base cells while ordinary character scale remains unchanged.",
+    "pkFrameSize": [
+      96,
+      64
+    ],
+    "pkMuzzle": {
+      "x": 85,
+      "shoulderX": 30,
+      "y": 35,
+      "shoulderY": 35
+    }
+  },
+  "vehicles": {
+    "Bradley": {
+      "reference": "US Army M2/M3 Bradley exterior",
+      "features": "Sloped glacis, angular high hull and turret, six visible road wheels, segmented side skirts, long autocannon barrel, turret-side launcher box, periscopes and antenna; original game pixel drawing",
+      "sources": [
+        "https://www.baesystems.com/en/product/bradley-fighting-vehicle",
+        "https://www.dvidshub.net/image/7484145/2022-09-06-2-15-cav-bradley-fighting-vehicle-live-fire-training-exercise"
+      ],
+      "gameLoadout": "Area-damage cannon plus separately aimed roof heavy machine gun as requested; all numerical values are game balance",
+      "photosCopiedIntoGame": false
+    }
+  }
+}

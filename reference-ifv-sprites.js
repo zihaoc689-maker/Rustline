@@ -1,0 +1,53 @@
+// Registrations on the supplied left-facing PNGs. The source art remains intact.
+export const REFERENCE_IFV_SPRITES = Object.freeze({
+ BMPT: {
+  file: 'reference-vehicles/bmpt.png',
+  origin: [887, 858],
+  scale: .231,
+  bounds: [124, 38, 1650, 861],
+  turretRing: [1010, 432],
+  // Keep the hull optics at x=753–886 and the adjacent deck hatches fixed.
+  turret: [[0,0],[1774,0],[1774,409],[1208,409],[1100,409],[1100,432],[901,432],[901,345],[0,345]],
+  gunMask: [[420,256],[740,256],[740,311],[420,311]],
+  gunLayer: [420,257,429,56],
+  pivot: [829,284],
+  tip: [426,284],
+  wheels: {centers:[[407,766],[592,766],[775,766],[960,766],[1143,766],[1327,766]],radius:59,core:40},
+  tread: {left:359,right:1386,top:836,bottom:850,sourceX:497,pitch:46},
+  damage: {hull:[[513,614],[847,655],[1198,581]],turret:[[936,281],[1152,308]]},
+ },
+ Bradley: {
+  file: 'reference-vehicles/bradley.png',
+  origin: [886, 856],
+  scale: .220,
+  bounds: [116, 37, 1657, 859],
+  turretRing: [936,393],
+  // The raised left-side hull fittings and right-side deck rail are stationary.
+  turret: [[0,0],[1774,0],[1774,324],[1365,324],[1232,348],[1229,372],[1203,390],[625,393],[618,331],[0,331]],
+  gunMask: [[350,239],[638,239],[638,254],[631,281],[615,304],[615,320],[350,320]],
+  gunLayer: [350,239,310,81],
+  pivot: [663,278],
+  tip: [354,278],
+  roof: {pivot:[876,164],tip:[715,164]},
+  wheels: {centers:[[451,753],[628,753],[807,753],[985,753],[1160,753],[1336,753]],radius:66,core:47},
+  tread: {left:421,right:1371,top:830,bottom:846,sourceX:777,pitch:71},
+  damage: {hull:[[577,501],[940,608],[1429,528]],turret:[[790,307],[1084,289]]},
+ },
+ CV90: {
+  file: 'reference-vehicles/cv90.png',
+  origin: [889, 854],
+  scale: .218,
+  bounds: [70, 67, 1707, 858],
+  turretRing: [1054,414],
+  turret: [[0,0],[1774,0],[1774,376],[1554,376],[1440,394],[1315,394],[1315,405],[1298,412],[660,417],[621,411],[611,389],[0,389]],
+  gunMask: [[157,285],[413,285],[413,293],[637,293],[697,300],[645,351],[616,387],[581,387],[581,376],[522,376],[522,367],[407,367],[407,371],[157,371]],
+  gunLayer: [157,284,590,105],
+  pivot: [732,326],
+  tip: [163,326],
+  // The existing horizontal fixture on top supplies the independent roof barrel.
+  roof: {pivot:[1297,154],tip:[1236,154],layer:[1233,138,78,32],mask:[[1233,138],[1287,138],[1287,169],[1233,169]]},
+  wheels: {centers:[[398,762],[558,762],[716,762],[875,762],[1031,762],[1192,762],[1349,762]],radius:60,core:40},
+  tread: {left:395,right:1405,top:829,bottom:846,sourceX:654,pitch:52},
+  damage: {hull:[[445,553],[744,647],[1450,553]],turret:[[850,351],[1174,334]]},
+ },
+});

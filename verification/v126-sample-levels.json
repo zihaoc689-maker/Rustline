@@ -1,0 +1,42 @@
+[
+  {
+    "file": "assets/audio/AbramsCoax.wav",
+    "full": {
+      "rms": 0.09761559907772364
+    },
+    "source": "Historical measurements preserved in assets/weapon-audio/manifest.json",
+    "method": "Electron OfflineAudioContext decoded RMS over all channels and the full clip"
+  },
+  {
+    "file": "assets/weapon-audio/coax.mp3",
+    "full": {
+      "rms": 0.1370897691475504
+    },
+    "source": "Historical measurements preserved in assets/weapon-audio/manifest.json",
+    "method": "Electron OfflineAudioContext decoded RMS over all channels and the full clip"
+  },
+  {
+    "file": "assets/audio/AbramsRemote.wav",
+    "full": {
+      "rms": 0.09784716128766226
+    },
+    "source": "Historical measurements preserved in assets/weapon-audio/manifest.json",
+    "method": "Electron OfflineAudioContext decoded RMS over all channels and the full clip"
+  },
+  {
+    "file": "assets/weapon-audio/remote.mp3",
+    "full": {
+      "rms": 0.05955404040878066
+    },
+    "source": "Historical measurements preserved in assets/weapon-audio/manifest.json",
+    "method": "Electron OfflineAudioContext decoded RMS over all channels and the full clip"
+  },
+  {
+    "file": "assets/audio/BradleyHMG.wav",
+    "full": {
+      "rms": 0.09176214769393354
+    },
+    "source": "Historical measurements preserved in assets/weapon-audio/manifest.json",
+    "method": "Electron OfflineAudioContext decoded RMS over all channels and the full clip"
+  }
+]

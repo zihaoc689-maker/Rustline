@@ -1,0 +1,96 @@
+{
+  "version": "1.17.0",
+  "tool": "built-in image_gen.imagegen",
+  "assets": {
+    "abrams": {
+      "file": "abrams-v117.png",
+      "width": 1254,
+      "height": 1254,
+      "mode": "RGBA",
+      "sha256": "1fe13d429567a2a99dd323285178869e0f51eed315613f6d0e0f37ae91c51bb0",
+      "layers": {
+        "hull": {
+          "cell": [
+            0,
+            0,
+            1254,
+            627
+          ],
+          "visibleBboxAlpha64": [
+            39,
+            198,
+            1218,
+            572
+          ]
+        },
+        "turret": {
+          "cell": [
+            0,
+            627,
+            1254,
+            627
+          ],
+          "visibleBboxAlpha64": [
+            162,
+            841,
+            1058,
+            1130
+          ]
+        }
+      },
+      "alpha": {
+        "min": 0,
+        "max": 255,
+        "transparentPixels": 1006325,
+        "saturatedFringePixels": 7183,
+        "saturatedFringeMaximumAlpha": 4,
+        "analysisNote": "Tool-original alpha preserved; saturated red/yellow residual RGB is entirely alpha 1..5, with no high-alpha saturated fringe. Runtime must honor alpha compositing; alpha64 is used for visible bounds only."
+      }
+    },
+    "bradley": {
+      "file": "bradley-v117.png",
+      "width": 1254,
+      "height": 1254,
+      "mode": "RGBA",
+      "sha256": "2e6fe2a323f486f8c0b3748d863d31782c07acf0f1c33476913f9053c3b88c2f",
+      "layers": {
+        "hull": {
+          "cell": [
+            0,
+            0,
+            1254,
+            627
+          ],
+          "visibleBboxAlpha64": [
+            50,
+            156,
+            1217,
+            595
+          ]
+        },
+        "turret": {
+          "cell": [
+            0,
+            627,
+            1254,
+            627
+          ],
+          "visibleBboxAlpha64": [
+            273,
+            791,
+            949,
+            1109
+          ]
+        }
+      },
+      "alpha": {
+        "min": 0,
+        "max": 255,
+        "transparentPixels": 960828,
+        "saturatedFringePixels": 4305,
+        "saturatedFringeMaximumAlpha": 5,
+        "analysisNote": "Tool-original alpha preserved; saturated red/yellow residual RGB is entirely alpha 1..5, with no high-alpha saturated fringe. Runtime must honor alpha compositing; alpha64 is used for visible bounds only."
+      }
+    }
+  }
+}

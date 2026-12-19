@@ -1,0 +1,14 @@
+{
+  "name": "rustline-pixel",
+  "productName": "铁锈前线",
+  "version": "3.0.4",
+  "private": true,
+  "type": "module",
+  "description": "原创像素画风的 2.5D 战术战斗游戏",
+  "main": "desktop/main.cjs",
+  "scripts": {
+    "start": "electron .",
+    "test": "node --test tests/*.test.mjs",
+    "package:win": "powershell -NoProfile -ExecutionPolicy Bypass -File tools/package-win.ps1"
+  }
+}

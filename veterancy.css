@@ -1,0 +1,61 @@
+.hud .unit-card:has(#unit-rank:not([hidden])){display:grid;grid-template-columns:37px minmax(0,1fr);gap:5px 9px;position:relative}
+.hud .unit-card:has(#unit-rank:not([hidden])) .unit-tag{height:35px;width:37px;font-size:15px;letter-spacing:-.3px}
+.hud .unit-card:has(#unit-rank:not([hidden])) #unit-faction{margin-top:2px}
+.hud .unit-card #unit-name,.hud .unit-card #unit-faction{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+#unit-rank{grid-column:1/-1;cursor:help;--rank-color:#a0c7d0;color:var(--rank-color)}
+#unit-rank[data-rank="1"]{--rank-color:#d3e9fa}
+#unit-rank[data-rank="2"]{--rank-color:#f3c26f}
+#unit-rank[data-rank="3"]{--rank-color:#ffe18a}
+#unit-rank .rank-line{display:flex;align-items:baseline;gap:5px;line-height:14px;font-size:11px;font-variant-numeric:tabular-nums;white-space:nowrap}
+#rank-xp{font:600 11px var(--mono)}
+#unit-rank em{font:10px var(--mono);color:#aec0ca;margin-left:auto}
+.rank-track{height:3px;margin-top:3px;background:#304451}
+#rank-bar{display:block;height:100%;background:var(--rank-color);transition:width .2s ease}
+#unit-rank[data-rank="3"] #rank-bar{box-shadow:0 0 6px #ffbb4f55}
+#rank-details{display:none;position:absolute;bottom:calc(100% + 15px);left:0;padding:14px;width:min(320px,85vw);background:#101e29f7;border:1px solid #566874;border-top:2px solid var(--rank-color);box-shadow:0 10px 32px #050a0f70;font-size:12px;line-height:1.6;white-space:normal;pointer-events:none}
+#unit-rank:hover #rank-details,#unit-rank:focus-visible #rank-details{display:block}
+#rank-details strong{font-size:14px}
+#rank-details p{margin:8px 0 0;color:#b4cad5}
+#rank-details p:last-child{color:#f1cf85}
+#rank-details .veteran-tiers{display:flex;gap:5px;margin:5px 0 8px}
+#rank-details .veteran-tiers span{flex:1;text-align:center;padding:3px;background:#253542;color:#a8b7c1;font-size:11px;margin:0}
+#rank-details .veteran-tiers .reached{background:#574528;color:#ffe29f}
+#rank-details .veteran-breakdown{display:grid;grid-template-columns:1fr 1fr;gap:2px 12px}
+#rank-details .veteran-breakdown span{margin:0;font-size:12px;color:#daedf0}
+#battle-feed [data-kind="promotion"]{color:#ffe39c;border-color:#edb659}
+.veteran-report{border:1px solid #435563;background:#192936;padding:11px 13px;line-height:1.55;margin:4px 0 10px}
+.veteran-header,.veteran-best{display:flex;align-items:baseline;justify-content:space-between;gap:7px}
+.veteran-header{padding-bottom:7px;font-size:12px;color:#c2d4de;border-bottom:1px solid #354d61}
+.veteran-best{font-size:14px;color:#ffda86;margin-top:9px}
+.veteran-best strong{font:600 15px var(--mono)}
+.veteran-report p{font-size:12px;color:#adc2cf;margin:3px 0 0}
+.veteran-record{display:flex;gap:6px;margin-top:8px}
+.veteran-record span{flex:1;background:#12212e;padding:4px 7px;font-size:11px;color:#abc1cd;white-space:nowrap}
+.veteran-record b{float:right;font:600 14px var(--mono);color:#edf4eb}
+@media(max-height:740px),(max-width:1000px){
+ .hud .unit-card:has(#unit-rank:not([hidden])){grid-template-columns:32px minmax(0,1fr);gap:3px 7px}
+ .hud .unit-card:has(#unit-rank:not([hidden])) .unit-tag{height:32px;width:32px;font-size:14px}
+ .hud #unit-name{font-size:12px}
+ .hud #unit-faction{font-size:10px}
+ #unit-rank .rank-line{font-size:10px;line-height:13px}
+ .rank-track{margin-top:2px}
+}
+@media(max-width:650px){#unit-rank em{visibility:hidden;width:0}#rank-xp{font-size:10px}}
+
+.promotion-guide{border-top:1px solid var(--rule);padding-top:8px}
+.promotion-guide nav{display:flex;gap:8px;margin:9px 0}
+.promotion-guide nav button{flex:1;font-size:13px;min-height:30px;color:#c9d9de}
+.promotion-guide nav button[aria-pressed=true]{border-color:#67c3d7;background:#204557;color:#b3f3ff}
+.promotion-guide table{width:100%;font-size:13px;font-variant-numeric:tabular-nums;table-layout:fixed;border-collapse:collapse}
+.promotion-guide th,.promotion-guide td{padding:4px;text-align:center}
+.promotion-guide tr:nth-child(odd){background-color:#1e303e}
+.promotion-guide th:first-child{text-align:left;padding-left:13px;font-weight:500}
+.promotion-guide th{color:#b9cfd9}
+.promotion-guide tr:first-child th{color:#eef1ed}
+.promotion-guide td{color:#d4e1ea;font-family:var(--mono)}
+.promotion-guide tr :last-child,.promotion-guide tr:first-child th:last-child{color:#ffe399}
+.promotion-guide canvas{vertical-align:middle;margin-right:5px;image-rendering:pixelated}
+#guide-text .promotion-signature{padding:6px 12px;background:#393329;color:#ffe2a2;border-left:3px solid #f6b957;margin-bottom:9px}
+#guide-text .promotion-values{color:#92d8e5}
+@media(max-height:720px){.promotion-guide th,.promotion-guide td{padding-block:2px}#guide-text .promotion-guide p{font-size:12px;line-height:1.58}}
+@media(max-width:660px){#guide-tabs{display:grid;grid-template-columns:repeat(3,1fr)}.promotion-guide table{font-size:11px}.promotion-guide th:first-child{padding-left:4px}}

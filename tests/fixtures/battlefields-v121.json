@@ -1,0 +1,1950 @@
+{
+  "version": "1.21.0",
+  "source": "Shipped v1.21 runtime geometry, captured before the v1.22 border extension",
+  "authoredLayoutsSHA256": "b45a0b276d8096e4f6b1050f48dd8877306e1aabaf27302fd6b4cac6e277009c",
+  "maps": [
+    {
+      "id": 1,
+      "key": "station",
+      "width": 3900,
+      "depth": 1440,
+      "layout": {
+        "depth": 1440,
+        "title": "双站台与过轨口",
+        "description": "上下站台分担火力；分段轨道沟把中路切开，三处过轨口连接两翼。",
+        "regions": [
+          {
+            "id": "station-north-platform",
+            "kind": "platform",
+            "x": 1950,
+            "z": 325,
+            "w": 2840,
+            "d": 390,
+            "label": "北站台"
+          },
+          {
+            "id": "station-south-platform",
+            "kind": "platform",
+            "x": 1950,
+            "z": 1115,
+            "w": 2840,
+            "d": 390,
+            "label": "南站台"
+          },
+          {
+            "id": "station-track-bed",
+            "kind": "track",
+            "x": 1950,
+            "z": 720,
+            "w": 2600,
+            "d": 270
+          },
+          {
+            "id": "station-crossing0",
+            "kind": "crossing",
+            "x": 1245,
+            "z": 720,
+            "w": 230,
+            "d": 360,
+            "label": "过轨口"
+          },
+          {
+            "id": "station-crossing1",
+            "kind": "crossing",
+            "x": 1950,
+            "z": 720,
+            "w": 230,
+            "d": 360,
+            "label": "过轨口"
+          },
+          {
+            "id": "station-crossing2",
+            "kind": "crossing",
+            "x": 2655,
+            "z": 720,
+            "w": 230,
+            "d": 360,
+            "label": "过轨口"
+          }
+        ],
+        "solids": [
+          {
+            "id": "terrain-station-rail-0",
+            "kind": "railPit",
+            "material": "rail",
+            "x": 970,
+            "z": 720,
+            "w": 280,
+            "d": 220,
+            "h": 28,
+            "blocksProjectiles": false
+          },
+          {
+            "id": "terrain-station-rail-1",
+            "kind": "railPit",
+            "material": "rail",
+            "x": 1530,
+            "z": 720,
+            "w": 260,
+            "d": 220,
+            "h": 28,
+            "blocksProjectiles": false
+          },
+          {
+            "id": "terrain-station-rail-2",
+            "kind": "railPit",
+            "material": "rail",
+            "x": 2370,
+            "z": 720,
+            "w": 260,
+            "d": 220,
+            "h": 28,
+            "blocksProjectiles": false
+          },
+          {
+            "id": "terrain-station-rail-3",
+            "kind": "railPit",
+            "material": "rail",
+            "x": 2930,
+            "z": 720,
+            "w": 280,
+            "d": 220,
+            "h": 28,
+            "blocksProjectiles": false
+          },
+          {
+            "id": "terrain-station-booth-n",
+            "kind": "ticketBooth",
+            "material": "brick",
+            "x": 1200,
+            "z": 210,
+            "w": 240,
+            "d": 150,
+            "h": 100,
+            "blocksProjectiles": true
+          },
+          {
+            "id": "terrain-station-booth-s",
+            "kind": "ticketBooth",
+            "material": "brick",
+            "x": 2700,
+            "z": 1230,
+            "w": 240,
+            "d": 150,
+            "h": 100,
+            "blocksProjectiles": true
+          }
+        ],
+        "covers": [
+          {
+            "x": 800,
+            "z": 400,
+            "w": 110,
+            "d": 60,
+            "h": 75,
+            "type": "crate",
+            "id": "cover0"
+          },
+          {
+            "x": 1500,
+            "z": 390,
+            "w": 130,
+            "d": 65,
+            "h": 75,
+            "type": "sandbag",
+            "id": "cover1"
+          },
+          {
+            "x": 2380,
+            "z": 1060,
+            "w": 110,
+            "d": 60,
+            "h": 75,
+            "type": "crate",
+            "id": "cover2"
+          },
+          {
+            "x": 3100,
+            "z": 1060,
+            "w": 120,
+            "d": 60,
+            "h": 75,
+            "type": "sandbag",
+            "id": "cover3"
+          },
+          {
+            "x": 1850,
+            "z": 440,
+            "w": 110,
+            "d": 60,
+            "h": 75,
+            "type": "crate",
+            "id": "cover4"
+          },
+          {
+            "x": 2030,
+            "z": 990,
+            "w": 110,
+            "d": 60,
+            "h": 75,
+            "type": "crate",
+            "id": "cover5"
+          }
+        ],
+        "routes": [
+          {
+            "id": "north",
+            "label": "北站台",
+            "width": 230,
+            "points": [
+              {
+                "x": 580,
+                "z": 420
+              },
+              {
+                "x": 1950,
+                "z": 420
+              },
+              {
+                "x": 3320,
+                "z": 420
+              }
+            ]
+          },
+          {
+            "id": "south",
+            "label": "南站台",
+            "width": 230,
+            "points": [
+              {
+                "x": 580,
+                "z": 1020
+              },
+              {
+                "x": 1950,
+                "z": 1020
+              },
+              {
+                "x": 3320,
+                "z": 1020
+              }
+            ]
+          },
+          {
+            "id": "transfer",
+            "label": "站间横移",
+            "width": 190,
+            "points": [
+              {
+                "x": 1950,
+                "z": 340
+              },
+              {
+                "x": 1950,
+                "z": 1120
+              }
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "id": 2,
+      "key": "stairs",
+      "width": 3900,
+      "depth": 1600,
+      "layout": {
+        "depth": 1600,
+        "title": "折返楼梯与中层平台",
+        "description": "错位挡墙与坍塌楼梯迫使纵深变线，中央平台可向上下两条通路分流。",
+        "regions": [
+          {
+            "id": "stairs-landing",
+            "kind": "plaza",
+            "x": 1950,
+            "z": 800,
+            "w": 700,
+            "d": 480,
+            "label": "中层平台"
+          },
+          {
+            "id": "stairs-upper-flight",
+            "kind": "stairs",
+            "x": 1100,
+            "z": 520,
+            "w": 650,
+            "d": 420
+          },
+          {
+            "id": "stairs-lower-flight",
+            "kind": "stairs",
+            "x": 2750,
+            "z": 1100,
+            "w": 650,
+            "d": 430
+          },
+          {
+            "id": "stairs-switchback",
+            "kind": "ramp",
+            "x": 1920,
+            "z": 510,
+            "w": 400,
+            "d": 390
+          },
+          {
+            "id": "stairs-lower-landing",
+            "kind": "platform",
+            "x": 1980,
+            "z": 1330,
+            "w": 1100,
+            "d": 220
+          }
+        ],
+        "solids": [
+          {
+            "id": "terrain-stairs-wall-nw",
+            "kind": "retainingWall",
+            "material": "concrete",
+            "x": 1100,
+            "z": 310,
+            "w": 500,
+            "d": 170,
+            "h": 95,
+            "blocksProjectiles": true
+          },
+          {
+            "id": "terrain-stairs-wall-midw",
+            "kind": "retainingWall",
+            "material": "concrete",
+            "x": 1420,
+            "z": 800,
+            "w": 260,
+            "d": 190,
+            "h": 85,
+            "blocksProjectiles": true
+          },
+          {
+            "id": "terrain-stairs-wall-s",
+            "kind": "retainingWall",
+            "material": "concrete",
+            "x": 1950,
+            "z": 1240,
+            "w": 500,
+            "d": 170,
+            "h": 95,
+            "blocksProjectiles": true
+          },
+          {
+            "id": "terrain-stairs-wall-mide",
+            "kind": "retainingWall",
+            "material": "concrete",
+            "x": 2680,
+            "z": 800,
+            "w": 260,
+            "d": 190,
+            "h": 85,
+            "blocksProjectiles": true
+          },
+          {
+            "id": "terrain-stairs-wall-ne",
+            "kind": "retainingWall",
+            "material": "concrete",
+            "x": 2800,
+            "z": 340,
+            "w": 440,
+            "d": 160,
+            "h": 95,
+            "blocksProjectiles": true
+          },
+          {
+            "id": "terrain-stairs-rubble-n",
+            "kind": "rubble",
+            "material": "rubble",
+            "x": 2110,
+            "z": 260,
+            "w": 260,
+            "d": 160,
+            "h": 55,
+            "blocksProjectiles": true
+          },
+          {
+            "id": "terrain-stairs-rubble-se",
+            "kind": "rubble",
+            "material": "rubble",
+            "x": 2960,
+            "z": 1340,
+            "w": 220,
+            "d": 190,
+            "h": 55,
+            "blocksProjectiles": true
+          }
+        ],
+        "covers": [
+          {
+            "x": 1050,
+            "z": 650,
+            "w": 110,
+            "d": 60,
+            "h": 75,
+            "type": "crate",
+            "id": "cover0"
+          },
+          {
+            "x": 1720,
+            "z": 540,
+            "w": 120,
+            "d": 60,
+            "h": 75,
+            "type": "sandbag",
+            "id": "cover1"
+          },
+          {
+            "x": 2210,
+            "z": 1000,
+            "w": 110,
+            "d": 60,
+            "h": 75,
+            "type": "crate",
+            "id": "cover2"
+          },
+          {
+            "x": 2900,
+            "z": 1040,
+            "w": 130,
+            "d": 60,
+            "h": 75,
+            "type": "sandbag",
+            "id": "cover3"
+          },
+          {
+            "x": 1120,
+            "z": 1240,
+            "w": 110,
+            "d": 60,
+            "h": 75,
+            "type": "crate",
+            "id": "cover4"
+          },
+          {
+            "x": 2220,
+            "z": 1430,
+            "w": 110,
+            "d": 60,
+            "h": 75,
+            "type": "crate",
+            "id": "cover5"
+          }
+        ],
+        "routes": [
+          {
+            "id": "upper",
+            "label": "上层折返",
+            "width": 220,
+            "points": [
+              {
+                "x": 600,
+                "z": 560
+              },
+              {
+                "x": 1150,
+                "z": 560
+              },
+              {
+                "x": 1750,
+                "z": 650
+              },
+              {
+                "x": 2350,
+                "z": 540
+              },
+              {
+                "x": 3300,
+                "z": 600
+              }
+            ]
+          },
+          {
+            "id": "lower",
+            "label": "下层绕行",
+            "width": 230,
+            "points": [
+              {
+                "x": 600,
+                "z": 1120
+              },
+              {
+                "x": 1500,
+                "z": 1060
+              },
+              {
+                "x": 2380,
+                "z": 1050
+              },
+              {
+                "x": 2850,
+                "z": 1160
+              },
+              {
+                "x": 3300,
+                "z": 1160
+              }
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "id": 3,
+      "key": "warehouse",
+      "width": 3900,
+      "depth": 1800,
+      "layout": {
+        "depth": 1800,
+        "title": "货架巷道与横向装卸道",
+        "description": "六组高货架形成独立纵向巷道，中段装卸道与货架端口允许横向包抄。",
+        "regions": [
+          {
+            "id": "warehouse-shed",
+            "kind": "warehouseFloor",
+            "x": 1950,
+            "z": 900,
+            "w": 2800,
+            "d": 1540
+          },
+          {
+            "id": "warehouse-cross-aisle",
+            "kind": "aisle",
+            "x": 1950,
+            "z": 900,
+            "w": 2800,
+            "d": 340,
+            "label": "横向装卸道"
+          },
+          {
+            "id": "warehouse-aisle-w",
+            "kind": "aisle",
+            "x": 1550,
+            "z": 900,
+            "w": 330,
+            "d": 1480
+          },
+          {
+            "id": "warehouse-aisle-e",
+            "kind": "aisle",
+            "x": 2350,
+            "z": 900,
+            "w": 330,
+            "d": 1480
+          }
+        ],
+        "solids": [
+          {
+            "id": "terrain-warehouse-shelf-0",
+            "kind": "shelf",
+            "material": "steel",
+            "x": 1150,
+            "z": 450,
+            "w": 190,
+            "d": 560,
+            "h": 115,
+            "blocksProjectiles": true
+          },
+          {
+            "id": "terrain-warehouse-shelf-1",
+            "kind": "shelf",
+            "material": "steel",
+            "x": 1950,
+            "z": 450,
+            "w": 190,
+            "d": 560,
+            "h": 115,
+            "blocksProjectiles": true
+          },
+          {
+            "id": "terrain-warehouse-shelf-2",
+            "kind": "shelf",
+            "material": "steel",
+            "x": 2750,
+            "z": 450,
+            "w": 190,
+            "d": 560,
+            "h": 115,
+            "blocksProjectiles": true
+          },
+          {
+            "id": "terrain-warehouse-shelf-3",
+            "kind": "shelf",
+            "material": "steel",
+            "x": 1150,
+            "z": 1350,
+            "w": 190,
+            "d": 560,
+            "h": 115,
+            "blocksProjectiles": true
+          },
+          {
+            "id": "terrain-warehouse-shelf-4",
+            "kind": "shelf",
+            "material": "steel",
+            "x": 1950,
+            "z": 1350,
+            "w": 190,
+            "d": 560,
+            "h": 115,
+            "blocksProjectiles": true
+          },
+          {
+            "id": "terrain-warehouse-shelf-5",
+            "kind": "shelf",
+            "material": "steel",
+            "x": 2750,
+            "z": 1350,
+            "w": 190,
+            "d": 560,
+            "h": 115,
+            "blocksProjectiles": true
+          },
+          {
+            "id": "terrain-warehouse-loading-w",
+            "kind": "cargoStack",
+            "material": "cargo",
+            "x": 1550,
+            "z": 900,
+            "w": 230,
+            "d": 180,
+            "h": 82,
+            "blocksProjectiles": true
+          },
+          {
+            "id": "terrain-warehouse-loading-e",
+            "kind": "cargoStack",
+            "material": "cargo",
+            "x": 2350,
+            "z": 900,
+            "w": 230,
+            "d": 180,
+            "h": 82,
+            "blocksProjectiles": true
+          }
+        ],
+        "covers": [
+          {
+            "x": 840,
+            "z": 900,
+            "w": 110,
+            "d": 60,
+            "h": 75,
+            "type": "crate",
+            "id": "cover0"
+          },
+          {
+            "x": 3070,
+            "z": 900,
+            "w": 110,
+            "d": 60,
+            "h": 75,
+            "type": "crate",
+            "id": "cover1"
+          },
+          {
+            "x": 1550,
+            "z": 240,
+            "w": 140,
+            "d": 70,
+            "h": 75,
+            "type": "sandbag",
+            "id": "cover2"
+          },
+          {
+            "x": 2350,
+            "z": 1560,
+            "w": 140,
+            "d": 70,
+            "h": 75,
+            "type": "sandbag",
+            "id": "cover3"
+          },
+          {
+            "x": 1550,
+            "z": 1320,
+            "w": 110,
+            "d": 60,
+            "h": 75,
+            "type": "crate",
+            "id": "cover4"
+          },
+          {
+            "x": 2350,
+            "z": 460,
+            "w": 110,
+            "d": 60,
+            "h": 75,
+            "type": "crate",
+            "id": "cover5"
+          }
+        ],
+        "routes": [
+          {
+            "id": "cross",
+            "label": "装卸横道",
+            "width": 220,
+            "points": [
+              {
+                "x": 600,
+                "z": 900
+              },
+              {
+                "x": 1260,
+                "z": 900
+              },
+              {
+                "x": 1500,
+                "z": 1110
+              },
+              {
+                "x": 1950,
+                "z": 900
+              },
+              {
+                "x": 2370,
+                "z": 690
+              },
+              {
+                "x": 3300,
+                "z": 900
+              }
+            ]
+          },
+          {
+            "id": "north",
+            "label": "货架北侧",
+            "width": 220,
+            "points": [
+              {
+                "x": 600,
+                "z": 120
+              },
+              {
+                "x": 3300,
+                "z": 120
+              }
+            ]
+          },
+          {
+            "id": "south",
+            "label": "货架南侧",
+            "width": 220,
+            "points": [
+              {
+                "x": 600,
+                "z": 1680
+              },
+              {
+                "x": 3300,
+                "z": 1680
+              }
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "id": 4,
+      "key": "tunnel",
+      "width": 3900,
+      "depth": 1320,
+      "layout": {
+        "depth": 1320,
+        "title": "三联隧道与维修联络口",
+        "description": "上下支洞与破碎主洞平行展开，联络口切换洞线，主洞坍塌处必须绕行。",
+        "regions": [
+          {
+            "id": "tunnel-bore-n",
+            "kind": "tunnel",
+            "x": 1950,
+            "z": 220,
+            "w": 2800,
+            "d": 300,
+            "label": "北侧洞"
+          },
+          {
+            "id": "tunnel-bore-m",
+            "kind": "tunnel",
+            "x": 1950,
+            "z": 660,
+            "w": 2800,
+            "d": 300,
+            "label": "主洞"
+          },
+          {
+            "id": "tunnel-bore-s",
+            "kind": "tunnel",
+            "x": 1950,
+            "z": 1100,
+            "w": 2800,
+            "d": 300,
+            "label": "南侧洞"
+          },
+          {
+            "id": "tunnel-link",
+            "kind": "crossing",
+            "x": 1950,
+            "z": 660,
+            "w": 620,
+            "d": 1160,
+            "label": "联络通道"
+          }
+        ],
+        "solids": [
+          {
+            "id": "terrain-tunnel-divider-0",
+            "kind": "tunnelWall",
+            "material": "concrete",
+            "x": 1200,
+            "z": 430,
+            "w": 700,
+            "d": 105,
+            "h": 105,
+            "blocksProjectiles": true
+          },
+          {
+            "id": "terrain-tunnel-divider-1",
+            "kind": "tunnelWall",
+            "material": "concrete",
+            "x": 2700,
+            "z": 430,
+            "w": 700,
+            "d": 105,
+            "h": 105,
+            "blocksProjectiles": true
+          },
+          {
+            "id": "terrain-tunnel-divider-2",
+            "kind": "tunnelWall",
+            "material": "concrete",
+            "x": 1200,
+            "z": 890,
+            "w": 700,
+            "d": 105,
+            "h": 105,
+            "blocksProjectiles": true
+          },
+          {
+            "id": "terrain-tunnel-divider-3",
+            "kind": "tunnelWall",
+            "material": "concrete",
+            "x": 2700,
+            "z": 890,
+            "w": 700,
+            "d": 105,
+            "h": 105,
+            "blocksProjectiles": true
+          },
+          {
+            "id": "terrain-tunnel-collapse-w",
+            "kind": "rubble",
+            "material": "rubble",
+            "x": 1500,
+            "z": 660,
+            "w": 250,
+            "d": 220,
+            "h": 75,
+            "blocksProjectiles": true
+          },
+          {
+            "id": "terrain-tunnel-collapse-e",
+            "kind": "rubble",
+            "material": "rubble",
+            "x": 2400,
+            "z": 660,
+            "w": 250,
+            "d": 220,
+            "h": 75,
+            "blocksProjectiles": true
+          }
+        ],
+        "covers": [
+          {
+            "x": 970,
+            "z": 220,
+            "w": 120,
+            "d": 60,
+            "h": 75,
+            "type": "sandbag",
+            "id": "cover0"
+          },
+          {
+            "x": 2880,
+            "z": 1100,
+            "w": 120,
+            "d": 60,
+            "h": 75,
+            "type": "sandbag",
+            "id": "cover1"
+          },
+          {
+            "x": 1950,
+            "z": 370,
+            "w": 110,
+            "d": 60,
+            "h": 75,
+            "type": "crate",
+            "id": "cover2"
+          },
+          {
+            "x": 1950,
+            "z": 950,
+            "w": 110,
+            "d": 60,
+            "h": 75,
+            "type": "crate",
+            "id": "cover3"
+          },
+          {
+            "x": 2900,
+            "z": 220,
+            "w": 110,
+            "d": 60,
+            "h": 75,
+            "type": "crate",
+            "id": "cover4"
+          },
+          {
+            "x": 950,
+            "z": 1100,
+            "w": 110,
+            "d": 60,
+            "h": 75,
+            "type": "crate",
+            "id": "cover5"
+          }
+        ],
+        "routes": [
+          {
+            "id": "north",
+            "label": "北侧洞",
+            "width": 220,
+            "points": [
+              {
+                "x": 600,
+                "z": 220
+              },
+              {
+                "x": 3300,
+                "z": 220
+              }
+            ]
+          },
+          {
+            "id": "south",
+            "label": "南侧洞",
+            "width": 220,
+            "points": [
+              {
+                "x": 600,
+                "z": 1100
+              },
+              {
+                "x": 3300,
+                "z": 1100
+              }
+            ]
+          },
+          {
+            "id": "junction",
+            "label": "联络口",
+            "width": 240,
+            "points": [
+              {
+                "x": 1950,
+                "z": 160
+              },
+              {
+                "x": 1950,
+                "z": 1160
+              }
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "id": 5,
+      "key": "workshop",
+      "width": 3900,
+      "depth": 1600,
+      "layout": {
+        "depth": 1600,
+        "title": "错位维修坑与设备环线",
+        "description": "两座错位维修坑切断直线路径，维修车位、吊装区与环线构成近中远三种交战距离。",
+        "regions": [
+          {
+            "id": "workshop-shop",
+            "kind": "workshopFloor",
+            "x": 1950,
+            "z": 800,
+            "w": 2800,
+            "d": 1380
+          },
+          {
+            "id": "workshop-service-n",
+            "kind": "serviceBay",
+            "x": 1300,
+            "z": 700,
+            "w": 660,
+            "d": 500
+          },
+          {
+            "id": "workshop-service-s",
+            "kind": "serviceBay",
+            "x": 2600,
+            "z": 900,
+            "w": 660,
+            "d": 500
+          },
+          {
+            "id": "workshop-hoist",
+            "kind": "plaza",
+            "x": 1950,
+            "z": 800,
+            "w": 560,
+            "d": 480,
+            "label": "吊装转运区"
+          }
+        ],
+        "solids": [
+          {
+            "id": "terrain-workshop-pit-w",
+            "kind": "servicePit",
+            "material": "pit",
+            "x": 1300,
+            "z": 700,
+            "w": 360,
+            "d": 300,
+            "h": 25,
+            "blocksProjectiles": false
+          },
+          {
+            "id": "terrain-workshop-pit-e",
+            "kind": "servicePit",
+            "material": "pit",
+            "x": 2600,
+            "z": 900,
+            "w": 360,
+            "d": 300,
+            "h": 25,
+            "blocksProjectiles": false
+          },
+          {
+            "id": "terrain-workshop-engine-w",
+            "kind": "engineBlock",
+            "material": "steel",
+            "x": 1600,
+            "z": 1190,
+            "w": 340,
+            "d": 230,
+            "h": 90,
+            "blocksProjectiles": true
+          },
+          {
+            "id": "terrain-workshop-engine-e",
+            "kind": "engineBlock",
+            "material": "steel",
+            "x": 2300,
+            "z": 410,
+            "w": 340,
+            "d": 230,
+            "h": 90,
+            "blocksProjectiles": true
+          },
+          {
+            "id": "terrain-workshop-gantry-w",
+            "kind": "machine",
+            "material": "steel",
+            "x": 1010,
+            "z": 1110,
+            "w": 260,
+            "d": 190,
+            "h": 95,
+            "blocksProjectiles": true
+          },
+          {
+            "id": "terrain-workshop-gantry-e",
+            "kind": "machine",
+            "material": "steel",
+            "x": 2890,
+            "z": 490,
+            "w": 260,
+            "d": 190,
+            "h": 95,
+            "blocksProjectiles": true
+          }
+        ],
+        "covers": [
+          {
+            "x": 1040,
+            "z": 420,
+            "w": 110,
+            "d": 60,
+            "h": 75,
+            "type": "crate",
+            "id": "cover0"
+          },
+          {
+            "x": 1510,
+            "z": 950,
+            "w": 120,
+            "d": 60,
+            "h": 75,
+            "type": "sandbag",
+            "id": "cover1"
+          },
+          {
+            "x": 2380,
+            "z": 660,
+            "w": 120,
+            "d": 60,
+            "h": 75,
+            "type": "sandbag",
+            "id": "cover2"
+          },
+          {
+            "x": 2920,
+            "z": 1180,
+            "w": 110,
+            "d": 60,
+            "h": 75,
+            "type": "crate",
+            "id": "cover3"
+          },
+          {
+            "x": 1960,
+            "z": 1250,
+            "w": 110,
+            "d": 60,
+            "h": 75,
+            "type": "crate",
+            "id": "cover4"
+          },
+          {
+            "x": 1950,
+            "z": 300,
+            "w": 110,
+            "d": 60,
+            "h": 75,
+            "type": "crate",
+            "id": "cover5"
+          }
+        ],
+        "routes": [
+          {
+            "id": "north",
+            "label": "上维修环线",
+            "width": 220,
+            "points": [
+              {
+                "x": 600,
+                "z": 260
+              },
+              {
+                "x": 1650,
+                "z": 260
+              },
+              {
+                "x": 1900,
+                "z": 560
+              },
+              {
+                "x": 2800,
+                "z": 260
+              },
+              {
+                "x": 3300,
+                "z": 300
+              }
+            ]
+          },
+          {
+            "id": "south",
+            "label": "下维修环线",
+            "width": 220,
+            "points": [
+              {
+                "x": 600,
+                "z": 1300
+              },
+              {
+                "x": 1100,
+                "z": 1380
+              },
+              {
+                "x": 2050,
+                "z": 1320
+              },
+              {
+                "x": 2450,
+                "z": 1320
+              },
+              {
+                "x": 3300,
+                "z": 1300
+              }
+            ]
+          },
+          {
+            "id": "middle",
+            "label": "吊装口",
+            "width": 220,
+            "points": [
+              {
+                "x": 600,
+                "z": 900
+              },
+              {
+                "x": 1100,
+                "z": 1050
+              },
+              {
+                "x": 1950,
+                "z": 800
+              },
+              {
+                "x": 2800,
+                "z": 650
+              },
+              {
+                "x": 3300,
+                "z": 700
+              }
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "id": 6,
+      "key": "market",
+      "width": 3900,
+      "depth": 1680,
+      "layout": {
+        "depth": 1680,
+        "title": "街区小巷与交易广场",
+        "description": "四个市场街区夹出摊位窄巷，中央广场连接上下外街，避免所有士兵汇入一条大道。",
+        "regions": [
+          {
+            "id": "market-plaza",
+            "kind": "plaza",
+            "x": 1950,
+            "z": 840,
+            "w": 650,
+            "d": 650,
+            "label": "交易广场"
+          },
+          {
+            "id": "market-north-street",
+            "kind": "marketStreet",
+            "x": 1950,
+            "z": 100,
+            "w": 2800,
+            "d": 170
+          },
+          {
+            "id": "market-south-street",
+            "kind": "marketStreet",
+            "x": 1950,
+            "z": 1570,
+            "w": 2800,
+            "d": 170
+          },
+          {
+            "id": "market-central-street",
+            "kind": "marketStreet",
+            "x": 1950,
+            "z": 840,
+            "w": 2800,
+            "d": 330
+          }
+        ],
+        "solids": [
+          {
+            "id": "terrain-market-block-nw",
+            "kind": "marketBlock",
+            "material": "brick",
+            "x": 1250,
+            "z": 390,
+            "w": 560,
+            "d": 360,
+            "h": 110,
+            "blocksProjectiles": true
+          },
+          {
+            "id": "terrain-market-block-sw",
+            "kind": "marketBlock",
+            "material": "brick",
+            "x": 1250,
+            "z": 1210,
+            "w": 560,
+            "d": 440,
+            "h": 110,
+            "blocksProjectiles": true
+          },
+          {
+            "id": "terrain-market-block-ne",
+            "kind": "marketBlock",
+            "material": "brick",
+            "x": 2650,
+            "z": 420,
+            "w": 560,
+            "d": 400,
+            "h": 110,
+            "blocksProjectiles": true
+          },
+          {
+            "id": "terrain-market-block-se",
+            "kind": "marketBlock",
+            "material": "brick",
+            "x": 2650,
+            "z": 1250,
+            "w": 560,
+            "d": 360,
+            "h": 110,
+            "blocksProjectiles": true
+          },
+          {
+            "id": "terrain-market-stall-w",
+            "kind": "marketStall",
+            "material": "wood",
+            "x": 1600,
+            "z": 840,
+            "w": 240,
+            "d": 160,
+            "h": 75,
+            "blocksProjectiles": true
+          },
+          {
+            "id": "terrain-market-stall-e",
+            "kind": "marketStall",
+            "material": "wood",
+            "x": 2300,
+            "z": 840,
+            "w": 240,
+            "d": 160,
+            "h": 75,
+            "blocksProjectiles": true
+          }
+        ],
+        "covers": [
+          {
+            "x": 840,
+            "z": 810,
+            "w": 110,
+            "d": 60,
+            "h": 75,
+            "type": "crate",
+            "id": "cover0"
+          },
+          {
+            "x": 3060,
+            "z": 850,
+            "w": 110,
+            "d": 60,
+            "h": 75,
+            "type": "crate",
+            "id": "cover1"
+          },
+          {
+            "x": 1940,
+            "z": 430,
+            "w": 120,
+            "d": 60,
+            "h": 75,
+            "type": "sandbag",
+            "id": "cover2"
+          },
+          {
+            "x": 1950,
+            "z": 1240,
+            "w": 120,
+            "d": 60,
+            "h": 75,
+            "type": "sandbag",
+            "id": "cover3"
+          },
+          {
+            "x": 1570,
+            "z": 1480,
+            "w": 110,
+            "d": 60,
+            "h": 75,
+            "type": "crate",
+            "id": "cover4"
+          },
+          {
+            "x": 2330,
+            "z": 190,
+            "w": 110,
+            "d": 60,
+            "h": 75,
+            "type": "crate",
+            "id": "cover5"
+          }
+        ],
+        "routes": [
+          {
+            "id": "north",
+            "label": "北外街",
+            "width": 170,
+            "points": [
+              {
+                "x": 600,
+                "z": 100
+              },
+              {
+                "x": 3300,
+                "z": 100
+              }
+            ]
+          },
+          {
+            "id": "south",
+            "label": "南外街",
+            "width": 170,
+            "points": [
+              {
+                "x": 600,
+                "z": 1570
+              },
+              {
+                "x": 3300,
+                "z": 1570
+              }
+            ]
+          },
+          {
+            "id": "plaza",
+            "label": "广场绕行",
+            "width": 200,
+            "points": [
+              {
+                "x": 600,
+                "z": 840
+              },
+              {
+                "x": 1500,
+                "z": 660
+              },
+              {
+                "x": 1950,
+                "z": 840
+              },
+              {
+                "x": 2400,
+                "z": 1020
+              },
+              {
+                "x": 3300,
+                "z": 840
+              }
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "id": 7,
+      "key": "ruins",
+      "width": 3900,
+      "depth": 1920,
+      "layout": {
+        "depth": 1920,
+        "title": "断墙街区与宽侧翼",
+        "description": "断裂房屋和弹坑形成斜向火力口，最宽纵深容纳两侧大范围迂回。",
+        "regions": [
+          {
+            "id": "ruins-earth",
+            "kind": "earth",
+            "x": 1950,
+            "z": 960,
+            "w": 2800,
+            "d": 1700
+          },
+          {
+            "id": "ruins-street-n",
+            "kind": "brokenRoad",
+            "x": 1950,
+            "z": 220,
+            "w": 2800,
+            "d": 250
+          },
+          {
+            "id": "ruins-street-s",
+            "kind": "brokenRoad",
+            "x": 1950,
+            "z": 1700,
+            "w": 2800,
+            "d": 260
+          },
+          {
+            "id": "ruins-square",
+            "kind": "plaza",
+            "x": 1950,
+            "z": 960,
+            "w": 440,
+            "d": 500,
+            "label": "废墟路口"
+          }
+        ],
+        "solids": [
+          {
+            "id": "terrain-ruins-house-nw",
+            "kind": "ruinedBuilding",
+            "material": "rubble",
+            "x": 1100,
+            "z": 520,
+            "w": 450,
+            "d": 220,
+            "h": 100,
+            "blocksProjectiles": true
+          },
+          {
+            "id": "terrain-ruins-wall-w",
+            "kind": "brokenWall",
+            "material": "brick",
+            "x": 900,
+            "z": 950,
+            "w": 160,
+            "d": 420,
+            "h": 90,
+            "blocksProjectiles": true
+          },
+          {
+            "id": "terrain-ruins-house-sw",
+            "kind": "ruinedBuilding",
+            "material": "rubble",
+            "x": 1350,
+            "z": 1310,
+            "w": 500,
+            "d": 220,
+            "h": 100,
+            "blocksProjectiles": true
+          },
+          {
+            "id": "terrain-ruins-house-se",
+            "kind": "ruinedBuilding",
+            "material": "rubble",
+            "x": 2800,
+            "z": 1400,
+            "w": 450,
+            "d": 220,
+            "h": 100,
+            "blocksProjectiles": true
+          },
+          {
+            "id": "terrain-ruins-wall-e",
+            "kind": "brokenWall",
+            "material": "brick",
+            "x": 3000,
+            "z": 1000,
+            "w": 160,
+            "d": 420,
+            "h": 90,
+            "blocksProjectiles": true
+          },
+          {
+            "id": "terrain-ruins-house-ne",
+            "kind": "ruinedBuilding",
+            "material": "rubble",
+            "x": 2550,
+            "z": 610,
+            "w": 500,
+            "d": 220,
+            "h": 100,
+            "blocksProjectiles": true
+          },
+          {
+            "id": "terrain-ruins-crater-w",
+            "kind": "crater",
+            "material": "earth",
+            "x": 1650,
+            "z": 1050,
+            "w": 260,
+            "d": 260,
+            "h": 18,
+            "blocksProjectiles": false
+          },
+          {
+            "id": "terrain-ruins-crater-e",
+            "kind": "crater",
+            "material": "earth",
+            "x": 2250,
+            "z": 900,
+            "w": 260,
+            "d": 260,
+            "h": 18,
+            "blocksProjectiles": false
+          }
+        ],
+        "covers": [
+          {
+            "x": 1230,
+            "z": 850,
+            "w": 140,
+            "d": 65,
+            "h": 75,
+            "type": "sandbag",
+            "id": "cover0"
+          },
+          {
+            "x": 2700,
+            "z": 1080,
+            "w": 140,
+            "d": 65,
+            "h": 75,
+            "type": "sandbag",
+            "id": "cover1"
+          },
+          {
+            "x": 1850,
+            "z": 400,
+            "w": 110,
+            "d": 60,
+            "h": 75,
+            "type": "crate",
+            "id": "cover2"
+          },
+          {
+            "x": 2100,
+            "z": 1500,
+            "w": 110,
+            "d": 60,
+            "h": 75,
+            "type": "crate",
+            "id": "cover3"
+          },
+          {
+            "x": 820,
+            "z": 1610,
+            "w": 110,
+            "d": 60,
+            "h": 75,
+            "type": "crate",
+            "id": "cover4"
+          },
+          {
+            "x": 3080,
+            "z": 290,
+            "w": 110,
+            "d": 60,
+            "h": 75,
+            "type": "crate",
+            "id": "cover5"
+          }
+        ],
+        "routes": [
+          {
+            "id": "north",
+            "label": "北侧大迂回",
+            "width": 260,
+            "points": [
+              {
+                "x": 600,
+                "z": 220
+              },
+              {
+                "x": 1800,
+                "z": 220
+              },
+              {
+                "x": 2400,
+                "z": 340
+              },
+              {
+                "x": 3300,
+                "z": 220
+              }
+            ]
+          },
+          {
+            "id": "south",
+            "label": "南侧大迂回",
+            "width": 270,
+            "points": [
+              {
+                "x": 600,
+                "z": 1700
+              },
+              {
+                "x": 1600,
+                "z": 1650
+              },
+              {
+                "x": 2550,
+                "z": 1680
+              },
+              {
+                "x": 3300,
+                "z": 1700
+              }
+            ]
+          },
+          {
+            "id": "junction",
+            "label": "断墙通路",
+            "width": 190,
+            "points": [
+              {
+                "x": 650,
+                "z": 760
+              },
+              {
+                "x": 1350,
+                "z": 850
+              },
+              {
+                "x": 1950,
+                "z": 960
+              },
+              {
+                "x": 2600,
+                "z": 1080
+              },
+              {
+                "x": 3250,
+                "z": 1220
+              }
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "id": 8,
+      "key": "depot",
+      "width": 3900,
+      "depth": 1760,
+      "layout": {
+        "depth": 1760,
+        "title": "集装箱编组巷与转运场",
+        "description": "错列集装箱将道路分成装卸巷和侧翼联络道，中央转运场可从多个入口进入。",
+        "regions": [
+          {
+            "id": "depot-yard",
+            "kind": "depotYard",
+            "x": 1950,
+            "z": 880,
+            "w": 2800,
+            "d": 1520
+          },
+          {
+            "id": "depot-transfer",
+            "kind": "plaza",
+            "x": 1950,
+            "z": 880,
+            "w": 620,
+            "d": 660,
+            "label": "中央转运场"
+          },
+          {
+            "id": "depot-north-apron",
+            "kind": "loadingLane",
+            "x": 1950,
+            "z": 150,
+            "w": 2800,
+            "d": 190
+          },
+          {
+            "id": "depot-south-apron",
+            "kind": "loadingLane",
+            "x": 1950,
+            "z": 1610,
+            "w": 2800,
+            "d": 190
+          }
+        ],
+        "solids": [
+          {
+            "id": "terrain-depot-container-nw",
+            "kind": "container",
+            "material": "cargo",
+            "x": 1150,
+            "z": 400,
+            "w": 600,
+            "d": 180,
+            "h": 110,
+            "blocksProjectiles": true
+          },
+          {
+            "id": "terrain-depot-container-sw",
+            "kind": "container",
+            "material": "cargo",
+            "x": 1150,
+            "z": 1180,
+            "w": 600,
+            "d": 180,
+            "h": 110,
+            "blocksProjectiles": true
+          },
+          {
+            "id": "terrain-depot-container-ne",
+            "kind": "container",
+            "material": "cargo",
+            "x": 2750,
+            "z": 600,
+            "w": 600,
+            "d": 180,
+            "h": 110,
+            "blocksProjectiles": true
+          },
+          {
+            "id": "terrain-depot-container-se",
+            "kind": "container",
+            "material": "cargo",
+            "x": 2750,
+            "z": 1380,
+            "w": 600,
+            "d": 180,
+            "h": 110,
+            "blocksProjectiles": true
+          },
+          {
+            "id": "terrain-depot-cargo-w",
+            "kind": "cargoStack",
+            "material": "cargo",
+            "x": 1500,
+            "z": 780,
+            "w": 220,
+            "d": 280,
+            "h": 95,
+            "blocksProjectiles": true
+          },
+          {
+            "id": "terrain-depot-cargo-e",
+            "kind": "cargoStack",
+            "material": "cargo",
+            "x": 2400,
+            "z": 990,
+            "w": 220,
+            "d": 280,
+            "h": 95,
+            "blocksProjectiles": true
+          }
+        ],
+        "covers": [
+          {
+            "x": 920,
+            "z": 800,
+            "w": 110,
+            "d": 60,
+            "h": 75,
+            "type": "crate",
+            "id": "cover0"
+          },
+          {
+            "x": 2950,
+            "z": 980,
+            "w": 110,
+            "d": 60,
+            "h": 75,
+            "type": "crate",
+            "id": "cover1"
+          },
+          {
+            "x": 1940,
+            "z": 430,
+            "w": 140,
+            "d": 70,
+            "h": 75,
+            "type": "sandbag",
+            "id": "cover2"
+          },
+          {
+            "x": 1950,
+            "z": 1350,
+            "w": 140,
+            "d": 70,
+            "h": 75,
+            "type": "sandbag",
+            "id": "cover3"
+          },
+          {
+            "x": 1530,
+            "z": 1510,
+            "w": 110,
+            "d": 60,
+            "h": 75,
+            "type": "crate",
+            "id": "cover4"
+          },
+          {
+            "x": 2370,
+            "z": 260,
+            "w": 110,
+            "d": 60,
+            "h": 75,
+            "type": "crate",
+            "id": "cover5"
+          }
+        ],
+        "routes": [
+          {
+            "id": "north",
+            "label": "北装卸边道",
+            "width": 220,
+            "points": [
+              {
+                "x": 600,
+                "z": 150
+              },
+              {
+                "x": 3300,
+                "z": 150
+              }
+            ]
+          },
+          {
+            "id": "south",
+            "label": "南装卸边道",
+            "width": 220,
+            "points": [
+              {
+                "x": 600,
+                "z": 1610
+              },
+              {
+                "x": 3300,
+                "z": 1610
+              }
+            ]
+          },
+          {
+            "id": "transfer",
+            "label": "转运折线",
+            "width": 220,
+            "points": [
+              {
+                "x": 600,
+                "z": 850
+              },
+              {
+                "x": 1400,
+                "z": 1030
+              },
+              {
+                "x": 1950,
+                "z": 880
+              },
+              {
+                "x": 2500,
+                "z": 790
+              },
+              {
+                "x": 3300,
+                "z": 1000
+              }
+            ]
+          }
+        ]
+      }
+    }
+  ]
+}

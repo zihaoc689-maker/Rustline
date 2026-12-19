@@ -1,0 +1,29 @@
+#breach-strip,#breach-action{
+ position:absolute;left:50%;transform:translateX(-50%);display:flex;align-items:center;justify-content:center;
+ z-index:5;pointer-events:none;white-space:nowrap;gap:12px;color:#d1e0df;background:#0c1924e8;border:1px solid #425766;
+ font-size:12px;box-shadow:0 4px 18px #09151f50;border-radius:4px;padding:5px 10px;
+}
+#breach-strip[hidden],#breach-action[hidden]{display:none}
+#breach-strip{top:55px}
+#arena:has(#breach-strip:not([hidden])) #toast.show{top:101px;max-width:calc(100% - 24px)}
+#breach-goals{display:flex;gap:5px}
+#breach-goals b{display:block;padding:3px 8px;background:#3b3325;border:1px solid #8f7045;color:#ffdb9e;border-radius:2px}
+#breach-goals .armed{color:#ffddd5;background:#782e29;border-color:#ff7a63;animation:breach-alarm .75s ease-in-out infinite alternate}
+#breach-goals .destroyed{color:#93c9ba;border-color:#31534b;background:#142f2c}
+#breach-goals .locked{color:#aab9c6;border-color:#374954;background:#263947}
+#breach-reserve{color:#89dcec}
+#breach-action{bottom:12%;padding:10px 14px 14px;gap:18px;font-size:14px;overflow:hidden}
+#breach-action b{color:#ffcb77}
+#breach-action i{position:absolute;left:0;bottom:0;background:#f8c978;width:var(--work);height:4px}
+@keyframes breach-alarm{to{background:#4f2424;border-color:#b3584b}}
+@media(max-height:780px){#breach-strip{top:48px;font-size:11px;padding:3px 7px;gap:8px}}
+@media(prefers-reduced-motion:reduce){#breach-goals .armed{animation:none}}
+
+
+.breach-guide{padding:12px 16px 11px;background:#10252f;border:1px solid #395660;border-radius:5px}
+.breach-guide header{display:flex;align-items:center;gap:18px;justify-content:space-between;margin-bottom:10px}
+.breach-guide select{width:auto;max-width:73%;height:34px;padding:4px 30px 4px 9px;font-size:13px;color:#ffdfaa;background-color:#14202b;border:1px solid #58717d;border-radius:3px}
+.breach-guide canvas{display:block;width:100%;height:auto;max-height:170px;border:1px solid #41606a;background:#0c2028}
+#guide-text .breach-guide p{margin:8px 0 0;color:#b8dcdb;line-height:1.55}
+#guide-tabs button{padding-inline:6px;white-space:nowrap}
+@media(max-width:760px){#guide-tabs{display:grid;grid-template-columns:repeat(4,1fr)}.breach-guide{padding:8px}}

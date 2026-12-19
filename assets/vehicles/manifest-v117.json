@@ -1,0 +1,24 @@
+{
+  "version": "1.17.0",
+  "method": "Reference-guided generated transparent layers, measured hull ring and gun-axis anchors",
+  "vehicles": {
+    "bradley": {
+      "image": "bradley-v117.png",
+      "imageName": "bradley-v117.png",
+      "size": [1254,1254],
+      "roadWheels": 6,
+      "deckHeight": 52,
+      "hull": {"source":[50,156,1167,439],"anchor":[622,371.4823529411765],"worldWidth":340,"deckSource":[622,193]},
+      "turret": {"source":[273,791,676,318],"anchor":[610,988],"worldWidth":160,"ringSource":[610,1097],"barrelStart":65}
+    },
+    "abrams": {
+      "image": "abrams-v117.png",
+      "imageName": "abrams-v117.png",
+      "size": [1254,1254],
+      "roadWheels": 7,
+      "deckHeight": 43,
+      "hull": {"source":[39,198,1179,374],"anchor":[644,418.0189189189189],"worldWidth":370,"deckSource":[644,281]},
+      "turret": {"source":[162,841,896,289],"anchor":[640,1026],"worldWidth":225,"ringSource":[640,1120],"barrelStart":91}
+    }
+  }
+}

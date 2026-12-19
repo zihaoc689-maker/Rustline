@@ -1,0 +1,184 @@
+<!doctype html>
+<html lang="zh-CN"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>铁锈前线 · 像素版 v3.04</title><link rel="icon" href="./assets/icon.png"><link rel="stylesheet" href="./style.css"><link rel="stylesheet" href="./frontline.css"><link rel="stylesheet" href="./field-logistics.css"><link rel="stylesheet" href="./veterancy.css"><link rel="stylesheet" href="./breakthrough.css"></head><body>
+<header class="topbar"><div class="brand"><img src="./assets/icon.png" alt="" width="40" height="40"><div>铁锈前线<small>RUSTLINE <span>／</span> DEPTH WARFARE</small></div><span class="build-tag">v3.04<br>PIXEL</span></div><div class="match-info"><i></i><span id="match-label">等待部署</span><span id="weather-label"></span><span id="clock">00:00</span></div><nav><button id="sound" title="切换声音">声音 ON</button><button id="speed">1×</button><button id="pause" title="暂停与音乐设置（Esc / P）">暂停</button><button id="support-open" class="support-open" title="本方战术支援"><span>支援 <kbd>B</kbd></span><b id="support-points">0</b></button><button id="logistics-open" type="button" title="战地后勤" hidden><span>后勤 <kbd>L</kbd></span><small id="logistics-buffs" hidden></small></button><button class="primary" id="setup">作战部署 <kbd>M</kbd></button></nav></header>
+<main class="arena" id="arena"><canvas id="battle" aria-label="铁锈前线2.5D像素战场，WASD和方向键平面移动"></canvas><div class="faction-score"><div><i class="blue-dot"></i><b id="left-name">蓝队</b><strong id="left-count">0</strong></div><span id="objective">等待战斗</span><div><strong id="right-count">0</strong><b id="right-name">橙队</b><i class="orange-dot"></i></div><div id="signal-integrity" hidden><span>信号塔</span><div id="tower-integrity-track" role="progressbar" aria-label="信号塔耐久" aria-valuemin="0"><i id="tower-integrity-fill"></i></div><strong id="tower-hp"></strong></div><div id="boss-status" hidden><b id="boss-name"></b><div id="boss-mode"><span id="boss-phase"></span><small id="boss-action" hidden></small></div><div id="boss-track" role="progressbar" aria-label="首领生命值" aria-valuemin="0"><i id="boss-fill"></i></div><strong id="boss-hp"></strong></div><div id="coalition-status" hidden aria-label="联军各阵营战况"><div data-coalition-faction="US"><b>美军</b><strong></strong><small></small></div><div data-coalition-faction="Russia"><b>俄军</b><strong></strong><small></small></div><div data-coalition-faction="Europe"><b>欧洲联军</b><strong></strong><small></small></div></div></div><div id="order-hint" hidden></div><div id="fps-meter" hidden></div><div id="toast" role="status"></div><aside id="battle-feed" aria-live="polite" aria-label="作战播报"></aside><aside id="support-ready-notices" aria-live="polite" aria-relevant="additions" aria-label="支援冷却提醒" hidden></aside><div id="support-target-banner" hidden><b id="support-target-label"></b><span id="support-target-instructions">左键确认地点 · 右键 / Esc 取消</span><small>选择期间暂停战斗，确认后才扣除积分</small></div><div id="loading"><div class="loader-pixels"></div>正在装载像素战场…</div><div id="result" hidden><span id="result-type">MISSION COMPLETE</span><h1 id="result-title"></h1><p id="result-detail"></p><details id="battle-report"><summary>查看战后复盘</summary><div id="battle-report-content"></div></details><button id="again" class="primary">再次作战</button><button id="result-setup">更换战局</button></div><aside id="training-range-panel" aria-label="射击诊断" hidden><b>射击训练场</b><p><kbd>V</kbd> <span id="training-state"></span> · 点击友军切换单位</p><p id="training-contact"></p><p id="training-damage"></p></aside><aside class="map"><button class="map-title" id="open-tactics" title="打开战术地图"><b>战术地图</b><span>长按 <kbd>Tab</kbd></span></button><canvas id="minimap" width="240" height="84" aria-label="战场地面俯视小地图"></canvas><div id="map-caption">空掩体可穿行 · 依靠后生效</div><section id="horde-defense" hidden aria-label="信号塔三侧防线"><b id="horde-stage"></b><div class="horde-fronts"><span data-horde-front="north">上路 <strong>0</strong></span><span data-horde-front="east">东侧 <strong>0</strong></span><span data-horde-front="south">下路 <strong>0</strong></span></div><p id="horde-garrison"></p><p id="horde-forecast" hidden></p><p id="horde-interrupts" hidden></p></section></aside><div class="view-hint"><kbd>滚轮</kbd> 缩放　<kbd>右键</kbd> 平移　<kbd>Tab</kbd> 短按观战 · 长按地图</div>
+<section id="breach-strip" hidden aria-label="突破战任务"><span id="breach-status"></span><div id="breach-goals"></div><span id="breach-reserve"></span></section>
+<div id="breach-action" hidden><b></b><span></span><i></i></div>
+</main>
+<div id="command-wheel" hidden role="menu" aria-label="小队指令"><div class="wheel-ring"></div><button data-order="charge" role="menuitem"><b>↑</b>冲锋<small>向前压制</small></button><button data-order="retreat" role="menuitem"><b>↙</b>撤退<small>退守阵地</small></button><button data-order="follow" role="menuitem"><b>↘</b>跟随<small>召集附近队友</small></button><button data-order="hold" role="menuitem"><b>◇</b>坚守<small>分散布防</small></button><button data-order="focus" role="menuitem"><b>◎</b>集火<small>锁定敌人</small></button><button data-order="move" role="menuitem"><b>➜</b>转移<small>快速换线</small></button><button data-order="rescue" role="menuitem"><b>＋</b>救援<small>区域救护</small></button><div class="wheel-center"><kbd>Q</kbd><span>松开下令</span><small>移回中心取消</small></div></div>
+<footer class="hud"><div class="unit-card"><span class="unit-tag" id="unit-tag">—</span><div><b id="unit-name">等待部署</b><span id="unit-faction">尚未进入战场</span></div>
+  <div id="unit-rank" tabindex="0" aria-describedby="rank-details" hidden>
+   <div class="rank-line"><strong id="rank-label"></strong><em>EXP</em><strong id="rank-xp"></strong></div>
+   <div class="rank-track"><i id="rank-bar"></i></div>
+   <div id="rank-details" role="tooltip"></div>
+  </div></div><div class="health-block"><div><span>＋ 生命</span><strong id="health-text">—</strong></div><div class="health-track"><i id="health-fill"></i></div><small id="unit-state">作战准备</small></div><div class="ammo"><span id="weapon-label">WEAPON</span><strong id="ammo-text">—</strong><small id="ammo-detail"></small></div><div class="supplies"><span><kbd>H</kbd> 医疗 <b id="med-count">—</b></span><span><kbd>G</kbd> 手雷 <b id="grenade-count">—</b></span><span><kbd>E</kbd> 救援　<kbd>F</kbd> <span id="interact-hint">掩体 / 机枪 / 补给</span></span></div><div class="movement"><div><kbd>W</kbd><span>地面机动</span></div><div><kbd>A</kbd><kbd>S</kbd><kbd>D</kbd></div><small id="movement-hint">长按 Q 下令 · R 换弹 · 空格近战</small></div></footer>
+<dialog id="settings" aria-labelledby="deploy-title">
+ <form method="dialog" id="config-form">
+  <div class="theater">
+   <canvas id="panorama" width="640" height="520" aria-hidden="true"></canvas>
+   <div class="poster-brand"><div class="poster-title"><span class="brand-bars" aria-hidden="true"></span>铁锈前线</div><div class="poster-en"><span>RUSTLINE</span><i></i><small>v3.04</small></div><button type="button" id="check-updates" hidden>检查更新</button></div>
+   <div class="poster-bottom">
+    <div id="unit-preview"><span id="unit-index">01</span><div><p id="unit-title"></p><small id="unit-blurb"></small></div></div>
+    <div class="side-actions">
+     <button type="button" id="open-training"><i data-icon="scope"></i>射击训练场</button>
+     <button type="button" id="field-manual"><i data-icon="book"></i>战地手册</button>
+     <button type="button" id="deploy-settings"><i data-icon="settings"></i>设置</button>
+    </div>
+   </div>
+  </div>
+  <section class="deploy-panel">
+   <div class="deploy-body">
+    <div class="deploy-head"><div class="eyebrow">MISSION SETUP</div><h1 id="deploy-title">作战部署</h1>
+     <button id="close-settings" type="button" aria-label="返回当前战局" title="返回当前战局" hidden>返回战局 <kbd>Esc</kbd></button></div>
+    <select name="mode" id="mode" aria-label="战斗模式" hidden></select>
+    <div id="mode-strip" role="group" aria-label="战斗模式">
+     <button type="button" data-mode="Breakthrough"><i data-icon="flag"></i>突破战</button>
+     <button type="button" data-mode="ArmorConflict"><i data-icon="tank"></i>装甲冲突</button>
+     <button type="button" data-mode="Monster"><i data-icon="tower"></i>怪物守塔</button>
+    </div>
+    <p id="mode-description"></p>
+    <div class="sector">
+     <div class="map-sheet"><canvas width="780" height="240" aria-label="地图俯视预览" id="deploy-map"></canvas>
+      <span class="chart-key" id="map-index"></span><span class="chart-size" id="map-size"></span>
+     </div>
+     <div class="pair">
+      <label id="battle-map-field" data-battle-setup>战场地图<select name="map" id="map"></select><small id="map-description" hidden></small></label>
+      <label data-armor-setup hidden>战场地图<select name="armorMap" id="armor-map" aria-describedby="armor-map-size"></select><small id="armor-map-size" hidden></small></label>
+      <div class="locked-field" data-monster-setup hidden>专属战场<b>隔离工业区</b><small id="monster-map-size" hidden></small></div>
+      <label>气象条件<select id="weather" name="weather"><option value="random">随机天气</option></select></label>
+     </div>
+     <p class="micro" id="deployment-note"></p>
+    </div>
+    <div class="roster-fields">
+     <div class="pair">
+      <label class="blue-label" data-battle-setup>蓝队阵营<select name="leftFaction" id="left-faction"></select><small id="left-description" hidden></small></label>
+      <label class="orange-label" data-battle-setup>橙队阵营<select name="rightFaction" id="right-faction"></select><small id="right-description" hidden></small></label>
+     </div>
+     <div class="pair routes" data-monster-setup hidden>
+      <label>上路阵营<select name="coalitionNorth" id="monster-faction-north"></select></label>
+      <label>中路阵营<select name="coalitionCenter" id="monster-faction-center"></select></label>
+      <label>下路阵营<select name="coalitionSouth" id="monster-faction-south"></select></label>
+     </div>
+     <div class="pair">
+      <label data-battle-setup>控制位置<select name="playerTeam" id="player-team"><option value="0">蓝队战士</option><option value="1">橙队战士</option><option value="-1">自由观战</option></select></label>
+      <label data-monster-setup hidden>玩家指挥<select name="playerLane" id="monster-player-lane"><option value="0">上路</option><option value="1">中路</option><option value="2">下路</option></select><small id="monster-faction-description" hidden></small></label>
+      <label>初始武器<select name="weapon" id="weapon"></select></label>
+     </div>
+    </div>
+    <button type="submit" class="primary" id="deploy-now"><span>进入战场</span><i data-icon="forward"></i></button>
+   </div>
+  </section>
+ </form>
+</dialog>
+<dialog id="guide-menu" class="ops-panel" aria-labelledby="guide-title">
+ <header class="ops-heading"><div><small>FIELD GUIDE</small><h2 id="guide-title">战地手册</h2></div><button type="button" data-close>返回 <kbd>Esc</kbd></button></header>
+ <div id="guide-tabs" class="pane-tabs"><button data-guide="basics">作战操作</button><button data-guide="orders">战术指挥</button><button data-guide="roles">小队分工</button><button data-guide="ranks">战地晋升</button><button data-guide="breakthrough">突破战</button><button data-guide="battles">地图与气象</button><button data-guide="terrain">场景互动</button></div>
+ <section id="guide-text"></section>
+</dialog>
+<dialog id="war-map" aria-labelledby="map-title">
+ <header class="ops-heading"><div><small id="strategic-location">TACTICAL MAP</small><h2 id="map-title">战术地图</h2></div><span id="tac-status"></span><button id="close-tactics">返回战场 <kbd>Esc</kbd></button></header>
+ <div class="strategy-layout"><div class="strategy-map"><div id="support-map-live" hidden></div><canvas id="map-board" width="1120" height="560" aria-label="右键选兵，左键下令"></canvas>
+ <div class="map-key"><span>● 蓝队</span><span>● 橙队 / 怪物</span><span>▰ 装甲</span><span>＋ 补给点</span><span>◇ 目标</span><span>▧ 支援区域</span></div></div>
+ <aside class="strategy-data"><h3>战线兵力</h3><div id="lane-bars"></div><h3>友军装甲 <span id="armor-total"></span></h3><div id="armor-roster"></div><div id="objective-note"></div></aside></div>
+ <div class="strategy-actions"><div id="map-orders"></div><p id="map-hint"></p></div>
+</dialog>
+<dialog id="growth-menu" aria-labelledby="growth-title">
+ <div class="eyebrow" id="level-number"></div><h2 id="growth-title">联军强化</h2><p>选择一项强化，三方联军共享。本局已暂停。</p>
+ <div id="growth-choices"></div><div id="owned-growth"></div>
+</dialog>
+<dialog id="supply-menu" aria-labelledby="supply-title"><div class="supply-heading"><div><small>REAR SUPPLY / ARMORY</small><h2 id="supply-title">后方补给站</h2></div><button id="close-supply" type="button">返回战场 <kbd>F</kbd></button></div><p id="supply-summary"></p><div id="supply-weapons" class="supply-grid"></div><div class="supply-actions"><span>换枪会装满新弹匣。小队按阵营偏好配发武器。</span><button id="resupply-now" class="primary" type="button">补充弹药、手雷、医疗</button></div></dialog>
+<dialog id="support-menu" aria-labelledby="support-title">
+ <header class="support-heading">
+  <h2 id="support-title">战术支援</h2>
+  <div class="desk-tabs" id="desk-tabs" role="group" aria-label="指挥面板">
+   <button type="button" id="tab-support" aria-pressed="true" aria-controls="support-cards">战术支援 <kbd>B</kbd></button>
+   <button type="button" id="tab-logistics" aria-pressed="false" aria-controls="logistics-panel">战地后勤 <kbd>L</kbd></button>
+  </div>
+  <button id="close-support" type="button">返回战场 <kbd>Esc</kbd></button>
+ </header>
+ <div class="support-bank">
+  <div class="support-balance"><span>可用积分</span><strong id="support-balance">0</strong></div>
+  <small id="support-bank-note">本方共享</small>
+  <label class="reserve-control" title="AI 只能花费超出预留部分的积分，手动呼叫不受限制">预留积分 <input type="number" id="reserve" min="0" max="99999" step="50" value="0"><small id="reserve-hint"></small></label>
+  <div class="support-ledger"><span>本局获得 <b id="support-earned">0</b></span><span>已使用 <b id="support-spent">0</b></span></div>
+ </div>
+ <section id="logistics-panel" aria-label="战地后勤调度" hidden>
+  <div id="lg-status">
+   <b id="lg-state"></b><span id="lg-rule"></span>
+   <progress id="lg-progress" aria-label="后勤开放进度" value="0" max="1"></progress>
+   <span class="lg-spending">本局后勤消耗 <strong id="lg-total"></strong></span>
+  </div>
+  <div id="lg-list"></div>
+  <footer class="lg-footer"><span id="lg-feedback" role="status"></span><span id="lg-safety"></span></footer>
+ </section>
+ <div id="support-cards" class="support-grid"></div>
+ <p id="support-feedback" role="status"></p>
+ <details class="support-footnote">
+  <summary>积分与呼叫规则</summary>
+  <div class="support-rules">
+   <div class="support-rewards"><b>积分来源</b><span id="support-reward-note"></span></div>
+   <div><b>呼叫方式</b><p></p></div>
+  </div>
+ </details>
+</dialog>
+<dialog id="pause-menu" aria-labelledby="pause-title">
+ <div class="pause-heading"><div><small>PAUSE / FIELD RADIO</small><h2 id="pause-title">战局暂停</h2></div><span class="pause-key"><kbd>Esc</kbd> / <kbd>P</kbd> 继续</span></div>
+ <div class="pane-tabs" id="pause-tabs"><button data-pane="sound" type="button">声音与音乐</button><button data-pane="graphics" type="button">画面与性能</button><button data-pane="lights" type="button">光效亮度</button><button data-pane="world" type="button">场景互动</button></div>
+ <div class="pause-body" id="sound-pane">
+  <section class="audio-mix-panel" aria-labelledby="audio-mix-heading">
+   <h3 id="audio-mix-heading">音量设置</h3>
+   <div class="audio-volume-row"><div class="audio-volume-heading"><label for="voice-volume">语音音量</label><output id="voice-volume-value" for="voice-volume">100%</output></div><input id="voice-volume" type="range" min="0" max="100" step="1" value="100" aria-label="无线电语音音量"><small>四阵营支援无线电</small></div>
+   <div class="audio-volume-row"><div class="audio-volume-heading"><label for="effects-volume">音效音量</label><output id="effects-volume-value" for="effects-volume">100%</output></div><input id="effects-volume" type="range" min="0" max="100" step="1" value="100" aria-label="战斗音效音量"><small>枪声、爆炸、换弹与载具</small></div>
+   <div class="audio-volume-row"><div class="audio-volume-heading"><label for="ambience-volume">环境音量</label><output id="ambience-volume-value" for="ambience-volume">52%</output></div><input id="ambience-volume" type="range" min="0" max="100" step="1" value="52" aria-label="场景环境音量"><small>风雨、机械与远处的信号声</small></div>
+   <div class="audio-volume-row"><div class="audio-volume-heading"><label for="music-volume">音乐音量</label><output id="music-volume-value" for="music-volume">35%</output></div><input id="music-volume" type="range" min="0" max="100" step="1" value="35" aria-label="背景音乐音量"></div>
+   <p class="music-note">四项音量独立保存，顶部开关可全部静音。</p>
+  </section>
+  <section class="music-panel" aria-labelledby="music-heading">
+   <div class="music-heading"><h3 id="music-heading">背景音乐</h3><span>单曲循环</span></div>
+   <p id="music-current" class="music-current"></p>
+   <label class="music-track-label" for="music-track">选择曲目</label><select id="music-track" aria-describedby="music-status"></select>
+   <div class="music-controls"><button id="music-previous" type="button" aria-label="上一首音乐">◀ 上一首</button><button id="music-play" type="button">播放音乐</button><button id="music-next" type="button" aria-label="下一首音乐">下一首 ▶</button></div>
+   <p id="music-status" role="status" aria-live="polite"></p>
+   <p class="music-note">暂停时音乐和已开始的无线电语音继续播放。</p>
+  </section>
+ </div>
+ <section id="graphics-pane" hidden>
+   <div class="quality-grid"></div>
+   <div class="shake-row"><label for="shake-quality">震屏强度</label><input id="shake-quality" type="range" min="0" max="100" step="1"><output id="shake-value"></output></div>
+   <div class="switches"></div>
+   <div class="graphics-foot"><p class="music-note">设置即时生效并自动保存。降低画质只改变显示，天气规则和判定保持不变。</p><button id="graphics-lights" type="button">调节光效亮度</button></div>
+  </section>
+ <section id="lights-pane" hidden aria-label="光效亮度">
+  <div class="light-monitor">
+   <canvas id="light-preview" width="384" height="128" aria-label="所选光效的夜间预览"></canvas>
+   <div><small>夜间预览</small><h3 id="light-preview-name"></h3><p id="light-help"></p></div>
+   <button id="lights-default" type="button" title="所有光效恢复至 100%，其他设置保持不变">重置光效</button>
+  </div>
+  <div class="light-grid"></div>
+  <p class="light-note">0% 关闭发光，保留弹体和命中提示。<span>默认 100%　·　最高 200%　·　自动保存</span></p>
+ </section>
+ <section id="world-pane" hidden aria-label="场景互动规则">
+  <div class="world-head"><div><h3>下一场战局</h3><p>自动保存，开局时生效。训练场保持固定规则。</p></div>
+   <div><button type="button" id="world-default">恢复默认</button><button type="button" id="world-all">全部开启</button></div></div>
+  <div class="world-options">
+   <label><input id="scene-crates" type="checkbox"><span>木箱破坏<small>木箱可承受 850 点伤害，破碎后失去掩护作用。</small></span></label>
+   <label><input id="scene-collapse" type="checkbox"><span>建筑倒塌<small>可破坏建筑坍塌后开放通路。深坑和天然岩壁仍会阻挡移动。</small></span></label>
+   <label><input id="scene-mud" type="checkbox"><span>泥泞减速<small>室外深色泥地使步兵减速 14%，坦克与战车减速 10%。</small></span></label>
+   <label><input id="scene-variableWeather" type="checkbox"><span>动态天气<small>每 3 分钟变天，天气与能见度在 18 秒内渐变。</small></span></label>
+   <label><input id="scene-dayCycle" type="checkbox"><span>昼夜交替<small>每 6 分钟经历一次昼夜循环，黄昏后视野逐渐缩短。</small></span></label>
+   <div class="world-status"><b id="world-count" aria-live="polite"></b><small>灯具、标牌破损和战场痕迹在常规对局中始终启用。</small></div>
+  </div>
+ </section>
+ <div class="pause-actions"><button id="open-guide">战地手册</button><button id="pause-setup" type="button">作战部署 <kbd>M</kbd></button><button id="resume-game" type="button" class="primary" autofocus>继续游戏 <span>▶</span></button></div>
+</dialog>
+<aside id="nuclear-countdown" role="timer" aria-live="polite" aria-atomic="true" hidden><span id="nuclear-countdown-label">战术核弹即将引爆</span><strong id="nuclear-countdown-seconds">10</strong><small>战斗继续 · 到零引爆</small><div class="nuclear-countdown-meter"><i id="nuclear-countdown-progress"></i></div></aside><div id="nuclear-flash" aria-hidden="true" hidden></div>
+<script type="module" src="./app.js"></script><dialog id="release-panel" aria-labelledby="release-heading">
+ <div class="release-header"><span>RUSTLINE　/　正式版</span><button id="release-close" aria-label="关闭更新面板">×</button></div>
+ <h2 id="release-heading">游戏更新</h2>
+ <p id="release-state" role="status"></p>
+ <progress id="release-progress" hidden></progress>
+ <div id="release-notes" hidden></div>
+ <label><input type="checkbox" id="release-auto"> 启动时向 GitHub 检查更新</label>
+ <div class="release-actions"><button id="release-page">GitHub 发布页 ↗</button><button id="release-go" class="primary">检查更新</button></div>
+</dialog>
+<script type="module" src="./update-ui.js"></script></body></html>

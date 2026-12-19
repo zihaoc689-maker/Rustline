@@ -1,0 +1,2338 @@
+{
+  "origin": "Firearm reports and reload cues imported from the verified user v35 SWF; support reports, vehicle/aircraft loops and other effects are original mathematical synthesis",
+  "sampleRate": 44100,
+  "mix": "Every shot owns an independent Web Audio source; spatial gain and master compressor prevent overload.",
+  "weapons": {
+    "AK": {
+      "file": "AK.wav",
+      "character": "Original AK crack and gritty receiver, compact reflected tail",
+      "source": {
+        "kind": "legacy-swf-processed",
+        "linkage": "ak_1",
+        "characterId": 56,
+        "sourceCodec": 2,
+        "sourceAudioSHA256": "62933e72e847ae554b9f1a51b5fae52b8d910c0e1e36807fe899daf02d32279d",
+        "mappingEvidence": "AK.sounds[58] = [\"ak_1\",\"ak_2\",\"ak_3\"]",
+        "processing": {
+          "preRollRemovedSeconds": 0.142676,
+          "playbackSpeed": 1.0,
+          "singleReportMaxSeconds": 0.43,
+          "lowPassHz": 12000,
+          "fadeInSeconds": 0.0008,
+          "fadeOutSeconds": 0.025,
+          "sharedSourceResonance": 0,
+          "normalizedPeak": 0.82
+        }
+      }
+    },
+    "Abakan": {
+      "file": "Abakan.wav",
+      "character": "Dry high Abakan snap, shortened tail and a crisp mechanical click",
+      "source": {
+        "kind": "legacy-swf-processed",
+        "linkage": "ak_3",
+        "characterId": 54,
+        "sourceCodec": 2,
+        "sourceAudioSHA256": "841be33d85ab63917afbc66ea7236a5b20975ae783b5bb35c4f1bf7a73cd331f",
+        "mappingEvidence": "Abakan.sounds[58] = [\"ak_1\",\"ak_2\",\"ak_3\"]",
+        "processing": {
+          "preRollRemovedSeconds": 0.142676,
+          "playbackSpeed": 1.23,
+          "singleReportMaxSeconds": 0.29,
+          "lowPassHz": 14500,
+          "fadeInSeconds": 0.0008,
+          "fadeOutSeconds": 0.025,
+          "sharedSourceResonance": 0,
+          "normalizedPeak": 0.81
+        }
+      }
+    },
+    "VAL": {
+      "file": "VAL.wav",
+      "character": "Suppressed original VAL air thump, low treble and short soft tail",
+      "source": {
+        "kind": "legacy-swf-processed",
+        "linkage": "val_1",
+        "characterId": 9,
+        "sourceCodec": 2,
+        "sourceAudioSHA256": "06f14fdf1a9bb9e9b24713668dbb4c9d78320b11fa9cd9a3f8f981f7f287a9ee",
+        "mappingEvidence": "VAL.sounds[58] = [\"val_1\",\"val_2\"]",
+        "processing": {
+          "preRollRemovedSeconds": 0.142676,
+          "playbackSpeed": 1.02,
+          "singleReportMaxSeconds": 0.34,
+          "lowPassHz": 2800,
+          "fadeInSeconds": 0.0008,
+          "fadeOutSeconds": 0.025,
+          "sharedSourceResonance": 0,
+          "normalizedPeak": 0.64
+        }
+      }
+    },
+    "M7": {
+      "file": "M7.wav",
+      "character": "Original M7 full battle-rifle pressure crack with a broad metallic tail",
+      "source": {
+        "kind": "legacy-swf-processed",
+        "linkage": "m7_shoot",
+        "characterId": 1045,
+        "sourceCodec": 2,
+        "sourceAudioSHA256": "0eb266b2cc1c64156c489faed54a22e5cb198876605cc9bfa124f555e75bfaf0",
+        "mappingEvidence": "M7.sounds[58] = \"m7_shoot\"",
+        "processing": {
+          "preRollRemovedSeconds": 0.058866,
+          "playbackSpeed": 1.0,
+          "singleReportMaxSeconds": 0.46,
+          "lowPassHz": 12500,
+          "fadeInSeconds": 0.0008,
+          "fadeOutSeconds": 0.025,
+          "sharedSourceResonance": 0,
+          "normalizedPeak": 0.84
+        }
+      }
+    },
+    "M240": {
+      "file": "M240.wav",
+      "character": "Original v35 M240 single-shot bark with its own metallic cycling body",
+      "source": {
+        "kind": "legacy-swf-processed",
+        "linkage": "m240_shoot",
+        "characterId": 1069,
+        "sourceCodec": 3,
+        "sourceAudioSHA256": "f8c8d79f97917ca93e0aa2b7299d221b75f6eaee8ba92c5e0fd896c95c3bf1f4",
+        "mappingEvidence": "M240.sounds[58] = \"m240_shoot\"",
+        "processing": {
+          "preRollRemovedSeconds": 0.038912,
+          "playbackSpeed": 1.0,
+          "singleReportMaxSeconds": 0.39,
+          "lowPassHz": 13500,
+          "fadeInSeconds": 0.0008,
+          "fadeOutSeconds": 0.025,
+          "sharedSourceResonance": 0,
+          "normalizedPeak": 0.85
+        }
+      }
+    },
+    "Uboyneg": {
+      "file": "Uboyneg.wav",
+      "character": "Heavy hollow Uboyneg boom, down-pitched shared source with low resonance",
+      "source": {
+        "kind": "legacy-swf-processed",
+        "linkage": "toz_shoot",
+        "characterId": 11,
+        "sourceCodec": 2,
+        "sourceAudioSHA256": "88f4573f163a818a72b27496675246c151cfad803ae656ecc6c13ce15af51270",
+        "mappingEvidence": "Uboyneg.sounds[58] = \"toz_shoot\"",
+        "processing": {
+          "preRollRemovedSeconds": 0.146667,
+          "playbackSpeed": 0.76,
+          "singleReportMaxSeconds": 0.65,
+          "lowPassHz": 6500,
+          "fadeInSeconds": 0.0008,
+          "fadeOutSeconds": 0.025,
+          "sharedSourceResonance": 0.2,
+          "normalizedPeak": 0.85
+        }
+      }
+    },
+    "DoubleBarrel": {
+      "file": "DoubleBarrel.wav",
+      "character": "Broad rough double-barrel pressure blast, one report with a long low tail",
+      "source": {
+        "kind": "legacy-swf-processed",
+        "linkage": "toz_shoot",
+        "characterId": 11,
+        "sourceCodec": 2,
+        "sourceAudioSHA256": "88f4573f163a818a72b27496675246c151cfad803ae656ecc6c13ce15af51270",
+        "mappingEvidence": "DoubleBarrel.sounds[58] = \"toz_shoot\"",
+        "processing": {
+          "preRollRemovedSeconds": 0.146667,
+          "playbackSpeed": 0.91,
+          "singleReportMaxSeconds": 0.54,
+          "lowPassHz": 10000,
+          "fadeInSeconds": 0.0008,
+          "fadeOutSeconds": 0.025,
+          "sharedSourceResonance": 0.1,
+          "normalizedPeak": 0.85
+        }
+      }
+    },
+    "Toz": {
+      "file": "Toz.wav",
+      "character": "Brighter short TOZ hunting-shotgun crack, clipped wooden sounding decay",
+      "source": {
+        "kind": "legacy-swf-processed",
+        "linkage": "toz_shoot",
+        "characterId": 11,
+        "sourceCodec": 2,
+        "sourceAudioSHA256": "88f4573f163a818a72b27496675246c151cfad803ae656ecc6c13ce15af51270",
+        "mappingEvidence": "Toz.sounds copies DoubleBarrel.sounds; Toz.sounds[1079] = \"toz_shoot\"",
+        "processing": {
+          "preRollRemovedSeconds": 0.146667,
+          "playbackSpeed": 1.13,
+          "singleReportMaxSeconds": 0.37,
+          "lowPassHz": 15000,
+          "fadeInSeconds": 0.0008,
+          "fadeOutSeconds": 0.025,
+          "sharedSourceResonance": 0,
+          "normalizedPeak": 0.82
+        }
+      }
+    },
+    "Varlet": {
+      "file": "Varlet.wav",
+      "character": "Original MP40 based Varlet report, a fast sharp submachine-gun pop",
+      "source": {
+        "kind": "legacy-swf-processed",
+        "linkage": "MP40",
+        "characterId": 24,
+        "sourceCodec": 2,
+        "sourceAudioSHA256": "b620d39b5d86cdb2f726c86318f7ff23111c203ff94e2041ccd91d44f708b0eb",
+        "mappingEvidence": "Varlet.sounds[58] = \"MP40\"",
+        "processing": {
+          "preRollRemovedSeconds": 0.086803,
+          "playbackSpeed": 1.04,
+          "singleReportMaxSeconds": 0.31,
+          "lowPassHz": 12000,
+          "fadeInSeconds": 0.0008,
+          "fadeOutSeconds": 0.025,
+          "sharedSourceResonance": 0,
+          "normalizedPeak": 0.79
+        }
+      }
+    },
+    "RiotSMG": {
+      "file": "RiotSMG.wav",
+      "character": "Original shield-SMG sample, boxy receiver thud and sharp short action",
+      "source": {
+        "kind": "legacy-swf-processed",
+        "linkage": "riot_smg_shoot",
+        "characterId": 1095,
+        "sourceCodec": 2,
+        "sourceAudioSHA256": "7572b8f000f9851b1822803b4468df76ea0a25dcd4acf462333618237e137df3",
+        "mappingEvidence": "RiotSMG.sounds[58] = \"riot_smg_shoot\"",
+        "processing": {
+          "preRollRemovedSeconds": 0.054875,
+          "playbackSpeed": 1.0,
+          "singleReportMaxSeconds": 0.34,
+          "lowPassHz": 11000,
+          "fadeInSeconds": 0.0008,
+          "fadeOutSeconds": 0.025,
+          "sharedSourceResonance": 0,
+          "normalizedPeak": 0.81
+        }
+      }
+    },
+    "USAS12": {
+      "file": "USAS12.wav",
+      "character": "Original USAS12 coarse automatic-shotgun blast with a heavy cycling tail",
+      "source": {
+        "kind": "legacy-swf-processed",
+        "linkage": "usas12_shoot",
+        "characterId": 1120,
+        "sourceCodec": 2,
+        "sourceAudioSHA256": "fdb66ca905c18c4b30bb4e1bfd0033f0d7c85cf9f09e575edf7cc883627539b4",
+        "mappingEvidence": "USAS12.sounds[1067] = \"usas12_shoot\"; playWeaponShot uses usas12_shoot",
+        "processing": {
+          "preRollRemovedSeconds": 0.034921,
+          "playbackSpeed": 1.0,
+          "singleReportMaxSeconds": 0.58,
+          "lowPassHz": 13000,
+          "fadeInSeconds": 0.0008,
+          "fadeOutSeconds": 0.025,
+          "sharedSourceResonance": 0,
+          "normalizedPeak": 0.85
+        }
+      }
+    },
+    "PK": {
+      "file": "PK.wav",
+      "character": "Original fixed PK groza hammer report with a deep grainy pressure tail",
+      "source": {
+        "kind": "legacy-swf-processed",
+        "linkage": "groza",
+        "characterId": 42,
+        "sourceCodec": 2,
+        "sourceAudioSHA256": "9c9a571f7d9ebb8d1ee2f247bb5c57cd656165fa246417d063b73a563413d8d5",
+        "mappingEvidence": "firePKFrame calls game_sounds.groza.start(0,0)",
+        "processing": {
+          "preRollRemovedSeconds": 0.022948,
+          "playbackSpeed": 0.98,
+          "singleReportMaxSeconds": 0.46,
+          "lowPassHz": 10500,
+          "fadeInSeconds": 0.0008,
+          "fadeOutSeconds": 0.025,
+          "sharedSourceResonance": 0,
+          "normalizedPeak": 0.86
+        }
+      }
+    },
+    "Gatling": {
+      "file": "Gatling.wav",
+      "character": "Low pressure rotary-cannon thump, dry metallic rotor and a compact casing rattle",
+      "source": {
+        "kind": "original-synthesis",
+        "generator": "tools/make-support-audio.py",
+        "seed": 1701,
+        "method": "Layered deterministic pressure noise, bass pulse and metallic rotor harmonics"
+      }
+    },
+    "BradleyCannon": {
+      "file": "BradleyCannon.wav",
+      "character": "Deep autocannon pressure punch, metallic chamber strike and low trailing concussion",
+      "source": {
+        "kind": "original-synthesis",
+        "generator": "tools/make-bradley-audio.py",
+        "seed": 1801,
+        "method": "Layered deterministic filtered pressure noise, bass oscillator and mechanical resonances"
+      }
+    },
+    "BradleyHMG": {
+      "file": "BradleyHMG.wav",
+      "character": "Hard heavy-machine-gun crack, dense receiver thump and short metallic action",
+      "source": {
+        "kind": "original-synthesis",
+        "generator": "tools/make-bradley-audio.py",
+        "seed": 1802,
+        "method": "Layered deterministic filtered pressure noise, bass oscillator and mechanical resonances"
+      }
+    },
+    "AbramsCannon": {
+      "file": "AbramsCannon.wav",
+      "character": "Heavy tank muzzle pressure crack, layered low-mid concussion, two short reflections, restrained breech recoil and a smoothly fading rolling tail",
+      "source": {
+        "kind": "original-synthesis",
+        "generator": "tools/remake-abrams-cannon-v128.py",
+        "seed": 128120,
+        "revision": "1.28.0",
+        "method": "Deterministic broadband muzzle transient, 35–220 Hz pressure body with audible low-mid weight, delayed reflections, restrained mechanical recoil, smooth saturation and faded rumble"
+      }
+    },
+    "AbramsCoax": {
+      "file": "AbramsCoax.wav",
+      "character": "Crisp coaxial rifle-caliber crack with a quick receiver cycle and short ringing tail",
+      "source": {
+        "kind": "original-synthesis",
+        "generator": "tools/make-tank-audio.py",
+        "seed": 11102,
+        "method": "Layered deterministic filtered pressure noise, low-frequency oscillators and distinct mechanical resonances"
+      }
+    },
+    "AbramsRemote": {
+      "file": "AbramsRemote.wav",
+      "character": "Deep remote heavy-machine-gun punch, sharp muzzle snap and dense metallic receiver impact",
+      "source": {
+        "kind": "original-synthesis",
+        "generator": "tools/make-tank-audio.py",
+        "seed": 11103,
+        "method": "Layered deterministic filtered pressure noise, low-frequency oscillators and distinct mechanical resonances"
+      }
+    },
+    "A10_GAU8": {
+      "file": "A10_GAU8.wav",
+      "character": "Short heavy seven-barrel rotary-cannon pressure report",
+      "source": {
+        "kind": "original-synthesis",
+        "generator": "tools/make-a10-audio.py",
+        "seed": 11410,
+        "method": "Deterministic pressure-noise and jet-harmonic synthesis, no external recording"
+      }
+    },
+    "A10_Rocket": {
+      "file": "A10_Rocket.wav",
+      "character": "Rocket ignition thump and descending motor rush",
+      "source": {
+        "kind": "original-synthesis",
+        "generator": "tools/make-a10-audio.py",
+        "seed": 11410,
+        "method": "Deterministic pressure-noise and jet-harmonic synthesis, no external recording"
+      }
+    },
+    "Su25_Rocket": {
+      "file": "Su25_Rocket.wav",
+      "character": "Sharp ignition with a rising motor rush",
+      "source": {
+        "kind": "original-synthesis",
+        "generator": "tools/make-su25-audio.py",
+        "seed": 26425,
+        "method": "Seeded pressure noise and frequency sweeps, no external recording"
+      }
+    }
+  },
+  "files": [
+    "A10_Engine.wav",
+    "A10_GAU8.wav",
+    "A10_Rocket.wav",
+    "AK.wav",
+    "Abakan.wav",
+    "AbramsCannon.wav",
+    "AbramsCoax.wav",
+    "AbramsRemote.wav",
+    "BradleyCannon.wav",
+    "BradleyHMG.wav",
+    "DoubleBarrel.wav",
+    "Gatling.wav",
+    "M240.wav",
+    "M7.wav",
+    "PK.wav",
+    "RiotSMG.wav",
+    "Su25_Rocket.wav",
+    "Su25_RocketImpact.wav",
+    "Toz.wav",
+    "USAS12.wav",
+    "Uboyneg.wav",
+    "VAL.wav",
+    "Varlet.wav",
+    "WZ10_Rotor.wav",
+    "ceasefire.wav",
+    "defeat.wav",
+    "explosion.wav",
+    "grenade.wav",
+    "hit.wav",
+    "legacy_reload_ak_out.wav",
+    "legacy_reload_ak_put.wav",
+    "legacy_reload_ak_slide.wav",
+    "legacy_reload_click.wav",
+    "legacy_reload_empty.wav",
+    "legacy_reload_input.wav",
+    "legacy_reload_open.wav",
+    "legacy_reload_shell.wav",
+    "legacy_reload_toz_reload1.wav",
+    "legacy_reload_toz_reload2.wav",
+    "legacy_reload_toz_reload3.wav",
+    "legacy_reload_val_out.wav",
+    "legacy_reload_val_put.wav",
+    "legacy_reload_val_slide.wav",
+    "legacy_reload_w1300.wav",
+    "legacy_reload_w1300_close.wav",
+    "legacy_reload_w1300_open.wav",
+    "melee.wav",
+    "menu.wav",
+    "tracks_Abrams.wav",
+    "tracks_Bradley.wav",
+    "vehicle.wav",
+    "victory.wav"
+  ],
+  "assets": {
+    "AK": {
+      "file": "AK.wav",
+      "duration": 0.43,
+      "peak": 0.82,
+      "rms": 0.2666,
+      "sha256": "8c0f5e4c043103c1f63d8acb7694785a624c55558cf1c153838e6e925e1571bf",
+      "character": "Original AK crack and gritty receiver, compact reflected tail",
+      "source": {
+        "kind": "legacy-swf-processed",
+        "linkage": "ak_1",
+        "characterId": 56,
+        "sourceCodec": 2,
+        "sourceAudioSHA256": "62933e72e847ae554b9f1a51b5fae52b8d910c0e1e36807fe899daf02d32279d",
+        "mappingEvidence": "AK.sounds[58] = [\"ak_1\",\"ak_2\",\"ak_3\"]",
+        "processing": {
+          "preRollRemovedSeconds": 0.142676,
+          "playbackSpeed": 1.0,
+          "singleReportMaxSeconds": 0.43,
+          "lowPassHz": 12000,
+          "fadeInSeconds": 0.0008,
+          "fadeOutSeconds": 0.025,
+          "sharedSourceResonance": 0,
+          "normalizedPeak": 0.82
+        }
+      }
+    },
+    "Abakan": {
+      "file": "Abakan.wav",
+      "duration": 0.29,
+      "peak": 0.81,
+      "rms": 0.2433,
+      "sha256": "1dc178155fb1f9eb42881574f83b893f426ccb6a3349a70fae274dfd03d357e0",
+      "character": "Dry high Abakan snap, shortened tail and a crisp mechanical click",
+      "source": {
+        "kind": "legacy-swf-processed",
+        "linkage": "ak_3",
+        "characterId": 54,
+        "sourceCodec": 2,
+        "sourceAudioSHA256": "841be33d85ab63917afbc66ea7236a5b20975ae783b5bb35c4f1bf7a73cd331f",
+        "mappingEvidence": "Abakan.sounds[58] = [\"ak_1\",\"ak_2\",\"ak_3\"]",
+        "processing": {
+          "preRollRemovedSeconds": 0.142676,
+          "playbackSpeed": 1.23,
+          "singleReportMaxSeconds": 0.29,
+          "lowPassHz": 14500,
+          "fadeInSeconds": 0.0008,
+          "fadeOutSeconds": 0.025,
+          "sharedSourceResonance": 0,
+          "normalizedPeak": 0.81
+        }
+      }
+    },
+    "VAL": {
+      "file": "VAL.wav",
+      "duration": 0.34,
+      "peak": 0.64,
+      "rms": 0.1361,
+      "sha256": "36abc023a3395921cbd8e2e996b61ef26d8704bdd24c2b6c1a17747c9cc45705",
+      "character": "Suppressed original VAL air thump, low treble and short soft tail",
+      "source": {
+        "kind": "legacy-swf-processed",
+        "linkage": "val_1",
+        "characterId": 9,
+        "sourceCodec": 2,
+        "sourceAudioSHA256": "06f14fdf1a9bb9e9b24713668dbb4c9d78320b11fa9cd9a3f8f981f7f287a9ee",
+        "mappingEvidence": "VAL.sounds[58] = [\"val_1\",\"val_2\"]",
+        "processing": {
+          "preRollRemovedSeconds": 0.142676,
+          "playbackSpeed": 1.02,
+          "singleReportMaxSeconds": 0.34,
+          "lowPassHz": 2800,
+          "fadeInSeconds": 0.0008,
+          "fadeOutSeconds": 0.025,
+          "sharedSourceResonance": 0,
+          "normalizedPeak": 0.64
+        }
+      }
+    },
+    "M7": {
+      "file": "M7.wav",
+      "duration": 0.46,
+      "peak": 0.84,
+      "rms": 0.1296,
+      "sha256": "e741c9ea747a4eddfe654056763ae6f29ea1c1bfc1a35114f5da514b1d807db1",
+      "character": "Original M7 full battle-rifle pressure crack with a broad metallic tail",
+      "source": {
+        "kind": "legacy-swf-processed",
+        "linkage": "m7_shoot",
+        "characterId": 1045,
+        "sourceCodec": 2,
+        "sourceAudioSHA256": "0eb266b2cc1c64156c489faed54a22e5cb198876605cc9bfa124f555e75bfaf0",
+        "mappingEvidence": "M7.sounds[58] = \"m7_shoot\"",
+        "processing": {
+          "preRollRemovedSeconds": 0.058866,
+          "playbackSpeed": 1.0,
+          "singleReportMaxSeconds": 0.46,
+          "lowPassHz": 12500,
+          "fadeInSeconds": 0.0008,
+          "fadeOutSeconds": 0.025,
+          "sharedSourceResonance": 0,
+          "normalizedPeak": 0.84
+        }
+      }
+    },
+    "M240": {
+      "file": "M240.wav",
+      "duration": 0.39,
+      "peak": 0.85,
+      "rms": 0.1298,
+      "sha256": "71f8e9382caa5aaeec003878ddbac8625994db111e327e1032fad7bcb0e22b48",
+      "character": "Original v35 M240 single-shot bark with its own metallic cycling body",
+      "source": {
+        "kind": "legacy-swf-processed",
+        "linkage": "m240_shoot",
+        "characterId": 1069,
+        "sourceCodec": 3,
+        "sourceAudioSHA256": "f8c8d79f97917ca93e0aa2b7299d221b75f6eaee8ba92c5e0fd896c95c3bf1f4",
+        "mappingEvidence": "M240.sounds[58] = \"m240_shoot\"",
+        "processing": {
+          "preRollRemovedSeconds": 0.038912,
+          "playbackSpeed": 1.0,
+          "singleReportMaxSeconds": 0.39,
+          "lowPassHz": 13500,
+          "fadeInSeconds": 0.0008,
+          "fadeOutSeconds": 0.025,
+          "sharedSourceResonance": 0,
+          "normalizedPeak": 0.85
+        }
+      }
+    },
+    "Uboyneg": {
+      "file": "Uboyneg.wav",
+      "duration": 0.65,
+      "peak": 0.85,
+      "rms": 0.3907,
+      "sha256": "add81a694440b7130bab65b24c57af76e2665718520b287c988cda4b8bc2d108",
+      "character": "Heavy hollow Uboyneg boom, down-pitched shared source with low resonance",
+      "source": {
+        "kind": "legacy-swf-processed",
+        "linkage": "toz_shoot",
+        "characterId": 11,
+        "sourceCodec": 2,
+        "sourceAudioSHA256": "88f4573f163a818a72b27496675246c151cfad803ae656ecc6c13ce15af51270",
+        "mappingEvidence": "Uboyneg.sounds[58] = \"toz_shoot\"",
+        "processing": {
+          "preRollRemovedSeconds": 0.146667,
+          "playbackSpeed": 0.76,
+          "singleReportMaxSeconds": 0.65,
+          "lowPassHz": 6500,
+          "fadeInSeconds": 0.0008,
+          "fadeOutSeconds": 0.025,
+          "sharedSourceResonance": 0.2,
+          "normalizedPeak": 0.85
+        }
+      }
+    },
+    "DoubleBarrel": {
+      "file": "DoubleBarrel.wav",
+      "duration": 0.54,
+      "peak": 0.85,
+      "rms": 0.4169,
+      "sha256": "5014923becd7667e8f165cd874bacd1fb9449fc6564154a24a3b1d8c88c145ff",
+      "character": "Broad rough double-barrel pressure blast, one report with a long low tail",
+      "source": {
+        "kind": "legacy-swf-processed",
+        "linkage": "toz_shoot",
+        "characterId": 11,
+        "sourceCodec": 2,
+        "sourceAudioSHA256": "88f4573f163a818a72b27496675246c151cfad803ae656ecc6c13ce15af51270",
+        "mappingEvidence": "DoubleBarrel.sounds[58] = \"toz_shoot\"",
+        "processing": {
+          "preRollRemovedSeconds": 0.146667,
+          "playbackSpeed": 0.91,
+          "singleReportMaxSeconds": 0.54,
+          "lowPassHz": 10000,
+          "fadeInSeconds": 0.0008,
+          "fadeOutSeconds": 0.025,
+          "sharedSourceResonance": 0.1,
+          "normalizedPeak": 0.85
+        }
+      }
+    },
+    "Toz": {
+      "file": "Toz.wav",
+      "duration": 0.37,
+      "peak": 0.82,
+      "rms": 0.4494,
+      "sha256": "a22391a1301f757cc80e81ef3bb269e0811aee8b13c468b2d016375166911a07",
+      "character": "Brighter short TOZ hunting-shotgun crack, clipped wooden sounding decay",
+      "source": {
+        "kind": "legacy-swf-processed",
+        "linkage": "toz_shoot",
+        "characterId": 11,
+        "sourceCodec": 2,
+        "sourceAudioSHA256": "88f4573f163a818a72b27496675246c151cfad803ae656ecc6c13ce15af51270",
+        "mappingEvidence": "Toz.sounds copies DoubleBarrel.sounds; Toz.sounds[1079] = \"toz_shoot\"",
+        "processing": {
+          "preRollRemovedSeconds": 0.146667,
+          "playbackSpeed": 1.13,
+          "singleReportMaxSeconds": 0.37,
+          "lowPassHz": 15000,
+          "fadeInSeconds": 0.0008,
+          "fadeOutSeconds": 0.025,
+          "sharedSourceResonance": 0,
+          "normalizedPeak": 0.82
+        }
+      }
+    },
+    "Varlet": {
+      "file": "Varlet.wav",
+      "duration": 0.31,
+      "peak": 0.79,
+      "rms": 0.2164,
+      "sha256": "006834dc1da14fdc187a4d2e4d01149049ee244b019f1d0ed5cfeb82e1e8abb5",
+      "character": "Original MP40 based Varlet report, a fast sharp submachine-gun pop",
+      "source": {
+        "kind": "legacy-swf-processed",
+        "linkage": "MP40",
+        "characterId": 24,
+        "sourceCodec": 2,
+        "sourceAudioSHA256": "b620d39b5d86cdb2f726c86318f7ff23111c203ff94e2041ccd91d44f708b0eb",
+        "mappingEvidence": "Varlet.sounds[58] = \"MP40\"",
+        "processing": {
+          "preRollRemovedSeconds": 0.086803,
+          "playbackSpeed": 1.04,
+          "singleReportMaxSeconds": 0.31,
+          "lowPassHz": 12000,
+          "fadeInSeconds": 0.0008,
+          "fadeOutSeconds": 0.025,
+          "sharedSourceResonance": 0,
+          "normalizedPeak": 0.79
+        }
+      }
+    },
+    "RiotSMG": {
+      "file": "RiotSMG.wav",
+      "duration": 0.34,
+      "peak": 0.81,
+      "rms": 0.1097,
+      "sha256": "e3549bf7bad43d2be260ab3ca0e37f188cb03ff23494fa210860b673ebaf979e",
+      "character": "Original shield-SMG sample, boxy receiver thud and sharp short action",
+      "source": {
+        "kind": "legacy-swf-processed",
+        "linkage": "riot_smg_shoot",
+        "characterId": 1095,
+        "sourceCodec": 2,
+        "sourceAudioSHA256": "7572b8f000f9851b1822803b4468df76ea0a25dcd4acf462333618237e137df3",
+        "mappingEvidence": "RiotSMG.sounds[58] = \"riot_smg_shoot\"",
+        "processing": {
+          "preRollRemovedSeconds": 0.054875,
+          "playbackSpeed": 1.0,
+          "singleReportMaxSeconds": 0.34,
+          "lowPassHz": 11000,
+          "fadeInSeconds": 0.0008,
+          "fadeOutSeconds": 0.025,
+          "sharedSourceResonance": 0,
+          "normalizedPeak": 0.81
+        }
+      }
+    },
+    "USAS12": {
+      "file": "USAS12.wav",
+      "duration": 0.58,
+      "peak": 0.85,
+      "rms": 0.1711,
+      "sha256": "81763cf60b6bb5e95728a4e02af1890f0208088d4aa2a8a37790849ac6e11906",
+      "character": "Original USAS12 coarse automatic-shotgun blast with a heavy cycling tail",
+      "source": {
+        "kind": "legacy-swf-processed",
+        "linkage": "usas12_shoot",
+        "characterId": 1120,
+        "sourceCodec": 2,
+        "sourceAudioSHA256": "fdb66ca905c18c4b30bb4e1bfd0033f0d7c85cf9f09e575edf7cc883627539b4",
+        "mappingEvidence": "USAS12.sounds[1067] = \"usas12_shoot\"; playWeaponShot uses usas12_shoot",
+        "processing": {
+          "preRollRemovedSeconds": 0.034921,
+          "playbackSpeed": 1.0,
+          "singleReportMaxSeconds": 0.58,
+          "lowPassHz": 13000,
+          "fadeInSeconds": 0.0008,
+          "fadeOutSeconds": 0.025,
+          "sharedSourceResonance": 0,
+          "normalizedPeak": 0.85
+        }
+      }
+    },
+    "PK": {
+      "file": "PK.wav",
+      "duration": 0.46,
+      "peak": 0.86,
+      "rms": 0.1669,
+      "sha256": "79db787dab293810a76dc3a0b89aab7915c5e32015fd6f92c0e1d7e80e956e30",
+      "character": "Original fixed PK groza hammer report with a deep grainy pressure tail",
+      "source": {
+        "kind": "legacy-swf-processed",
+        "linkage": "groza",
+        "characterId": 42,
+        "sourceCodec": 2,
+        "sourceAudioSHA256": "9c9a571f7d9ebb8d1ee2f247bb5c57cd656165fa246417d063b73a563413d8d5",
+        "mappingEvidence": "firePKFrame calls game_sounds.groza.start(0,0)",
+        "processing": {
+          "preRollRemovedSeconds": 0.022948,
+          "playbackSpeed": 0.98,
+          "singleReportMaxSeconds": 0.46,
+          "lowPassHz": 10500,
+          "fadeInSeconds": 0.0008,
+          "fadeOutSeconds": 0.025,
+          "sharedSourceResonance": 0,
+          "normalizedPeak": 0.86
+        }
+      }
+    },
+    "melee": {
+      "file": "melee.wav",
+      "duration": 0.22,
+      "peak": 0.65,
+      "rms": 0.1554,
+      "sha256": "7464f23f3aaebec7329e0dbe5b1b4d721c586aa12a16b990e29d3f9ba6b66147"
+    },
+    "hit": {
+      "file": "hit.wav",
+      "duration": 0.14,
+      "peak": 0.6,
+      "rms": 0.1011,
+      "sha256": "d8532be85e5cbcdb26add15337a9e4e4ac712196af18157ea7588427b1eed3f4"
+    },
+    "explosion": {
+      "file": "explosion.wav",
+      "duration": 1.05,
+      "peak": 0.88,
+      "rms": 0.1416,
+      "sha256": "e6a935a3ce0f9fbe29994bfa9dfc13c2c6da06f5643ea821af5afd9db53abf1a"
+    },
+    "grenade": {
+      "file": "grenade.wav",
+      "duration": 0.18,
+      "peak": 0.48,
+      "rms": 0.0799,
+      "sha256": "115335af7daa9f9881c2b8369cbcca8644424cbb553c32e76c6398a28a351232"
+    },
+    "victory": {
+      "file": "victory.wav",
+      "character": "Victory / bright D-major brass response, snare march and bell release",
+      "source": {
+        "kind": "original-synthesis",
+        "generator": "tools/make-match-audio.py",
+        "seed": 29302,
+        "method": "Original motif, additive horn section, tuned percussion and seeded room impulse"
+      },
+      "duration": 4.36,
+      "peak": 0.7305,
+      "rms": 0.192,
+      "sha256": "6ca11f325fc14b840f1ac47b740484b036b4f147e882aab86c2c792ec06aeb55"
+    },
+    "vehicle": {
+      "file": "vehicle.wav",
+      "duration": 0.9,
+      "peak": 0.5,
+      "rms": 0.1287,
+      "sha256": "e04080856ba9f3ccecbd6be300f5d8faebbd318349f5c82dfd9f59512d4d391a"
+    },
+    "menu": {
+      "file": "menu.wav",
+      "character": "Deploy / radio double ping, snare pickup and rising open brass",
+      "source": {
+        "kind": "original-synthesis",
+        "generator": "tools/make-match-audio.py",
+        "seed": 29301,
+        "method": "Original motif, additive horn section, tuned percussion and seeded room impulse"
+      },
+      "duration": 2.34,
+      "peak": 0.7623,
+      "rms": 0.185,
+      "sha256": "d3580d477820211d85b212ce9b4fc901713048e0780cde49adf786ad64951054"
+    },
+    "Gatling": {
+      "file": "Gatling.wav",
+      "character": "Low pressure rotary-cannon thump, dry metallic rotor and a compact casing rattle",
+      "source": {
+        "kind": "original-synthesis",
+        "generator": "tools/make-support-audio.py",
+        "seed": 1701,
+        "method": "Layered deterministic pressure noise, bass pulse and metallic rotor harmonics"
+      },
+      "duration": 0.28,
+      "peak": 0.79,
+      "rms": 0.0867,
+      "sha256": "09744c7253d28b455453403aa15086d89911852edd4000f5f2f2e5c2fb135e56"
+    },
+    "BradleyCannon": {
+      "file": "BradleyCannon.wav",
+      "character": "Deep autocannon pressure punch, metallic chamber strike and low trailing concussion",
+      "source": {
+        "kind": "original-synthesis",
+        "generator": "tools/make-bradley-audio.py",
+        "seed": 1801,
+        "method": "Layered deterministic filtered pressure noise, bass oscillator and mechanical resonances"
+      },
+      "duration": 0.58,
+      "peak": 0.86,
+      "rms": 0.0938,
+      "sha256": "77bdf88b35ed300a8de293f73ffaf1a01192e91516112e8368ac3c8db3273bb3"
+    },
+    "BradleyHMG": {
+      "file": "BradleyHMG.wav",
+      "character": "Hard heavy-machine-gun crack, dense receiver thump and short metallic action",
+      "source": {
+        "kind": "original-synthesis",
+        "generator": "tools/make-bradley-audio.py",
+        "seed": 1802,
+        "method": "Layered deterministic filtered pressure noise, bass oscillator and mechanical resonances"
+      },
+      "duration": 0.24,
+      "peak": 0.78,
+      "rms": 0.0918,
+      "sha256": "3dd48d466c8941c3aa81819827c8fba2a42ae88353d4001c763be4bbf64074c6"
+    },
+    "AbramsCannon": {
+      "file": "AbramsCannon.wav",
+      "character": "Heavy tank muzzle pressure crack, layered low-mid concussion, two short reflections, restrained breech recoil and a smoothly fading rolling tail",
+      "source": {
+        "kind": "original-synthesis",
+        "generator": "tools/remake-abrams-cannon-v128.py",
+        "seed": 128120,
+        "revision": "1.28.0",
+        "method": "Deterministic broadband muzzle transient, 35–220 Hz pressure body with audible low-mid weight, delayed reflections, restrained mechanical recoil, smooth saturation and faded rumble"
+      },
+      "duration": 1.35,
+      "peak": 0.88,
+      "rms": 0.140912,
+      "sha256": "9d74b0f427a1620ddcbc0003f208f17fc752361ce3d4100ece0e54357ab12703",
+      "previousSHA256": "216caa09d48fa29d267e8e13b823fe9f423293e18cafc7a53572bc8acfa83d47",
+      "analysis": "verification/v128-cannon-analysis.json"
+    },
+    "AbramsCoax": {
+      "file": "AbramsCoax.wav",
+      "character": "Crisp coaxial rifle-caliber crack with a quick receiver cycle and short ringing tail",
+      "source": {
+        "kind": "original-synthesis",
+        "generator": "tools/make-tank-audio.py",
+        "seed": 11102,
+        "method": "Layered deterministic filtered pressure noise, low-frequency oscillators and distinct mechanical resonances"
+      },
+      "duration": 0.21,
+      "peak": 0.8,
+      "rms": 0.0976,
+      "sha256": "f0771fe907bd3d6c8cd28ae0a313a04a8dbebc8981f72329286d7d5607f26fa9"
+    },
+    "AbramsRemote": {
+      "file": "AbramsRemote.wav",
+      "character": "Deep remote heavy-machine-gun punch, sharp muzzle snap and dense metallic receiver impact",
+      "source": {
+        "kind": "original-synthesis",
+        "generator": "tools/make-tank-audio.py",
+        "seed": 11103,
+        "method": "Layered deterministic filtered pressure noise, low-frequency oscillators and distinct mechanical resonances"
+      },
+      "duration": 0.32,
+      "peak": 0.83,
+      "rms": 0.0978,
+      "sha256": "ff02bc9aeb2d7f742be2903b76f249f301fecb64e32eeafbcb64d6b76ed13262"
+    },
+    "tracks_Bradley": {
+      "file": "tracks_Bradley.wav",
+      "character": "Lighter high-frequency track-link clatter over a pulsing diesel body",
+      "loop": true,
+      "source": {
+        "kind": "original-synthesis",
+        "generator": "tools/make-tracks-audio.py",
+        "seed": 11201,
+        "method": "Integer-cycle periodic oscillator and filtered-texture bank with gated metallic track-link transients; seamless wrap without silent fade"
+      },
+      "duration": 1.6,
+      "peak": 0.52,
+      "rms": 0.0944,
+      "sha256": "e34d2e8ce547d62e47608a8c9bd8b8a1b0b624959eaa568c4093afdb10087943"
+    },
+    "tracks_Abrams": {
+      "file": "tracks_Abrams.wav",
+      "character": "Heavy low-frequency track impacts with a restrained turbine undertone",
+      "loop": true,
+      "source": {
+        "kind": "original-synthesis",
+        "generator": "tools/make-tracks-audio.py",
+        "seed": 11202,
+        "method": "Integer-cycle periodic oscillator and filtered-texture bank with gated metallic track-link transients; seamless wrap without silent fade"
+      },
+      "duration": 1.6,
+      "peak": 0.58,
+      "rms": 0.1541,
+      "sha256": "acd1096575e5a6198243e76eb44918ee1cc6213a608afe38edc93c01719841b5"
+    },
+    "legacy_reload_ak_out": {
+      "file": "legacy_reload_ak_out.wav",
+      "duration": 0.361361,
+      "peak": 0.82,
+      "rms": 0.0836,
+      "sha256": "fce08a02a0b6ee58f83c768404cb8ae0aff6b6f564f272f3312f5018a837bf14",
+      "source": {
+        "kind": "legacy-swf-reload",
+        "linkage": "ak_out",
+        "characterId": 52,
+        "sourceCodec": 2,
+        "sourceAudioSHA256": "1495a92f57583918671ba0593f1a56a20f44e624392f572b92d34114069b1487",
+        "sourceSWFSHA256": "60966a039940649a400d1c3c3fea30aacd0c0eb6eff6b6ee6fbcc29ba4f502ed",
+        "mappingEvidence": "Original ActionScript weapon.sounds / Man.sounds; see reloads per-weapon frame tables",
+        "processing": {
+          "decoderPaddingRemovedSeconds": 0.15415,
+          "silentTailRemovedSeconds": 0.059184,
+          "sampleRate": 44100,
+          "channels": 1,
+          "normalizedPeak": 0.82,
+          "edgeFadeSeconds": 0.0007,
+          "pitchChange": false,
+          "filter": false,
+          "timeStretch": false
+        }
+      }
+    },
+    "legacy_reload_ak_put": {
+      "file": "legacy_reload_ak_put.wav",
+      "duration": 0.239819,
+      "peak": 0.82,
+      "rms": 0.1187,
+      "sha256": "fb616aac5f7a9b4d430d35801bbf1b5738691a9dec1d1da916ff99a2b608d5bc",
+      "source": {
+        "kind": "legacy-swf-reload",
+        "linkage": "ak_put",
+        "characterId": 57,
+        "sourceCodec": 2,
+        "sourceAudioSHA256": "d9c56a3403a6fdd49f73180f7b60aef4781d95d0be351eb1c863970a3e451ea2",
+        "sourceSWFSHA256": "60966a039940649a400d1c3c3fea30aacd0c0eb6eff6b6ee6fbcc29ba4f502ed",
+        "mappingEvidence": "Original ActionScript weapon.sounds / Man.sounds; see reloads per-weapon frame tables",
+        "processing": {
+          "decoderPaddingRemovedSeconds": 0.216757,
+          "silentTailRemovedSeconds": 0.065873,
+          "sampleRate": 44100,
+          "channels": 1,
+          "normalizedPeak": 0.82,
+          "edgeFadeSeconds": 0.0007,
+          "pitchChange": false,
+          "filter": false,
+          "timeStretch": false
+        }
+      }
+    },
+    "legacy_reload_ak_slide": {
+      "file": "legacy_reload_ak_slide.wav",
+      "duration": 0.274921,
+      "peak": 0.82,
+      "rms": 0.1009,
+      "sha256": "4459e188f17db2ffdb198c50a2beb7d1e3e89b942d74fc2aa0b72ad1c66990df",
+      "source": {
+        "kind": "legacy-swf-reload",
+        "linkage": "ak_slide",
+        "characterId": 53,
+        "sourceCodec": 2,
+        "sourceAudioSHA256": "6d4c77b1bd14c1ff282c53f38c946f272600cfdf464e0850ac9a186b0fa1decd",
+        "sourceSWFSHA256": "60966a039940649a400d1c3c3fea30aacd0c0eb6eff6b6ee6fbcc29ba4f502ed",
+        "mappingEvidence": "Original ActionScript weapon.sounds / Man.sounds; see reloads per-weapon frame tables",
+        "processing": {
+          "decoderPaddingRemovedSeconds": 0.195283,
+          "silentTailRemovedSeconds": 0.0,
+          "sampleRate": 44100,
+          "channels": 1,
+          "normalizedPeak": 0.82,
+          "edgeFadeSeconds": 0.0007,
+          "pitchChange": false,
+          "filter": false,
+          "timeStretch": false
+        }
+      }
+    },
+    "legacy_reload_click": {
+      "file": "legacy_reload_click.wav",
+      "duration": 0.115737,
+      "peak": 0.82,
+      "rms": 0.0869,
+      "sha256": "3999749dd969ec7bcefdc75a6a3634aad368d16f25191372b2276687d4257397",
+      "source": {
+        "kind": "legacy-swf-reload",
+        "linkage": "click",
+        "characterId": 41,
+        "sourceCodec": 2,
+        "sourceAudioSHA256": "3b3a8484e043df6ab61507ccd4fcbe8dcefbcf6c1c8431167a923eda7870ada4",
+        "sourceSWFSHA256": "60966a039940649a400d1c3c3fea30aacd0c0eb6eff6b6ee6fbcc29ba4f502ed",
+        "mappingEvidence": "Original ActionScript weapon.sounds / Man.sounds; see reloads per-weapon frame tables",
+        "processing": {
+          "decoderPaddingRemovedSeconds": 0.025533,
+          "silentTailRemovedSeconds": 0.015465,
+          "sampleRate": 44100,
+          "channels": 1,
+          "normalizedPeak": 0.82,
+          "edgeFadeSeconds": 0.0007,
+          "pitchChange": false,
+          "filter": false,
+          "timeStretch": false
+        }
+      }
+    },
+    "legacy_reload_empty": {
+      "file": "legacy_reload_empty.wav",
+      "duration": 0.341134,
+      "peak": 0.82,
+      "rms": 0.0641,
+      "sha256": "a45a546a6f9a53e821909f3e472ed0a07f81807d87b268042c47b3b45c095e9f",
+      "source": {
+        "kind": "legacy-swf-reload",
+        "linkage": "empty",
+        "characterId": 20,
+        "sourceCodec": 2,
+        "sourceAudioSHA256": "bc31871d8cae263f45d8e669b9bf10d003ee8ac54d5cc6b326f60a1b7c3dc04f",
+        "sourceSWFSHA256": "60966a039940649a400d1c3c3fea30aacd0c0eb6eff6b6ee6fbcc29ba4f502ed",
+        "mappingEvidence": "Original ActionScript weapon.sounds / Man.sounds; see reloads per-weapon frame tables",
+        "processing": {
+          "decoderPaddingRemovedSeconds": 0.1622,
+          "silentTailRemovedSeconds": 0.071361,
+          "sampleRate": 44100,
+          "channels": 1,
+          "normalizedPeak": 0.82,
+          "edgeFadeSeconds": 0.0007,
+          "pitchChange": false,
+          "filter": false,
+          "timeStretch": false
+        }
+      }
+    },
+    "legacy_reload_input": {
+      "file": "legacy_reload_input.wav",
+      "duration": 0.248571,
+      "peak": 0.82,
+      "rms": 0.1002,
+      "sha256": "72ec4de612423e6395797fce91eb1cbe211df54d21bda48c70be1694af1244ba",
+      "source": {
+        "kind": "legacy-swf-reload",
+        "linkage": "input",
+        "characterId": 29,
+        "sourceCodec": 2,
+        "sourceAudioSHA256": "7472957678dd0a6d7d8e421f21298f1d952b22158f96ee551b0a3cc086146607",
+        "sourceSWFSHA256": "60966a039940649a400d1c3c3fea30aacd0c0eb6eff6b6ee6fbcc29ba4f502ed",
+        "mappingEvidence": "Original ActionScript weapon.sounds / Man.sounds; see reloads per-weapon frame tables",
+        "processing": {
+          "decoderPaddingRemovedSeconds": 0.031587,
+          "silentTailRemovedSeconds": 0.007188,
+          "sampleRate": 44100,
+          "channels": 1,
+          "normalizedPeak": 0.82,
+          "edgeFadeSeconds": 0.0007,
+          "pitchChange": false,
+          "filter": false,
+          "timeStretch": false
+        }
+      }
+    },
+    "legacy_reload_open": {
+      "file": "legacy_reload_open.wav",
+      "duration": 0.150295,
+      "peak": 0.82,
+      "rms": 0.0783,
+      "sha256": "464a5b46591d01e49b8dca5fde62349aa2fbe8d38860581d0b43615f2a177fb4",
+      "source": {
+        "kind": "legacy-swf-reload",
+        "linkage": "open",
+        "characterId": 28,
+        "sourceCodec": 2,
+        "sourceAudioSHA256": "694aea1abcb6b87f76c68cdfb705862d09e6e5553cb1a38bf185a5ba418b013b",
+        "sourceSWFSHA256": "60966a039940649a400d1c3c3fea30aacd0c0eb6eff6b6ee6fbcc29ba4f502ed",
+        "mappingEvidence": "Original ActionScript weapon.sounds / Man.sounds; see reloads per-weapon frame tables",
+        "processing": {
+          "decoderPaddingRemovedSeconds": 0.14517,
+          "silentTailRemovedSeconds": 0.070249,
+          "sampleRate": 44100,
+          "channels": 1,
+          "normalizedPeak": 0.82,
+          "edgeFadeSeconds": 0.0007,
+          "pitchChange": false,
+          "filter": false,
+          "timeStretch": false
+        }
+      }
+    },
+    "legacy_reload_shell": {
+      "file": "legacy_reload_shell.wav",
+      "duration": 1.79415,
+      "peak": 0.82,
+      "rms": 0.1092,
+      "sha256": "4ca1a555aaacb3ad9a11e49a9aae4e5fe25ca577565c4f3e32dd35ba95417428",
+      "source": {
+        "kind": "legacy-swf-reload",
+        "linkage": "shell",
+        "characterId": 51,
+        "sourceCodec": 2,
+        "sourceAudioSHA256": "8fb61419261c858d4f2db685d7ed0c613ea845401126c3573c67d5b34d6f0ff6",
+        "sourceSWFSHA256": "60966a039940649a400d1c3c3fea30aacd0c0eb6eff6b6ee6fbcc29ba4f502ed",
+        "mappingEvidence": "Original ActionScript weapon.sounds / Man.sounds; see reloads per-weapon frame tables",
+        "processing": {
+          "decoderPaddingRemovedSeconds": 0.183129,
+          "silentTailRemovedSeconds": 0.112517,
+          "sampleRate": 44100,
+          "channels": 1,
+          "normalizedPeak": 0.82,
+          "edgeFadeSeconds": 0.0007,
+          "pitchChange": false,
+          "filter": false,
+          "timeStretch": false
+        }
+      }
+    },
+    "legacy_reload_toz_reload1": {
+      "file": "legacy_reload_toz_reload1.wav",
+      "duration": 0.238435,
+      "peak": 0.82,
+      "rms": 0.1074,
+      "sha256": "87d347d4b8765dfd438cdebb0a6367b3a2ec76909161fdf56ae4e4b57d54b64c",
+      "source": {
+        "kind": "legacy-swf-reload",
+        "linkage": "toz_reload1",
+        "characterId": 45,
+        "sourceCodec": 2,
+        "sourceAudioSHA256": "bf5e20e93ffb4bd43071b1cb2e9fe7d7d7a3e64c891c7b294ea1ca7ba666845b",
+        "sourceSWFSHA256": "60966a039940649a400d1c3c3fea30aacd0c0eb6eff6b6ee6fbcc29ba4f502ed",
+        "mappingEvidence": "Original ActionScript weapon.sounds / Man.sounds; see reloads per-weapon frame tables",
+        "processing": {
+          "decoderPaddingRemovedSeconds": 0.163197,
+          "silentTailRemovedSeconds": 0.016327,
+          "sampleRate": 44100,
+          "channels": 1,
+          "normalizedPeak": 0.82,
+          "edgeFadeSeconds": 0.0007,
+          "pitchChange": false,
+          "filter": false,
+          "timeStretch": false
+        }
+      }
+    },
+    "legacy_reload_toz_reload2": {
+      "file": "legacy_reload_toz_reload2.wav",
+      "duration": 0.144626,
+      "peak": 0.82,
+      "rms": 0.0961,
+      "sha256": "c64d8c55d6d2d7c45c703bb34cd9c101e552a5bd5dd585c94d7d4f908e7dc4b4",
+      "source": {
+        "kind": "legacy-swf-reload",
+        "linkage": "toz_reload2",
+        "characterId": 47,
+        "sourceCodec": 2,
+        "sourceAudioSHA256": "ff968d109011195f6cda7ae5f7821048760b019d9ba68e7ca796e056f640daf3",
+        "sourceSWFSHA256": "60966a039940649a400d1c3c3fea30aacd0c0eb6eff6b6ee6fbcc29ba4f502ed",
+        "mappingEvidence": "Original ActionScript weapon.sounds / Man.sounds; see reloads per-weapon frame tables",
+        "processing": {
+          "decoderPaddingRemovedSeconds": 0.191474,
+          "silentTailRemovedSeconds": 0.081859,
+          "sampleRate": 44100,
+          "channels": 1,
+          "normalizedPeak": 0.82,
+          "edgeFadeSeconds": 0.0007,
+          "pitchChange": false,
+          "filter": false,
+          "timeStretch": false
+        }
+      }
+    },
+    "legacy_reload_toz_reload3": {
+      "file": "legacy_reload_toz_reload3.wav",
+      "duration": 0.256712,
+      "peak": 0.82,
+      "rms": 0.1188,
+      "sha256": "d9d3356b31f5b040fa84febb818b3a41e1630f0b82b7bef6c11058af6f1d276d",
+      "source": {
+        "kind": "legacy-swf-reload",
+        "linkage": "toz_reload3",
+        "characterId": 46,
+        "sourceCodec": 2,
+        "sourceAudioSHA256": "cfd4d45ea5c41045de7e4dd215365c34047e8197eaa85ccbff34ab365a270c3b",
+        "sourceSWFSHA256": "60966a039940649a400d1c3c3fea30aacd0c0eb6eff6b6ee6fbcc29ba4f502ed",
+        "mappingEvidence": "Original ActionScript weapon.sounds / Man.sounds; see reloads per-weapon frame tables",
+        "processing": {
+          "decoderPaddingRemovedSeconds": 0.184694,
+          "silentTailRemovedSeconds": 0.081043,
+          "sampleRate": 44100,
+          "channels": 1,
+          "normalizedPeak": 0.82,
+          "edgeFadeSeconds": 0.0007,
+          "pitchChange": false,
+          "filter": false,
+          "timeStretch": false
+        }
+      }
+    },
+    "legacy_reload_val_out": {
+      "file": "legacy_reload_val_out.wav",
+      "duration": 0.272948,
+      "peak": 0.82,
+      "rms": 0.1156,
+      "sha256": "ccaaaa2c4db60d5bc80c0ef928928acd48f39bc81794605045b7203f8b03ea1d",
+      "source": {
+        "kind": "legacy-swf-reload",
+        "linkage": "val_out",
+        "characterId": 6,
+        "sourceCodec": 2,
+        "sourceAudioSHA256": "4572292050e27a62d59bf560c7bb4ad29e6e45ea1615bebf5c4131e11ee56382",
+        "sourceSWFSHA256": "60966a039940649a400d1c3c3fea30aacd0c0eb6eff6b6ee6fbcc29ba4f502ed",
+        "mappingEvidence": "Original ActionScript weapon.sounds / Man.sounds; see reloads per-weapon frame tables",
+        "processing": {
+          "decoderPaddingRemovedSeconds": 0.15542,
+          "silentTailRemovedSeconds": 0.094082,
+          "sampleRate": 44100,
+          "channels": 1,
+          "normalizedPeak": 0.82,
+          "edgeFadeSeconds": 0.0007,
+          "pitchChange": false,
+          "filter": false,
+          "timeStretch": false
+        }
+      }
+    },
+    "legacy_reload_val_put": {
+      "file": "legacy_reload_val_put.wav",
+      "duration": 0.484603,
+      "peak": 0.82,
+      "rms": 0.0662,
+      "sha256": "0c17a2cbb13b3ca4fbfb78e746b6e2612c57fc2f51d8be6acf8dc321dd2d5a6d",
+      "source": {
+        "kind": "legacy-swf-reload",
+        "linkage": "val_put",
+        "characterId": 10,
+        "sourceCodec": 2,
+        "sourceAudioSHA256": "75ef29eee21e9d5773e3a1e43e6d18ff946203631bbe355895404f129b3d668c",
+        "sourceSWFSHA256": "60966a039940649a400d1c3c3fea30aacd0c0eb6eff6b6ee6fbcc29ba4f502ed",
+        "mappingEvidence": "Original ActionScript weapon.sounds / Man.sounds; see reloads per-weapon frame tables",
+        "processing": {
+          "decoderPaddingRemovedSeconds": 0.17712,
+          "silentTailRemovedSeconds": 0.069705,
+          "sampleRate": 44100,
+          "channels": 1,
+          "normalizedPeak": 0.82,
+          "edgeFadeSeconds": 0.0007,
+          "pitchChange": false,
+          "filter": false,
+          "timeStretch": false
+        }
+      }
+    },
+    "legacy_reload_val_slide": {
+      "file": "legacy_reload_val_slide.wav",
+      "duration": 0.511995,
+      "peak": 0.82,
+      "rms": 0.0802,
+      "sha256": "76b7644ea41ac5cc71dd5a6050625621443a3e2e36475f4028f8194179192016",
+      "source": {
+        "kind": "legacy-swf-reload",
+        "linkage": "val_slide",
+        "characterId": 7,
+        "sourceCodec": 2,
+        "sourceAudioSHA256": "b64f95d9f7d1103e996f737e98083762e46f8d03680153e156f2eb4faa3ab717",
+        "sourceSWFSHA256": "60966a039940649a400d1c3c3fea30aacd0c0eb6eff6b6ee6fbcc29ba4f502ed",
+        "mappingEvidence": "Original ActionScript weapon.sounds / Man.sounds; see reloads per-weapon frame tables",
+        "processing": {
+          "decoderPaddingRemovedSeconds": 0.196077,
+          "silentTailRemovedSeconds": 0.075601,
+          "sampleRate": 44100,
+          "channels": 1,
+          "normalizedPeak": 0.82,
+          "edgeFadeSeconds": 0.0007,
+          "pitchChange": false,
+          "filter": false,
+          "timeStretch": false
+        }
+      }
+    },
+    "legacy_reload_w1300": {
+      "file": "legacy_reload_w1300.wav",
+      "duration": 0.369524,
+      "peak": 0.82,
+      "rms": 0.0499,
+      "sha256": "8327bce5cc2438c795fba092231c69a9b5877745f8878df28fe30508c0feee56",
+      "source": {
+        "kind": "legacy-swf-reload",
+        "linkage": "w1300",
+        "characterId": 4,
+        "sourceCodec": 2,
+        "sourceAudioSHA256": "39415be854375aae8ed667813be60765b0afc316a349f58991c34eca8ff16b96",
+        "sourceSWFSHA256": "60966a039940649a400d1c3c3fea30aacd0c0eb6eff6b6ee6fbcc29ba4f502ed",
+        "mappingEvidence": "Original ActionScript weapon.sounds / Man.sounds; see reloads per-weapon frame tables",
+        "processing": {
+          "decoderPaddingRemovedSeconds": 0.183039,
+          "silentTailRemovedSeconds": 0.074376,
+          "sampleRate": 44100,
+          "channels": 1,
+          "normalizedPeak": 0.82,
+          "edgeFadeSeconds": 0.0007,
+          "pitchChange": false,
+          "filter": false,
+          "timeStretch": false
+        }
+      }
+    },
+    "legacy_reload_w1300_close": {
+      "file": "legacy_reload_w1300_close.wav",
+      "duration": 0.244354,
+      "peak": 0.82,
+      "rms": 0.1153,
+      "sha256": "dbbd03b1e31bc22977741a8024db8c45998259514412bfb6094889154787301b",
+      "source": {
+        "kind": "legacy-swf-reload",
+        "linkage": "w1300_close",
+        "characterId": 5,
+        "sourceCodec": 2,
+        "sourceAudioSHA256": "80a8e883be71fe1658db868081a64c8cf127edc93814ef75305542bc8c5a3618",
+        "sourceSWFSHA256": "60966a039940649a400d1c3c3fea30aacd0c0eb6eff6b6ee6fbcc29ba4f502ed",
+        "mappingEvidence": "Original ActionScript weapon.sounds / Man.sounds; see reloads per-weapon frame tables",
+        "processing": {
+          "decoderPaddingRemovedSeconds": 0.155057,
+          "silentTailRemovedSeconds": 0.018549,
+          "sampleRate": 44100,
+          "channels": 1,
+          "normalizedPeak": 0.82,
+          "edgeFadeSeconds": 0.0007,
+          "pitchChange": false,
+          "filter": false,
+          "timeStretch": false
+        }
+      }
+    },
+    "legacy_reload_w1300_open": {
+      "file": "legacy_reload_w1300_open.wav",
+      "duration": 0.27229,
+      "peak": 0.82,
+      "rms": 0.1096,
+      "sha256": "141f2bdf569c412a7a997acf06f798f78dae515824afec2299e91b6854cd2aad",
+      "source": {
+        "kind": "legacy-swf-reload",
+        "linkage": "w1300_open",
+        "characterId": 3,
+        "sourceCodec": 2,
+        "sourceAudioSHA256": "705e8e208d59dca2eb8c0753051faa06263fde9366a43a8e473709b56f2aa27a",
+        "sourceSWFSHA256": "60966a039940649a400d1c3c3fea30aacd0c0eb6eff6b6ee6fbcc29ba4f502ed",
+        "mappingEvidence": "Original ActionScript weapon.sounds / Man.sounds; see reloads per-weapon frame tables",
+        "processing": {
+          "decoderPaddingRemovedSeconds": 0.16034,
+          "silentTailRemovedSeconds": 0.142063,
+          "sampleRate": 44100,
+          "channels": 1,
+          "normalizedPeak": 0.82,
+          "edgeFadeSeconds": 0.0007,
+          "pitchChange": false,
+          "filter": false,
+          "timeStretch": false
+        }
+      }
+    },
+    "A10_GAU8": {
+      "file": "A10_GAU8.wav",
+      "character": "Short heavy seven-barrel rotary-cannon pressure report",
+      "source": {
+        "kind": "original-synthesis",
+        "generator": "tools/make-a10-audio.py",
+        "seed": 11410,
+        "method": "Deterministic pressure-noise and jet-harmonic synthesis, no external recording"
+      },
+      "duration": 0.18,
+      "peak": 0.8,
+      "rms": 0.0957,
+      "sha256": "f4e7b127f048de6a50dea41932e7b056d3d5ec15f16986cb6092ffe707b244fe"
+    },
+    "A10_Rocket": {
+      "file": "A10_Rocket.wav",
+      "character": "Rocket ignition thump and descending motor rush",
+      "source": {
+        "kind": "original-synthesis",
+        "generator": "tools/make-a10-audio.py",
+        "seed": 11410,
+        "method": "Deterministic pressure-noise and jet-harmonic synthesis, no external recording"
+      },
+      "duration": 0.65,
+      "peak": 0.84,
+      "rms": 0.0898,
+      "sha256": "518fdfe36899f76a393f42cca9d3fffb54a7360018d6b120cf702060ce55a46e"
+    },
+    "A10_Engine": {
+      "file": "A10_Engine.wav",
+      "character": "Continuous paired turbofan rumble and turbine whine",
+      "source": {
+        "kind": "original-synthesis",
+        "generator": "tools/make-a10-audio.py",
+        "seed": 11411,
+        "method": "Deterministic pressure-noise and jet-harmonic synthesis, no external recording"
+      },
+      "duration": 1.6,
+      "peak": 0.55,
+      "rms": 0.1543,
+      "sha256": "2f7811d5ee1acaebe10b1f4a967bcfdb8a650b9f55ba881c1f0c355f358bda69",
+      "loop": true
+    },
+    "WZ10_Rotor": {
+      "file": "WZ10_Rotor.wav",
+      "character": "Helicopter blade chop, tail-rotor buzz and steady turbine wash",
+      "source": {
+        "kind": "original-synthesis",
+        "generator": "tools/make-wz10-audio.py",
+        "seed": 24717,
+        "method": "Periodic blade pressure pulses and circularly filtered air noise, no external recording"
+      },
+      "loop": true,
+      "duration": 3,
+      "peak": 0.55,
+      "rms": 0.1419,
+      "sha256": "379ead6f3e916b36c75249a615e622920310866b636c2b8e44e035703716b038"
+    },
+    "Su25_Rocket": {
+      "file": "Su25_Rocket.wav",
+      "character": "Sharp ignition with a rising motor rush",
+      "source": {
+        "kind": "original-synthesis",
+        "generator": "tools/make-su25-audio.py",
+        "seed": 26425,
+        "method": "Seeded pressure noise and frequency sweeps, no external recording"
+      },
+      "duration": 0.31,
+      "peak": 0.68,
+      "rms": 0.0789,
+      "sha256": "e0fd749841634f1c0cf7ff95646b823777356141eebc8ab54853c5414edad3eb"
+    },
+    "Su25_RocketImpact": {
+      "file": "Su25_RocketImpact.wav",
+      "character": "Low pressure thump with decaying debris rumble",
+      "source": {
+        "kind": "original-synthesis",
+        "generator": "tools/make-su25-audio.py",
+        "seed": 26426,
+        "method": "Seeded pressure noise and frequency sweeps, no external recording"
+      },
+      "duration": 0.57,
+      "peak": 0.78,
+      "rms": 0.0984,
+      "sha256": "970abed03cb125552c7bc5527978dbc2df3e3059b2755706137f8ceb99369455"
+    },
+    "defeat": {
+      "file": "defeat.wav",
+      "character": "Defeat / falling minor horn line, low strings, single distant drum and dark decay",
+      "source": {
+        "kind": "original-synthesis",
+        "generator": "tools/make-match-audio.py",
+        "seed": 29303,
+        "method": "Original motif, additive horn section, tuned percussion and seeded room impulse"
+      },
+      "duration": 4.84,
+      "peak": 0.6399,
+      "rms": 0.173,
+      "sha256": "fd2d7d81af22481046987a76606c887e51becfe70d11149ab9be9e5a1b4945b7"
+    },
+    "ceasefire": {
+      "file": "ceasefire.wav",
+      "character": "Ceasefire / neutral open fifth with two radio sign-off tones",
+      "source": {
+        "kind": "original-synthesis",
+        "generator": "tools/make-match-audio.py",
+        "seed": 29304,
+        "method": "Original motif, additive horn section, tuned percussion and seeded room impulse"
+      },
+      "duration": 2.74,
+      "peak": 0.5425,
+      "rms": 0.151,
+      "sha256": "4587213e37e796dbfde4b5b56f2e6dc4be0d241d7b0413fee0ed36c8fa5bb635"
+    }
+  },
+  "silentEvents": [
+    "heal",
+    "revive",
+    "death"
+  ],
+  "reloads": {
+    "AK": {
+      "sequence": [
+        {
+          "cue": "ak_out",
+          "sample": "legacy_reload_ak_out",
+          "frame": 69,
+          "phase": 0.10869565217391304
+        },
+        {
+          "cue": "ak_put",
+          "sample": "legacy_reload_ak_put",
+          "frame": 86,
+          "phase": 0.4782608695652174
+        },
+        {
+          "cue": "ak_slide",
+          "sample": "legacy_reload_ak_slide",
+          "frame": 98,
+          "phase": 0.7391304347826086
+        }
+      ],
+      "originalFrames": [
+        64,
+        109
+      ],
+      "sourceKind": "legacy-swf",
+      "mappingEvidence": "AK.sounds at 69/86/98: ak_out/ak_put/ak_slide; AK.anims.reload=64..109; USAS12 copies AK reload sounds",
+      "coverSequence": [
+        {
+          "cue": "ak_out",
+          "sample": "legacy_reload_ak_out",
+          "frame": 362,
+          "phase": 0.16666666666666666
+        },
+        {
+          "cue": "ak_put",
+          "sample": "legacy_reload_ak_put",
+          "frame": 379,
+          "phase": 0.48148148148148145
+        },
+        {
+          "cue": "ak_slide",
+          "sample": "legacy_reload_ak_slide",
+          "frame": 391,
+          "phase": 0.7037037037037037
+        }
+      ],
+      "originalCoverFrames": [
+        353,
+        406
+      ]
+    },
+    "Abakan": {
+      "sequence": [
+        {
+          "cue": "ak_out",
+          "sample": "legacy_reload_ak_out",
+          "frame": 69,
+          "phase": 0.10869565217391304
+        },
+        {
+          "cue": "ak_put",
+          "sample": "legacy_reload_ak_put",
+          "frame": 86,
+          "phase": 0.4782608695652174
+        },
+        {
+          "cue": "ak_slide",
+          "sample": "legacy_reload_ak_slide",
+          "frame": 98,
+          "phase": 0.7391304347826086
+        }
+      ],
+      "originalFrames": [
+        64,
+        109
+      ],
+      "sourceKind": "legacy-swf",
+      "mappingEvidence": "Abakan.sounds at 69/86/98: ak_out/ak_put/ak_slide; AK.anims.reload=64..109; USAS12 copies AK reload sounds",
+      "coverSequence": [
+        {
+          "cue": "ak_out",
+          "sample": "legacy_reload_ak_out",
+          "frame": 362,
+          "phase": 0.16666666666666666
+        },
+        {
+          "cue": "ak_put",
+          "sample": "legacy_reload_ak_put",
+          "frame": 379,
+          "phase": 0.48148148148148145
+        },
+        {
+          "cue": "ak_slide",
+          "sample": "legacy_reload_ak_slide",
+          "frame": 391,
+          "phase": 0.7037037037037037
+        }
+      ],
+      "originalCoverFrames": [
+        353,
+        406
+      ]
+    },
+    "USAS12": {
+      "sequence": [
+        {
+          "cue": "ak_out",
+          "sample": "legacy_reload_ak_out",
+          "frame": 69,
+          "phase": 0.10869565217391304
+        },
+        {
+          "cue": "ak_put",
+          "sample": "legacy_reload_ak_put",
+          "frame": 86,
+          "phase": 0.4782608695652174
+        },
+        {
+          "cue": "ak_slide",
+          "sample": "legacy_reload_ak_slide",
+          "frame": 98,
+          "phase": 0.7391304347826086
+        }
+      ],
+      "originalFrames": [
+        64,
+        109
+      ],
+      "sourceKind": "legacy-swf",
+      "mappingEvidence": "USAS12.sounds at 69/86/98: ak_out/ak_put/ak_slide; AK.anims.reload=64..109; USAS12 copies AK reload sounds",
+      "coverSequence": [
+        {
+          "cue": "ak_out",
+          "sample": "legacy_reload_ak_out",
+          "frame": 362,
+          "phase": 0.16666666666666666
+        },
+        {
+          "cue": "ak_put",
+          "sample": "legacy_reload_ak_put",
+          "frame": 379,
+          "phase": 0.48148148148148145
+        },
+        {
+          "cue": "ak_slide",
+          "sample": "legacy_reload_ak_slide",
+          "frame": 391,
+          "phase": 0.7037037037037037
+        }
+      ],
+      "originalCoverFrames": [
+        353,
+        406
+      ]
+    },
+    "VAL": {
+      "sequence": [
+        {
+          "cue": "val_out",
+          "sample": "legacy_reload_val_out",
+          "frame": 69,
+          "phase": 0.10869565217391304
+        },
+        {
+          "cue": "val_put",
+          "sample": "legacy_reload_val_put",
+          "frame": 86,
+          "phase": 0.4782608695652174
+        },
+        {
+          "cue": "val_slide",
+          "sample": "legacy_reload_val_slide",
+          "frame": 98,
+          "phase": 0.7391304347826086
+        }
+      ],
+      "originalFrames": [
+        64,
+        109
+      ],
+      "sourceKind": "legacy-swf",
+      "mappingEvidence": "VAL.sounds at 69/86/98: val_out/val_put/val_slide; reload inherits AK 64..109",
+      "coverSequence": [
+        {
+          "cue": "val_out",
+          "sample": "legacy_reload_val_out",
+          "frame": 362,
+          "phase": 0.16666666666666666
+        },
+        {
+          "cue": "val_put",
+          "sample": "legacy_reload_val_put",
+          "frame": 379,
+          "phase": 0.48148148148148145
+        },
+        {
+          "cue": "val_slide",
+          "sample": "legacy_reload_val_slide",
+          "frame": 391,
+          "phase": 0.7037037037037037
+        }
+      ],
+      "originalCoverFrames": [
+        353,
+        406
+      ]
+    },
+    "M7": {
+      "sequence": [
+        {
+          "cue": "val_out",
+          "sample": "legacy_reload_val_out",
+          "frame": 69,
+          "phase": 0.10869565217391304
+        },
+        {
+          "cue": "val_put",
+          "sample": "legacy_reload_val_put",
+          "frame": 86,
+          "phase": 0.4782608695652174
+        },
+        {
+          "cue": "val_slide",
+          "sample": "legacy_reload_val_slide",
+          "frame": 98,
+          "phase": 0.7391304347826086
+        }
+      ],
+      "originalFrames": [
+        64,
+        109
+      ],
+      "sourceKind": "legacy-swf",
+      "mappingEvidence": "M7.sounds at 69/86/98: val_out/val_put/val_slide; reload inherits AK 64..109",
+      "coverSequence": [
+        {
+          "cue": "val_out",
+          "sample": "legacy_reload_val_out",
+          "frame": 362,
+          "phase": 0.16666666666666666
+        },
+        {
+          "cue": "val_put",
+          "sample": "legacy_reload_val_put",
+          "frame": 379,
+          "phase": 0.48148148148148145
+        },
+        {
+          "cue": "val_slide",
+          "sample": "legacy_reload_val_slide",
+          "frame": 391,
+          "phase": 0.7037037037037037
+        }
+      ],
+      "originalCoverFrames": [
+        353,
+        406
+      ]
+    },
+    "Varlet": {
+      "sequence": [
+        {
+          "cue": "open",
+          "sample": "legacy_reload_open",
+          "frame": 69,
+          "phase": 0.13157894736842105
+        },
+        {
+          "cue": "input",
+          "sample": "legacy_reload_input",
+          "frame": 83,
+          "phase": 0.5
+        },
+        {
+          "cue": "click",
+          "sample": "legacy_reload_click",
+          "frame": 88,
+          "phase": 0.631578947368421
+        },
+        {
+          "cue": "ak_slide",
+          "sample": "legacy_reload_ak_slide",
+          "frame": 95,
+          "phase": 0.8157894736842105
+        }
+      ],
+      "originalFrames": [
+        64,
+        101
+      ],
+      "sourceKind": "legacy-swf",
+      "mappingEvidence": "Varlet.sounds at 69/83/88/95: open/input/click/ak_slide; reload=64..101",
+      "coverSequence": [
+        {
+          "cue": "open",
+          "sample": "legacy_reload_open",
+          "frame": 357,
+          "phase": 0.10526315789473684
+        },
+        {
+          "cue": "input",
+          "sample": "legacy_reload_input",
+          "frame": 373,
+          "phase": 0.5263157894736842
+        },
+        {
+          "cue": "click",
+          "sample": "legacy_reload_click",
+          "frame": 377,
+          "phase": 0.631578947368421
+        },
+        {
+          "cue": "ak_slide",
+          "sample": "legacy_reload_ak_slide",
+          "frame": 383,
+          "phase": 0.7894736842105263
+        }
+      ],
+      "originalCoverFrames": [
+        353,
+        390
+      ]
+    },
+    "RiotSMG": {
+      "sequence": [
+        {
+          "cue": "open",
+          "sample": "legacy_reload_open",
+          "frame": 69,
+          "phase": 0.13157894736842105
+        },
+        {
+          "cue": "input",
+          "sample": "legacy_reload_input",
+          "frame": 83,
+          "phase": 0.5
+        },
+        {
+          "cue": "click",
+          "sample": "legacy_reload_click",
+          "frame": 88,
+          "phase": 0.631578947368421
+        },
+        {
+          "cue": "ak_slide",
+          "sample": "legacy_reload_ak_slide",
+          "frame": 95,
+          "phase": 0.8157894736842105
+        }
+      ],
+      "originalFrames": [
+        64,
+        101
+      ],
+      "sourceKind": "legacy-swf",
+      "mappingEvidence": "RiotSMG.sounds at 69/83/88/95: open/input/click/ak_slide; reload=64..101",
+      "coverSequence": [
+        {
+          "cue": "open",
+          "sample": "legacy_reload_open",
+          "frame": 357,
+          "phase": 0.10526315789473684
+        },
+        {
+          "cue": "input",
+          "sample": "legacy_reload_input",
+          "frame": 373,
+          "phase": 0.5263157894736842
+        },
+        {
+          "cue": "click",
+          "sample": "legacy_reload_click",
+          "frame": 377,
+          "phase": 0.631578947368421
+        },
+        {
+          "cue": "ak_slide",
+          "sample": "legacy_reload_ak_slide",
+          "frame": 383,
+          "phase": 0.7894736842105263
+        }
+      ],
+      "originalCoverFrames": [
+        353,
+        390
+      ]
+    },
+    "DoubleBarrel": {
+      "sequence": [
+        {
+          "cue": "toz_reload1",
+          "sample": "legacy_reload_toz_reload1",
+          "frame": 72,
+          "phase": 0.08571428571428572
+        },
+        {
+          "cue": "toz_reload2",
+          "sample": "legacy_reload_toz_reload2",
+          "frame": 94,
+          "phase": 0.4
+        },
+        {
+          "cue": "toz_reload2",
+          "sample": "legacy_reload_toz_reload2",
+          "frame": 114,
+          "phase": 0.6857142857142857
+        },
+        {
+          "cue": "toz_reload3",
+          "sample": "legacy_reload_toz_reload3",
+          "frame": 128,
+          "phase": 0.8857142857142857
+        }
+      ],
+      "originalFrames": [
+        66,
+        135
+      ],
+      "sourceKind": "legacy-swf",
+      "mappingEvidence": "DoubleBarrel.sounds at 72/94/114/128: toz_reload1/2/2/3; Toz copies DoubleBarrel sounds and reload animation",
+      "coverSequence": [
+        {
+          "cue": "toz_reload1",
+          "sample": "legacy_reload_toz_reload1",
+          "frame": 354,
+          "phase": 0.014705882352941176
+        },
+        {
+          "cue": "toz_reload2",
+          "sample": "legacy_reload_toz_reload2",
+          "frame": 375,
+          "phase": 0.3235294117647059
+        },
+        {
+          "cue": "toz_reload2",
+          "sample": "legacy_reload_toz_reload2",
+          "frame": 400,
+          "phase": 0.6911764705882353
+        },
+        {
+          "cue": "toz_reload3",
+          "sample": "legacy_reload_toz_reload3",
+          "frame": 413,
+          "phase": 0.8823529411764706
+        }
+      ],
+      "originalCoverFrames": [
+        353,
+        420
+      ]
+    },
+    "Toz": {
+      "sequence": [
+        {
+          "cue": "toz_reload1",
+          "sample": "legacy_reload_toz_reload1",
+          "frame": 72,
+          "phase": 0.08571428571428572
+        },
+        {
+          "cue": "toz_reload2",
+          "sample": "legacy_reload_toz_reload2",
+          "frame": 94,
+          "phase": 0.4
+        },
+        {
+          "cue": "toz_reload2",
+          "sample": "legacy_reload_toz_reload2",
+          "frame": 114,
+          "phase": 0.6857142857142857
+        },
+        {
+          "cue": "toz_reload3",
+          "sample": "legacy_reload_toz_reload3",
+          "frame": 128,
+          "phase": 0.8857142857142857
+        }
+      ],
+      "originalFrames": [
+        66,
+        135
+      ],
+      "sourceKind": "legacy-swf",
+      "mappingEvidence": "DoubleBarrel.sounds at 72/94/114/128: toz_reload1/2/2/3; Toz copies DoubleBarrel sounds and reload animation",
+      "coverSequence": [
+        {
+          "cue": "toz_reload1",
+          "sample": "legacy_reload_toz_reload1",
+          "frame": 354,
+          "phase": 0.014705882352941176
+        },
+        {
+          "cue": "toz_reload2",
+          "sample": "legacy_reload_toz_reload2",
+          "frame": 375,
+          "phase": 0.3235294117647059
+        },
+        {
+          "cue": "toz_reload2",
+          "sample": "legacy_reload_toz_reload2",
+          "frame": 400,
+          "phase": 0.6911764705882353
+        },
+        {
+          "cue": "toz_reload3",
+          "sample": "legacy_reload_toz_reload3",
+          "frame": 413,
+          "phase": 0.8823529411764706
+        }
+      ],
+      "originalCoverFrames": [
+        353,
+        420
+      ]
+    },
+    "Uboyneg": {
+      "sequence": [
+        {
+          "cue": "w1300",
+          "sample": "legacy_reload_w1300",
+          "frame": 84,
+          "phase": 0.23076923076923078
+        },
+        {
+          "cue": "w1300",
+          "sample": "legacy_reload_w1300",
+          "frame": 106,
+          "phase": 0.5128205128205128
+        },
+        {
+          "cue": "w1300",
+          "sample": "legacy_reload_w1300",
+          "frame": 129,
+          "phase": 0.8076923076923077
+        }
+      ],
+      "originalFrames": [
+        66,
+        143
+      ],
+      "sourceKind": "legacy-swf",
+      "mappingEvidence": "Uboyneg reload1=66..96, reload2=97..119 (loop for each intermediate round), reload3=120..143; w1300 at 84/106/129; cover at 367/387/407",
+      "perRound": true,
+      "stages": [
+        {
+          "start": 66,
+          "end": 96,
+          "cueFrame": 84
+        },
+        {
+          "start": 97,
+          "end": 119,
+          "cueFrame": 106
+        },
+        {
+          "start": 120,
+          "end": 143,
+          "cueFrame": 129
+        }
+      ],
+      "coverStages": [
+        {
+          "start": 353,
+          "end": 378,
+          "cueFrame": 367
+        },
+        {
+          "start": 379,
+          "end": 398,
+          "cueFrame": 387
+        },
+        {
+          "start": 399,
+          "end": 425,
+          "cueFrame": 407
+        }
+      ]
+    },
+    "M240": {
+      "sequence": [
+        {
+          "cue": "open",
+          "sample": "legacy_reload_open",
+          "frame": 718,
+          "phase": 0.1834862385321101
+        },
+        {
+          "cue": "input",
+          "sample": "legacy_reload_input",
+          "frame": 750,
+          "phase": 0.47706422018348627
+        },
+        {
+          "cue": "w1300_open",
+          "sample": "legacy_reload_w1300_open",
+          "frame": 757,
+          "phase": 0.5412844036697247
+        },
+        {
+          "cue": "shell",
+          "sample": "legacy_reload_shell",
+          "frame": 764,
+          "phase": 0.6055045871559633
+        },
+        {
+          "cue": "w1300_close",
+          "sample": "legacy_reload_w1300_close",
+          "frame": 779,
+          "phase": 0.7431192660550459
+        },
+        {
+          "cue": "empty",
+          "sample": "legacy_reload_empty",
+          "frame": 788,
+          "phase": 0.8256880733944955
+        }
+      ],
+      "originalFrames": [
+        698,
+        806
+      ],
+      "sourceKind": "legacy-swf",
+      "mappingEvidence": "Man.sounds at 718/750/757/764/779/788: open/input/w1300_open/shell/w1300_close/empty; PK reloadgun=698..806; M240 explicitly uses these frames and clears AK-specific sounds",
+      "adaptation": null
+    },
+    "PK": {
+      "sequence": [
+        {
+          "cue": "open",
+          "sample": "legacy_reload_open",
+          "frame": 718,
+          "phase": 0.1834862385321101
+        },
+        {
+          "cue": "input",
+          "sample": "legacy_reload_input",
+          "frame": 750,
+          "phase": 0.47706422018348627
+        },
+        {
+          "cue": "w1300_open",
+          "sample": "legacy_reload_w1300_open",
+          "frame": 757,
+          "phase": 0.5412844036697247
+        },
+        {
+          "cue": "shell",
+          "sample": "legacy_reload_shell",
+          "frame": 764,
+          "phase": 0.6055045871559633
+        },
+        {
+          "cue": "w1300_close",
+          "sample": "legacy_reload_w1300_close",
+          "frame": 779,
+          "phase": 0.7431192660550459
+        },
+        {
+          "cue": "empty",
+          "sample": "legacy_reload_empty",
+          "frame": 788,
+          "phase": 0.8256880733944955
+        }
+      ],
+      "originalFrames": [
+        698,
+        806
+      ],
+      "sourceKind": "legacy-swf",
+      "mappingEvidence": "Man.sounds at 718/750/757/764/779/788: open/input/w1300_open/shell/w1300_close/empty; PK reloadgun=698..806; M240 explicitly uses these frames and clears AK-specific sounds",
+      "adaptation": null
+    },
+    "Gatling": {
+      "sequence": [
+        {
+          "cue": "open",
+          "sample": "legacy_reload_open",
+          "frame": 718,
+          "phase": 0.1834862385321101
+        },
+        {
+          "cue": "input",
+          "sample": "legacy_reload_input",
+          "frame": 750,
+          "phase": 0.47706422018348627
+        },
+        {
+          "cue": "w1300_open",
+          "sample": "legacy_reload_w1300_open",
+          "frame": 757,
+          "phase": 0.5412844036697247
+        },
+        {
+          "cue": "shell",
+          "sample": "legacy_reload_shell",
+          "frame": 764,
+          "phase": 0.6055045871559633
+        },
+        {
+          "cue": "w1300_close",
+          "sample": "legacy_reload_w1300_close",
+          "frame": 779,
+          "phase": 0.7431192660550459
+        },
+        {
+          "cue": "empty",
+          "sample": "legacy_reload_empty",
+          "frame": 788,
+          "phase": 0.8256880733944955
+        }
+      ],
+      "originalFrames": [
+        698,
+        806
+      ],
+      "sourceKind": "legacy-swf",
+      "mappingEvidence": "Man.sounds at 718/750/757/764/779/788: open/input/w1300_open/shell/w1300_close/empty; PK reloadgun=698..806; M240 explicitly uses these frames and clears AK-specific sounds",
+      "adaptation": "New Gatling has no original counterpart; reuses original M240/PK belt reload"
+    }
+  },
+  "sourceSWF": {
+    "file": "597069_PreloaderAnimsDefault_v35.swf",
+    "sha256": "60966a039940649a400d1c3c3fea30aacd0c0eb6eff6b6ee6fbcc29ba4f502ed",
+    "readOnly": true,
+    "runtimeDependency": false,
+    "extraction": "DefineSound matched by ExportAssets linkage names"
+  },
+  "rebuild": {
+    "synthesis": "python tools/make-audio.py",
+    "import": "python tools/import-original-audio.py --source <v35.swf> --ffmpeg <ffmpeg.exe>",
+    "support": "python tools/make-support-audio.py",
+    "bradley": "python tools/make-bradley-audio.py",
+    "tank": "python tools/make-tank-audio.py",
+    "tracks": "python tools/make-tracks-audio.py",
+    "reloads": "python tools/import-original-reloads.py --source <v35.swf> --ffmpeg <ffmpeg.exe>",
+    "a10": "python tools/make-a10-audio.py",
+    "tankCannon": "python tools/remake-abrams-cannon-v128.py",
+    "wz10": "python tools/make-wz10-audio.py",
+    "su25": "python tools/make-su25-audio.py",
+    "match": "python tools/make-match-audio.py"
+  },
+  "vehicleLoops": {
+    "Bradley": {
+      "file": "tracks_Bradley.wav",
+      "character": "Lighter high-frequency track-link clatter over a pulsing diesel body",
+      "loop": true,
+      "source": {
+        "kind": "original-synthesis",
+        "generator": "tools/make-tracks-audio.py",
+        "seed": 11201,
+        "method": "Integer-cycle periodic oscillator and filtered-texture bank with gated metallic track-link transients; seamless wrap without silent fade"
+      }
+    },
+    "Abrams": {
+      "file": "tracks_Abrams.wav",
+      "character": "Heavy low-frequency track impacts with a restrained turbine undertone",
+      "loop": true,
+      "source": {
+        "kind": "original-synthesis",
+        "generator": "tools/make-tracks-audio.py",
+        "seed": 11202,
+        "method": "Integer-cycle periodic oscillator and filtered-texture bank with gated metallic track-link transients; seamless wrap without silent fade"
+      }
+    },
+    "A10": {
+      "file": "A10_Engine.wav",
+      "character": "Continuous paired turbofan rumble and turbine whine",
+      "source": {
+        "kind": "original-synthesis",
+        "generator": "tools/make-a10-audio.py",
+        "seed": 11411,
+        "method": "Deterministic pressure-noise and jet-harmonic synthesis, no external recording"
+      },
+      "loop": true,
+      "duration": 1.6
+    },
+    "WZ10": {
+      "file": "WZ10_Rotor.wav",
+      "character": "Helicopter blade chop, tail-rotor buzz and steady turbine wash",
+      "source": {
+        "kind": "original-synthesis",
+        "generator": "tools/make-wz10-audio.py",
+        "seed": 24717,
+        "method": "Periodic blade pressure pulses and circularly filtered air noise, no external recording"
+      },
+      "loop": true,
+      "duration": 3
+    }
+  },
+  "reloadSource": {
+    "file": "597069_PreloaderAnimsDefault_v35.swf",
+    "sha256": "60966a039940649a400d1c3c3fea30aacd0c0eb6eff6b6ee6fbcc29ba4f502ed",
+    "readOnly": true,
+    "runtimeDependency": false,
+    "method": "DefineSound matched by ExportAssets linkage; original cue order and animation-frame timing"
+  },
+  "effects": {
+    "Su25_RocketImpact": {
+      "file": "Su25_RocketImpact.wav",
+      "character": "Low pressure thump with decaying debris rumble",
+      "source": {
+        "kind": "original-synthesis",
+        "generator": "tools/make-su25-audio.py",
+        "seed": 26426,
+        "method": "Seeded pressure noise and frequency sweeps, no external recording"
+      }
+    },
+    "menu": {
+      "file": "menu.wav",
+      "character": "Deploy / radio double ping, snare pickup and rising open brass",
+      "source": {
+        "kind": "original-synthesis",
+        "generator": "tools/make-match-audio.py",
+        "seed": 29301,
+        "method": "Original motif, additive horn section, tuned percussion and seeded room impulse"
+      }
+    },
+    "victory": {
+      "file": "victory.wav",
+      "character": "Victory / bright D-major brass response, snare march and bell release",
+      "source": {
+        "kind": "original-synthesis",
+        "generator": "tools/make-match-audio.py",
+        "seed": 29302,
+        "method": "Original motif, additive horn section, tuned percussion and seeded room impulse"
+      }
+    },
+    "defeat": {
+      "file": "defeat.wav",
+      "character": "Defeat / falling minor horn line, low strings, single distant drum and dark decay",
+      "source": {
+        "kind": "original-synthesis",
+        "generator": "tools/make-match-audio.py",
+        "seed": 29303,
+        "method": "Original motif, additive horn section, tuned percussion and seeded room impulse"
+      }
+    },
+    "ceasefire": {
+      "file": "ceasefire.wav",
+      "character": "Ceasefire / neutral open fifth with two radio sign-off tones",
+      "source": {
+        "kind": "original-synthesis",
+        "generator": "tools/make-match-audio.py",
+        "seed": 29304,
+        "method": "Original motif, additive horn section, tuned percussion and seeded room impulse"
+      }
+    }
+  }
+}

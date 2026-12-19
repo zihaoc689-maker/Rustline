@@ -1,0 +1,86 @@
+{
+  "version": "1.24.0",
+  "source": "user-provided",
+  "sourceDirectory": "local-media",
+  "processing": "Copied byte-for-byte; original Ogg audio retained without transcoding.",
+  "singleTrackLoop": true,
+  "defaultVolume": 0.35,
+  "loudnessNormalization": {
+    "method": "BS.1770 K-weighted gated integrated loudness, measured on 48 kHz stereo decodes",
+    "targetLufs": -19.33,
+    "mode": "Track gain multiplied by the user's music volume"
+  },
+  "totalBytes": 41809655,
+  "tracks": [
+    {
+      "id": "killing-machine",
+      "title": "Killing Machine",
+      "artist": "小k橘子",
+      "file": "killing-machine.ogg",
+      "integratedLufs": -16.01,
+      "sourceName": "小k橘子 - Killing Machine (战火2) [mqms2].ogg",
+      "bytes": 2019485,
+      "sha256": "f5293fa8da094e1ae5821b74d1d10adaea8624d49791d45ccbd4de78720a885b"
+    },
+    {
+      "id": "new-dawn",
+      "title": "New dawn",
+      "artist": "小k橘子",
+      "file": "new-dawn.ogg",
+      "integratedLufs": -15.80,
+      "sourceName": "小k橘子 - New dawn (战火2) [mqms2].ogg",
+      "bytes": 6363214,
+      "sha256": "f3d6d94e5dee6d0890e1f2ff5a67aac34558f4954751b5e3b393c9246622484c"
+    },
+    {
+      "id": "rising-sun",
+      "title": "Rising Sun",
+      "artist": "小k橘子",
+      "file": "rising-sun.ogg",
+      "integratedLufs": -8.79,
+      "sourceName": "小k橘子 - Rising Sun (战火1) [mqms2].ogg",
+      "bytes": 6768545,
+      "sha256": "473828df8b877f3fc31bed881242d0b34211932ed8b2fd0f7591cb3e9bc9131b"
+    },
+    {
+      "id": "rocket-racing",
+      "title": "Rocket Racing",
+      "artist": "小k橘子",
+      "file": "rocket-racing.ogg",
+      "integratedLufs": -10.42,
+      "sourceName": "小k橘子 - Rocket Racing (ALL) [mqms2].ogg",
+      "bytes": 9345672,
+      "sha256": "ad7955ae922bdea2f15ffe2672218e0b29e2b43034c1e15efeeafa8d37714540"
+    },
+    {
+      "id": "rose-at-eclipse",
+      "title": "Rose at eclipse",
+      "artist": "小k橘子",
+      "file": "rose-at-eclipse.ogg",
+      "integratedLufs": -7.64,
+      "sourceName": "小k橘子 - Rose at eclipse (战火1) [mqms2].ogg",
+      "bytes": 9760017,
+      "sha256": "855eefeae0b8b19fb0f06d919f5b9128723d9b10ee2fea9ed45b5f05f526dd8c"
+    },
+    {
+      "id": "sad-robot",
+      "title": "Sad robot",
+      "artist": "小k橘子",
+      "file": "sad-robot.ogg",
+      "integratedLufs": -19.33,
+      "sourceName": "小k橘子 - Sad robot (战火23；RAZE3) [mqms2].ogg",
+      "bytes": 3315920,
+      "sha256": "de7fa8bbb23512f77f4dccb1717da7bb02281d564aadb26b0fbaca601794f5ee"
+    },
+    {
+      "id": "the-meet",
+      "title": "The meet",
+      "artist": "小k橘子",
+      "file": "the-meet.ogg",
+      "integratedLufs": -16.73,
+      "sourceName": "小k橘子 - The meet (战火2主题曲 ; RAZE3) [mqms2].ogg",
+      "bytes": 4236802,
+      "sha256": "30dfde84697c9ca654ce9d2b09da4c1aa0390e255be24e6af185e76c61c30219"
+    }
+  ]
+}

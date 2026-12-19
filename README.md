@@ -1,0 +1,80 @@
+# 铁锈前线 · Rustline
+
+在像素战场上接管一名步兵、一辆战车或一辆坦克。指挥小队穿过火线，呼叫空中支援，也可以把视角拉远，观察整条战线如何推进。
+
+**[下载最新版 · Windows x64](https://github.com/zihaoc689-maker/Rustline/releases/latest/download/Rustline-Windows-x64.zip)**　｜　[版本与校验信息](https://github.com/zihaoc689-maker/Rustline/releases/latest)　｜　[游戏指南](docs/GUIDE.md)　｜　[更新记录](CHANGELOG.md)
+
+[![工业维修厂上空的阵风与地面的装甲部队](docs/screens/rafale.png)](docs/screens/rafale.png)
+
+## 第一次出击
+
+1. 在 Windows 10 / 11 64 位系统中下载上方的 **Rustline-Windows-x64.zip**，解压后运行「铁锈前线_像素版.exe」。无需安装 Node.js 或额外浏览器。首次启动需要一些时间释放运行文件。
+2. 选择阵营、地图与天气。新玩家可以先到「射击训练场」练习，或在「战地手册」中查看各阵营的支援能力。
+3. 使用 WASD 移动，鼠标瞄准，左键开火。按 F 进入掩体或操作设施，H 自疗，E 救援，G 投掷手雷，R 换弹。长按 Q 下令，B 呼叫支援，L 打开战地后勤，长按 Tab 查看战术地图。
+
+### 三种战局
+
+| 模式 | 作战目标 |
+| --- | --- |
+| 突破战 | 在两条进攻路线上逐段攻破防线，或阻击敌军，守住指挥中心。 |
+| 装甲冲突 | 争夺阵地，合理安排装甲部队、空袭和维修。每方最多 64 名士兵。 |
+| 怪物守塔 | 配置上中下三路联军，保卫信号塔，迎战裂城巨兽。 |
+
+## 实机截图
+
+**北桥中继点 · WZ10 双机夜袭**
+
+[![夜间装甲交火与武直火力掩护](docs/screens/wz10.png)](docs/screens/wz10.png)
+
+| 突破战 · 目标爆破 | 怪物守塔 · 裂城巨兽 |
+| --- | --- |
+| [![突破战](docs/screens/breakthrough.png)](docs/screens/breakthrough.png) | [![最终首领](docs/screens/boss.png)](docs/screens/boss.png) |
+| **装甲冲突 · 黄昏出击** | **夜间车队** |
+| [![装甲部队](docs/screens/armor.png)](docs/screens/armor.png) | [![夜间车队](docs/screens/night.png)](docs/screens/night.png) |
+| **作战部署** | **三路防御** |
+| [![作战部署与更新入口](docs/screens/deploy.png)](docs/screens/deploy.png) | [![信号塔防御](docs/screens/defense.png)](docs/screens/defense.png) |
+| **战术地图** | **小队指令** |
+| [![战术地图](docs/screens/map.png)](docs/screens/map.png) | [![指令轮盘](docs/screens/orders.png)](docs/screens/orders.png) |
+| **战术支援** | **战地后勤** |
+| [![战术支援](docs/screens/support.png)](docs/screens/support.png) | [![战地后勤](docs/screens/logistics.png)](docs/screens/logistics.png) |
+
+[查看全部 12 张实机原图](docs/screens/)
+
+## 获取更新
+
+自 v3.04 起，部署页左上角可以检查更新。启动时默认向 GitHub 查询最新正式版，可在更新面板取消勾选。检查不会中断对局，游戏可以离线运行。
+
+发现新版后点击「下载新版」，选择文件夹。游戏会核对文件大小和 SHA-256，完成后可打开文件夹。退出游戏，将 ZIP 解压到**新文件夹**并运行新版。设置保存在 `%APPDATA%\RustlinePixel`。旧版本玩家请先手动下载一次。遇到网络故障可稍后重试或使用上方的发布页。
+
+当前 Windows 发行包未进行代码签名。请从本仓库的 Releases 获取，并在发布页核对校验值。GitHub 自动生成的 Source code 压缩包用于开发。
+
+## 运行源码
+
+需要 Node.js 22.14+ 和 npm，桌面版使用 Electron 45.0.0。项目运行资源已包含在仓库中。
+
+```sh
+git clone https://github.com/zihaoc689-maker/Rustline.git
+cd Rustline
+npx --yes electron@45.0.0 .
+npm test
+```
+
+在 Windows x64 上使用 PowerShell 7 构建。先运行上面的 Electron 命令以缓存运行时，或在第一步使用 `-ElectronZip` 指定对应版本的 Windows x64 ZIP。请使用独立的构建目录，输出位于仓库的上一级。
+
+```powershell
+./tools/package-win.ps1 -SkipSmoke
+./tools/package-portable.ps1 -SkipDirectoryBuild
+```
+
+| 目录或文件 | 内容 |
+| --- | --- |
+| engine.js / battle-rules.js / renderer.js | 战斗模拟、规则、渲染 |
+| app.js / index.html / update-ui.js | 界面、操作与更新面板 |
+| desktop/ | 桌面主进程、更新下载器、便携版启动器与实机检查 |
+| assets/ | 像素图、音效、配音、音乐及资源清单 |
+| tests/ / verification/ | 自动化测试与音频校准样本，部分历史对照需要另备旧版资料 |
+| tools/ | 构建、基准测试与素材处理工具 |
+
+[维护与发布](docs/RELEASE.md) · [规则说明](RULES.md) · [美术记录](ART_DIRECTION.md)
+
+源码公开供查阅。部分支援播报使用 AI 合成语音。音乐、语音、图像和第三方运行时各自的权利归原权利人所有，公开下载不代表授予单独使用或再分发授权。
