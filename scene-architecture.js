@@ -2,6 +2,7 @@
 // Every building is built from world-space faces. No replacement unit textures.
 import {looseFooting} from './scene-foundations.js';
 import {maskBattleLights} from './battle-lighting.js';
+import {fallingFacade} from './collapse-art.js';
 import {noise,artSeed,isPit} from './scene-plan.js';
 import {face,line,stamp,pixels,cable} from './scene-draw.js';
 import {drawTerrainObstacle} from './battlefield-art.js';
@@ -1191,7 +1192,7 @@ function cutSurface(r,o,data,p,shear){
  }
  c.restore();return slot;
 }
-export function drawArchitecture(r,o){
+export function drawArchitecture(r,o,fall=null){
  if(!r.game?.scene||r.game.training||typeof OffscreenCanvas==='undefined'||!r.ctx.transform||isPit(o))return drawTerrainObstacle(r,o);
  const q=r.graphics?.scene??2,wear=o.weathering||0,stage=wear>.72?3:wear>.38?2:wear>.1?1:0;
  const data=cachedArchitecture(r,o,q,stage);
@@ -1203,6 +1204,7 @@ export function drawArchitecture(r,o){
  const img=cutSurface(r,o,data,p,shear);
  function facade(ctx){
   ctx.translate(r.snap(p.x),r.snap(p.y));ctx.scale(s,s);
+  if(fall)return fallingFacade(ctx,img,data,fall,r.game.time-fall.born,shear,h*p.scale/s);
   ctx.drawImage(img,0,cy,w,ht-cy,-cx,0,w,ht-cy);
   ctx.transform(1,0,shear,1,0,0);
   ctx.drawImage(img,0,0,w,cy,-cx,-cy,w,cy);
@@ -1210,7 +1212,7 @@ export function drawArchitecture(r,o){
  c.save();facade(c);c.restore();
  // Match even the partially transparent cutaway around a visible unit.
  maskBattleLights(r,facade);
- if(r.cutaways?.get(o)?.size){
+ if(!fall&&r.cutaways?.get(o)?.size){
   line(r,o.x-o.w*.5,front,o.x+o.w*.5,front,'#162325e0',4);
   line(r,o.x-o.w*.5,front,o.x+o.w*.5,front,'#cbc099a1',2,4);
  }

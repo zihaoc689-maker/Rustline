@@ -10,7 +10,7 @@ export const RADIO_AUDIO=Object.freeze(Object.fromEntries([
 export const FACTION_RADIO=Object.freeze(Object.fromEntries([
  ['eu-tank','豹 2 主战坦克',0.6862407],
  ['eu-armor','CV90 步兵战车',0.6917277],
- ['eu-a10','台风集束轰炸',0.6816696],
+ ['eu-a10','台风集束轰炸',0.7259825],
  ['eu-incendiary','阵风追踪导弹',0.6701521],
  ['eu-missile','力场护盾',0.6801418],
  ['eu-steelFlood','钢铁洪流',0.6932921],

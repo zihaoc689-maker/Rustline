@@ -12,7 +12,7 @@ export function initializeScene(g){
   clockOffset:g.weather==='night'?210:g.weather==='dusk'?166:0,
   change:0,lastWeather:g.weather,changedAt:-20,weatherIndex:Math.floor(noise(g.config.seed,711)*weatherCycle.length),
   fixtures:training?[]:streetFixtures(map),soil:training?[]:soilAreas(map),leaks:training?[]:indoorLeaks(map),
-  revision:0,ruins:[],pieces:[],structures:[],serial:0,wornGrass:new Map()
+  revision:0,ruins:[],collapses:[],pieces:[],structures:[],serial:0,wornGrass:new Map()
  };
  // Pick the first different condition once. Skipping a time step has no effect on the sequence.
  if(weatherCycle[scene.weatherIndex]===scene.initial)scene.weatherIndex++;
@@ -94,16 +94,20 @@ function breakProp(g,p){
  sfx(g,p,p.kind);
  scatter(g,p.x,p.z,p.h,p.kind,p.kind==='lamp'?11:15);
 }
-export function ruinCover(g,o){
+export function ruinCover(g,o,contact){
  const s=g.scene;
  if(!s||!o)return;
- s.ruins.push({x:o.x,z:o.z,w:o.w,d:o.d,type:o.type,seed:++s.serial,born:g.time});
+ s.ruins.push({x:o.x,z:o.z,w:o.w,d:o.d,type:o.type,kind:o.kind,seed:++s.serial,born:g.time});
+ if(o.terrainSolid&&isBuilding(o)){
+  const origin=Number.isFinite(contact?.x)?clamp(.5+(contact.x-o.x)/o.w):.25+noise(s.serial,306)*.5;
+  s.collapses.push({building:o,seed:s.serial,born:g.time,origin});
+ }
  s.revision++;
  sfx(g,o,o.type);
  scatter(g,o.x,o.z,Math.min(50,o.h??32),o.type,o.terrainSolid?25:12);
  if(o.terrainSolid)for(const a of s.fixtures)if(a.anchor===o.id)breakProp(g,a);
 }
-export function damageStructure(g,o,amount,contact){
+export function damageStructure(g,o,amount,contact,impact=contact){
  const s=g.scene;
  if(!s||!o||!(amount>0)||!Number.isFinite(amount))return 0;
  if(contact&&o.terrainSolid){
@@ -114,7 +118,7 @@ export function damageStructure(g,o,amount,contact){
  o.structureHP-=loss;
  o.weathering=Math.max(o.weathering||0,1-o.structureHP/o.structureMax);
  if(o.structureHP===0){
-  ruinCover(g,o);
+  ruinCover(g,o,impact);
   g.covers=g.covers.filter(other=>other!==o);
   for(const u of [...g.units,...g.supports.filter(a=>a.persistentArmor)]){
    if(u.covering?.coverId===o.id||u.fieldCover?.coverId===o.id){g.releaseCover(u);u.fieldCover=null;u.fieldCoverNextAt=0;}
@@ -143,7 +147,7 @@ export function disturbScene(g,type,p,e={}){
    const dz=Math.max(0,Math.abs(p.z-o.z)-o.d*.5);
    if(dx*dx+dz*dz>=r*r)continue;
    const amount=strength*(1-.78*Math.hypot(dx,dz)/r);
-   if(o.structureHP>0)damageStructure(g,o,amount);
+   if(o.structureHP>0)damageStructure(g,o,amount,undefined,p);
    else if(o.terrainSolid)o.weathering=Math.min(1,(o.weathering||0)+amount/RULES.buildingHP);
  }
 }
@@ -154,6 +158,9 @@ export function tickScenery(g){
  let count=0;
  for(const q of s.pieces)if(q.born+q.life>=g.time)s.pieces[count++]=q;
  s.pieces.length=count;
+ count=0;
+ for(const f of s.collapses)if(g.time-f.born<3.35)s.collapses[count++]=f;
+ s.collapses.length=count;
  for(const [key,end] of s.wornGrass)if(end<=g.time)s.wornGrass.delete(key);
  if(s.theme.indoor)return;
  for(const list of [g.units,g.supports,g.vehicles])for(const v of list){

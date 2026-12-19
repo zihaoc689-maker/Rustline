@@ -1,6 +1,6 @@
 {
-  "version": "3.0.3",
-  "source": "AI voice synthesis, reviewed audition 04. PTT from user-supplied US a10.mp3",
+  "version": "3.0.6",
+  "source": "AI voice synthesis, reviewed audition 04 with the Typhoon D take selected for v3.06. PTT from user-supplied US a10.mp3",
   "normalization": "44100 Hz gated 50 ms RMS, threshold -30 dB relative to maximum frame, target 0.09141894374264277, maximum normalized peak 0.9",
   "files": [
     {
@@ -38,15 +38,15 @@
       "faction": "eu",
       "kind": "a10",
       "file": "eu-a10.mp3",
-      "sha256": "053c256cecc1477b72ebb71db2c5b40d000313d51f5e99e9b4d757c2c84f3336",
-      "normalizationGain": 0.6816696,
-      "activeRMS": 0.13411034727612248,
+      "sha256": "c1a49ea4356cd69d828696a12e0e001a4007584800d8231a0f7390885ff1f81f",
+      "normalizationGain": 0.7259825,
+      "activeRMS": 0.1259244448257121,
       "peak": 0.7746096849441528,
       "title": "台风集束轰炸",
       "accent": "英式英语",
-      "script": "Viper Two-One, tally. Clusters away!",
-      "zh": "蝰蛇二一，目视目标。集束弹已投！",
-      "time": 2.47
+      "script": "Clear the grid. Clusters inbound.",
+      "zh": "撤出目标区。集束弹来袭。",
+      "time": 2.04
     },
     {
       "id": "eu-incendiary",

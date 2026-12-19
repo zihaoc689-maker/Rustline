@@ -47,7 +47,7 @@ async function verify(){
   if(tiles.size!==20)data.mismatches++;
   data.loops++;
  }
- data.valid=/v(?:2\.9[23456789]|3\.0[012345])\b/.test(data.title)&&data.loops===16&&data.frames===320&&data.mismatches===0&&
+ data.valid=/v(?:2\.9[23456789]|3\.0[0123456])\b/.test(data.title)&&data.loops===16&&data.frames===320&&data.mismatches===0&&
   data.leopards.every(item=>item.fireTime<=1&&item.shots===1&&item.moving&&item.aligned&&!item.critical);
  return data;
 }

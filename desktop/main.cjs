@@ -15,7 +15,8 @@ const heavySmoke=smoke&&process.argv.includes('--smoke-test-heavy');
 const armorBalanceSmoke=smoke&&process.argv.includes('--smoke-test-armor-balance');
 const airTuningSmoke=smoke&&process.argv.includes('--smoke-test-air-tuning');
 const combat288Smoke=smoke&&process.argv.includes('--smoke-test-combat-288');
-const playtest305Smoke=smoke&&process.argv.includes('--smoke-test-v305');
+const playtest306Smoke=smoke&&process.argv.includes('--smoke-test-v306');
+const playtest305Smoke=playtest306Smoke||smoke&&process.argv.includes('--smoke-test-v305');
 const playtest304Smoke=playtest305Smoke||smoke&&process.argv.includes('--smoke-test-v304');
 const playtest303Smoke=playtest304Smoke||smoke&&process.argv.includes('--smoke-test-v303');
 const playtest302Smoke=playtest303Smoke||smoke&&process.argv.includes('--smoke-test-v302');
@@ -58,7 +59,7 @@ function menu(){
   ]},
   {label:'帮助',submenu:[
    {label:'操作说明',click:()=>dialog.showMessageBox(window,{type:'info',title:'铁锈前线 · 操作',message:'WASD / 方向键：地面移动\n默认快速移动　C / Ctrl：蹲伏\n鼠标：瞄准　左键：射击　空格：近战\nR：换弹　H：自疗　E：救援\nF：掩体 / PK / 补给换枪，移动可脱离掩体\n长按 Q：指令转盘，移向指令后松开\nB：本方战术支援　L：战地后勤　G：手雷　Tab：短按观战，长按战术地图　M：战局设置　Esc：暂停 / 音乐\n滚轮：镜头缩放　右键：拖动镜头',detail:'每处掩体最多两人；补给站冷却8秒。冲锋、撤退、附近跟随持续18秒，三名后方机枪手留守。坚守、转移、集火、救援需点选目标。本游戏离线运行，设置保存在 AppData\\Roaming\\RustlinePixel。'})},
-   {label:'关于铁锈前线',click:()=>dialog.showMessageBox(window,{type:'info',title:'铁锈前线',message:'铁锈前线 · 像素版 3.05',detail:'在部署界面点击「检查更新」，即可获取 GitHub 正式版。离线时仍能正常游戏。'})}
+   {label:'关于铁锈前线',click:()=>dialog.showMessageBox(window,{type:'info',title:'铁锈前线',message:'铁锈前线 · 像素版 3.06',detail:'在部署界面点击「检查更新」，即可获取 GitHub 正式版。离线时仍能正常游戏。'})}
   ]}
  ]));
 }
@@ -624,10 +625,10 @@ async function createWindow(){
    let playtest;
    try{
     if(!state?.ready)throw Error('Game resources did not finish loading');
-    playtest=await require(playtest304Smoke?'./playtest304.cjs':playtest303Smoke?'./playtest303.cjs':playtest302Smoke?'./playtest302.cjs':playtest301Smoke?'./playtest301.cjs':playtest300Smoke?'./playtest300.cjs':playtest299Smoke?'./playtest299.cjs':playtest298Smoke?'./playtest298.cjs':playtest297Smoke?'./playtest297.cjs':playtest296Smoke?'./playtest296.cjs':playtest295Smoke?'./playtest295.cjs':playtest294Smoke?'./playtest294.cjs':playtest293Smoke?'./playtest293.cjs':playtest292Smoke?'./playtest292.cjs':playtest291Smoke?'./playtest291.cjs':'./playtest290.cjs')(window,testOutput);
+    playtest=await require(playtest306Smoke?'./playtest306.cjs':playtest304Smoke?'./playtest304.cjs':playtest303Smoke?'./playtest303.cjs':playtest302Smoke?'./playtest302.cjs':playtest301Smoke?'./playtest301.cjs':playtest300Smoke?'./playtest300.cjs':playtest299Smoke?'./playtest299.cjs':playtest298Smoke?'./playtest298.cjs':playtest297Smoke?'./playtest297.cjs':playtest296Smoke?'./playtest296.cjs':playtest295Smoke?'./playtest295.cjs':playtest294Smoke?'./playtest294.cjs':playtest293Smoke?'./playtest293.cjs':playtest292Smoke?'./playtest292.cjs':playtest291Smoke?'./playtest291.cjs':'./playtest290.cjs')(window,testOutput);
    }catch(error){playtest={ok:false,error:String(error),stack:error.stack};}
-   const report={mode:playtest305Smoke?'playtest-305':playtest304Smoke?'playtest-304':playtest303Smoke?'playtest-303':playtest302Smoke?'playtest-302':playtest301Smoke?'playtest-301':playtest300Smoke?'playtest-300':playtest299Smoke?'playtest-299':playtest298Smoke?'playtest-298':playtest297Smoke?'playtest-297':playtest296Smoke?'playtest-296':playtest295Smoke?'playtest-295':playtest294Smoke?'playtest-294':playtest293Smoke?'playtest-293':playtest292Smoke?'playtest-292':playtest291Smoke?'playtest-291':'playtest-290',checkedAt:new Date().toISOString(),runtime:process.versions.electron,version:app.getVersion(),...state,
-    playtest,consoleErrors:smokeErrors,ok:playtest.ok&&app.getVersion()==='3.0.5'&&!state?.errors?.length&&!smokeErrors.length};
+   const report={mode:playtest306Smoke?'playtest-306':playtest305Smoke?'playtest-305':playtest304Smoke?'playtest-304':playtest303Smoke?'playtest-303':playtest302Smoke?'playtest-302':playtest301Smoke?'playtest-301':playtest300Smoke?'playtest-300':playtest299Smoke?'playtest-299':playtest298Smoke?'playtest-298':playtest297Smoke?'playtest-297':playtest296Smoke?'playtest-296':playtest295Smoke?'playtest-295':playtest294Smoke?'playtest-294':playtest293Smoke?'playtest-293':playtest292Smoke?'playtest-292':playtest291Smoke?'playtest-291':'playtest-290',checkedAt:new Date().toISOString(),runtime:process.versions.electron,version:app.getVersion(),...state,
+    playtest,consoleErrors:smokeErrors,ok:playtest.ok&&app.getVersion()==='3.0.6'&&!state?.errors?.length&&!smokeErrors.length};
    fs.writeFileSync(path.join(testOutput,'desktop-smoke.json'),JSON.stringify(report,null,2));app.exit(report.ok?0:1);return;
   }
   if(playtest289Smoke){

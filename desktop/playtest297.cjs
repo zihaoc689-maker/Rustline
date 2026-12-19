@@ -139,7 +139,7 @@ async function checkVeterancy(win,folder){
  const {field:f,hud:h,recon:a,settlement:s}=result;
  result.ok=result.guide.visible&&result.guide.fit&&result.guide.tiers.join()==='120,160,480,700'&&f.mode==='ArmorConflict'&&f.team===0&&f.controlled===700&&f.events.join()==='1,2,3'&&
   f.rank.join()==='1,2,3,3'&&f.counts.join()==='0,4,3,2'&&f.badges&&f.projectiles.length>=2&&f.muzzles>=2&&
-  /v(?:2\.9[789]|3\.0[012345])\b/.test(h.title)&&h.fit&&h.details&&result.tooltip.fit&&h.label.includes('王牌')&&h.xp.includes('700')&&
+  /v(?:2\.9[789]|3\.0[0123456])\b/.test(h.title)&&h.fit&&h.details&&result.tooltip.fit&&h.label.includes('王牌')&&h.xp.includes('700')&&
   !a.before&&a.visible&&a.opacity===1&&a.sweep&&a.tracks>0&&!a.enemy&&
   s.clear&&s.friends.includes('700 EXP')&&s.enemy.includes('200 EXP')&&!result.errors.length;
  return result;

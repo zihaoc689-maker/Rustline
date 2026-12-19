@@ -622,7 +622,7 @@
       "Detailed characters/weapons and wide PK sprites",
       "Death sound removed and phased mechanical reload foley"
     ],
-    "currentVersion": "3.0.5",
+    "currentVersion": "3.0.6",
     "historyNote": "The revision/version, scope, unchanged and combatSupport entries describe 1.1; later authorized changes supersede them as listed below.",
     "balance14": {
       "source": "battle-rules.js",
@@ -15906,6 +15906,13 @@
     "oneClick305": {
       "version": "3.0.5",
       "changes": "部署页一键更新并重启。校验并替换启动程序，保留设置，启动异常时恢复旧版。"
+    },
+    "scenery306": {
+      "version": "3.0.6",
+      "changes": "可破坏建筑会从受击处附近逐段倒塌，地面留下断梁和砖石。战术烟幕分层翻卷，欧洲联军台风集束轰炸换用简短的英式入场播报。",
+      "collision": "Immediate removal on destruction as in v3.05",
+      "radio": "Clear the grid. Clusters inbound.",
+      "radioSHA256": "c1a49ea4356cd69d828696a12e0e001a4007584800d8231a0f7390885ff1f81f"
     }
   }
 }

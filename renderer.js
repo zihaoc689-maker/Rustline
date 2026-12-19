@@ -8,6 +8,8 @@ import {cachedGround,drawClimate,drawFieldGround,drawImpactWear,drawLooseParticl
 import {drawSceneGround,drawFittings,towerStage,curatedScenery,animateSite} from './scene-life.js';
 import {depotArt,movingFlag} from './scene-bases.js';
 import {prepareBattleSheet,frameTexture,drawCoverBody,collectRemains,drawRemains} from './battle-render-cache.js';
+import {drawSmokeScreen,prepareCloudArt} from './smoke-art.js';
+import {FACADE_SECONDS,drawCollapseEffects} from './collapse-art.js';
 import {drawArchitecture,prepareOcclusion} from './scene-architecture.js';
 import {createScenery,drawSceneryProp} from './scenery.js';
 import {drawTrainingVolumes} from './training-range.js';
@@ -221,7 +223,7 @@ export class Renderer{
   this.aircraftTrailHistory={calls:new Map()};
   this.armorMuzzles=new Map();
   this.shotMuzzles=new WeakMap();
-  this.ready=(assets?Promise.resolve(assets):loadAssets()).then(data=>{this.assets=data;return this;});
+  this.ready=(assets?Promise.resolve(assets):loadAssets()).then(data=>{this.assets=data;prepareCloudArt();return this;});
   this.resize();
   canvas.addEventListener('pointermove',event=>{const r=canvas.getBoundingClientRect();this.pointer={x:event.clientX-r.left,y:event.clientY-r.top};if(this.drag){this.camera.x-=(event.clientX-this.drag.x)/this.scale;this.camera.z-=(event.clientY-this.drag.y)/(this.scale*.68);this.drag={x:event.clientX,y:event.clientY};}});
   canvas.addEventListener('pointerleave',()=>{this.pointer={x:-100,y:-100};});
@@ -1103,31 +1105,7 @@ export class Renderer{
   this.groundRing(tank.x,tank.z,radius,`${color}b5`,`${color}10`);
   return radius;
  }
- abramsSmoke(zone){
-  const now=this.game.time,age=now-zone.startedAt;
-  if(age<0||now>=zone.visualEndsAt)return 0;
-  const thinning=clamp((now-zone.endsAt)/(zone.visualEndsAt-zone.endsAt),0,1);
-  const opacity=clamp((age+.1)/.55,0,1)*(1-thinning*thinning*(3-2*thinning));
-  const corners=[[-1,-.32],[-.78,-.74],[-.34,-1],[.39,-.95],[.84,-.59],[1,.12],[.62,.70],[-.49,.84],[-.82,.51]];
-  const c=this.ctx,puffs=24;
-  c.save();
-  if(now<zone.endsAt){
-   c.globalAlpha=opacity*.43;
-   this.groundRing(zone.x,zone.z,zone.radius,'#a7bcc3','#8ca3ac26');
-  }
-  for(let i=0;i<puffs;i++){
-   const angle=i*2.39996+age*.22;
-   const drift=zone.radius*(.23+.081*(i%7))*(.55+.45*clamp(age/.65,0,1))*(1+thinning*.18);
-   const height=16+(i%5)*12+Math.sin(age*1.8+i)*8+thinning*18;
-   const center=this.project(zone.x+Math.cos(angle)*drift,zone.z+Math.sin(angle)*drift,height);
-   const width=zone.radius*(.28+(i%4)*.047)*center.scale*(1+thinning*.12),depth=width*(.52+(i%3)*.08);
-   const cloud=corners.map(([x,y])=>({x:center.x+x*width,y:center.y+y*depth}));
-   c.globalAlpha=opacity*(.20+(i%5)*.024);
-   this.poly(cloud,i%3===0?'#d4e2e5':i%3===1?'#acbec3':'#8c9ea7');
-  }
-  c.restore();
-  return puffs;
- }
+ abramsSmoke(zone){return drawSmokeScreen(this,zone);}
  aircraftTrails(){return drawAircraftTrails(this,this.aircraftTrailHistory);}
  nuclearCraters(){return (this.game.nuclearCraters||[]).map(crater=>drawNuclearCrater(this,crater));}
  wz10Ground(v,selecting=false){
@@ -1596,6 +1574,12 @@ export class Renderer{
   const objects=[];for(const o of this.scenery||[])objects.push({z:o.sortZ??o.z,kind:4,item:o});for(const o of this.game.covers||[]){if(o.terrainSolid&&terrainIsPit(o)&&this.game.map?.layout)continue;
    if(this.graphics&&!o.terrainSolid&&!this.worldBoundsVisible(o.x,o.z,205,90,-90,162))continue;
    objects.push({z:o.terrainSolid?o.z+o.d/2:o.z,kind:0,item:o});}for(const o of this.game.supplyStations||[])if(!this.graphics||this.worldBoundsVisible(o.x,o.z,625,600,-140,252))objects.push({z:o.z,kind:3,item:o});
+  if(this.graphics?.motion!==false)for(const fall of this.game.scene?.collapses||[]){
+   const o=fall.building,age=this.game.time-fall.born;
+   if(age>=0&&age<FACADE_SECONDS&&this.worldBoundsVisible(o.x,o.z,o.w/2+80,o.d/2+68,-55,o.h+105)){
+    objects.push({z:o.z+o.d/2,kind:0,item:o,fall});
+   }
+  }
   collectRemains(this,objects);
   for(const v of this.game.vehicles||[]){
    if(this.graphics&&!this.worldBoundsVisible(v.x,v.z,700,100,-140,280))continue;
@@ -1645,6 +1629,7 @@ export class Renderer{
     continue;
    }
    if(o.kind===1||o.kind===2||o.kind===5){this.drawCombatant(o);if(o.item.parachute)drawBreachParachute(this,o.item);continue;}
+   if(o.fall){drawArchitecture(this,o.item,o.fall);continue;}
    if(o.kind===0){this.cover(o.item);drawImpactWear(this,o.item);animateSite(this,o.item);}
    else if(o.kind===3)this.supply(o.item);
    else if(o.kind===4)drawSceneryProp(this,o.item,this.graphics?.motion===false?0:this.clock);
@@ -1654,6 +1639,7 @@ export class Renderer{
   }
   this.liveSpotters=null;
   drawFittings(this,true);
+  drawCollapseEffects(this);
   for(const zone of this.game.abramsSmokeZones||[])this.abramsSmoke(zone);
   drawLooseParticles(this);
   this.missileSmoke();

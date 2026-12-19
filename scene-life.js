@@ -1,3 +1,4 @@
+import {drawRubble} from './collapse-art.js';
 import {looseFooting} from './scene-foundations.js';
 import {skyFrame} from './scene-weather.js';
 import {fireLight,sparkLight} from './battle-lighting.js';
@@ -53,11 +54,18 @@ function buildingShadows(r){
  if(r.graphics?.shadows===false)return;
  const g=r.game,s=g.scene,{soft,dusk,night}=skyFrame(g);
  const reach=(1-soft*.63)*(s.theme.indoor?.46:1)*(1+dusk*1.18)*(1-night*.4);
- for(const o of g.covers){
-  if(!o.terrainSolid||isPit(o)||!sharp(r,o.x,o.z,o.w/2+190,205,o.d/2+144))continue;
+ for(const o of g.covers)shadow(o,1);
+ if(r.graphics.motion!==false)for(const f of s.collapses){
+  const fade=clamp01((g.time-f.born-.08)/.82);
+  if(fade>=1)continue;
+  r.ctx.save();r.ctx.globalAlpha*=1-fade*fade;
+  shadow(f.building,1-fade);r.ctx.restore();
+ }
+ function shadow(o,height){
+  if(!o.terrainSolid||isPit(o)||!sharp(r,o.x,o.z,o.w/2+190,205,o.d/2+144))return;
   const {x,z,w,d,h}=o,l=x-w/2,a=x+w/2,t=z-d/2,b=z+d/2;
   const loose=looseFooting(o),q=r.graphics.scene??2,factor=loose?.6:1;
-  const dx=h*.44*reach*factor,dz=h*.39*reach*factor;
+  const dx=h*.44*reach*factor*height,dz=h*.39*reach*factor*height;
   const id=artSeed(o),cut=Math.min(w*.13,d*.19);
   // Separate penumbra, cast shadow and short contact occlusion. Keep the
   // bottom anchored even as cloud cover and sun elevation shift.
@@ -99,6 +107,7 @@ function scars(r){
     line(r,x-10,z+4,x+3,z-7,'#392d24',7);line(r,x-9,z+3,x+3,z-8,'#bb945f',4);
    }else fleck(r,x,z,wall?6+noise(i,o.seed+38)*17:12,i%2?'#6d5b43':'#78684e','#b49f77',i);
   }
+  if(wall)drawRubble(r,o,q);
  }
 }
 function shimmer(r,x,z,h,n,t,scale=1,hot=false){
@@ -358,16 +367,17 @@ export function drawFittings(r,near){
  }
  if(!near||r.graphics.motion===false)return;
  if(r.graphics.smoke)for(const o of r.game.scene.ruins){
-  const age=r.game.time-o.born,wall=o.type==='terrain';
-  if(age<0||age>(wall?1.45:.62)||!sharp(r,o.x,o.z,o.w+100,158,o.d+64))continue;
+  if(o.type==='terrain')continue; // Built structures have their own multi-stage cloud.
+  const age=r.game.time-o.born;
+  if(age<0||age>.62||!sharp(r,o.x,o.z,o.w+100,158,o.d+64))continue;
   const c=r.ctx;c.save();
-  for(let j=0;j<(wall?4+4*q:2+q);j++){
-   const f=age/(wall?1.45:.62)-.16*noise(j,o.seed);
+  for(let j=0;j<2+q;j++){
+   const f=age/.62-.16*noise(j,o.seed);
    if(f<0||f>=1)continue;
-   const n=noise(o.seed,11+j),d=(12+f*(wall?55:20))*(.8+n*.48);
+   const n=noise(o.seed,11+j),d=(12+f*20)*(.8+n*.48);
    const x=o.x+(noise(j+6,o.seed)-.5)*(o.w+105*f);
    const z=o.z+(noise(j+3,o.seed)-.5)*(o.d+73*f);
-   const {rect}=pixels(r,x,z,4+d*.5+f*(wall?76:26));
+   const {rect}=pixels(r,x,z,4+d*.5+f*26);
    c.globalAlpha=.47*clamp01(f*11)*(1-f)**1.45;
    rect(-d,-d*.36,d*2,d*.72,'#8a7e72');rect(-d*.65,-d*.59,d*1.34,d,'#baa891');
    rect(-d*.44,-d*.72,d*.9,d*.26,'#d0c0a2');
