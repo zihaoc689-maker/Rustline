@@ -124,6 +124,7 @@ try{
  }
 }catch{preferences={};}
 let preferencesWrite=Promise.resolve();
+window.flushGameSettings=async()=>{savePreferences();return (await preferencesWrite)===true};
 function savePreferences(){preferences.matchConfig={...config};preferences.audioEnabled=audio.enabled;preferences.audioMix={voiceVolume:audio.voiceVolume,effectsVolume:audio.effectsVolume,ambienceVolume:ambience.volume};preferences.music={trackId:music.trackId,volume:music.volume};try{const snapshot=JSON.parse(JSON.stringify(preferences));if(window.desktop)preferencesWrite=preferencesWrite.then(()=>window.desktop.saveSettings(snapshot)).catch(()=>{});else localStorage.setItem('rustline-preferences',JSON.stringify(snapshot));}catch{}}
 preferences.scene=sceneOptions(preferences.scene??config.scene);
 config.scene={...preferences.scene};
@@ -1068,5 +1069,5 @@ function frame(stamp){music.updateCue(stamp);if(hasResult()&&(supportTarget||sup
  ambience.update(game,renderer.camera,started&&!dialog.open&&!document.hidden);
  hudElapsed+=elapsed;if(started&&!dialog.open&&hudElapsed>.09){hud();hudElapsed=0;}if(stamp>toastUntil)$('#toast').classList.remove('show');requestAnimationFrame(frame);
 }
-Promise.resolve(renderer.ready).then(()=>{loadPosterAssets(renderer.assets);$('#loading').hidden=true;openSettings();}).catch(error=>{$('#loading').textContent='素材加载失败：'+error.message;});
+Promise.resolve(renderer.ready).then(()=>{loadPosterAssets(renderer.assets);$('#loading').hidden=true;openSettings();window.desktop?.updates?.('ready');}).catch(error=>{window.desktop?.updates?.('failed');$('#loading').textContent='素材加载失败：'+error.message;});
 requestAnimationFrame(frame);

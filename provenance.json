@@ -1,6 +1,6 @@
 {
   "product": "铁锈前线 · 像素版",
-  "version": "3.0.4",
+  "version": "3.0.5",
   "rules": {
     "baseline": "web-v36/web-depth-1",
     "engine": "v36-derived combat with Battle/Monster public modes, eight authored runtime battlefields, fixed terrain collision, cached radius-aware navigation, occupied-cover interception, down/kill team points, convoy-heavy infantry and missile/Bradley/tank/A-10 supports; other authorized rules preserved",
@@ -14495,6 +14495,10 @@
       "version": "3.0.4",
       "release": "https://github.com/zihaoc689-maker/Rustline/releases/latest",
       "changes": "可选检查更新，手动下载并校验正式版，不改动战斗规则。"
+    },
+    "oneClick305": {
+      "version": "3.0.5",
+      "changes": "部署页一键更新并重启。校验并替换启动程序，保留设置，启动异常时恢复旧版。"
     }
   },
   "sprites": {

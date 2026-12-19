@@ -1,6 +1,7 @@
 'use strict';
 const {createHash,randomUUID}=require('node:crypto');
 const fs=require('node:fs/promises');
+const {entryPoint,install,ackStartup}=require('./install.cjs');
 const path=require('node:path');
 
 const repo='zihaoc689-maker/Rustline';
@@ -88,13 +89,19 @@ function register(getWindow,smoke){
  const {app,dialog,ipcMain,shell}=require('electron');
  const [major,minor,patch]=app.getVersion().split('.');
  const current='v'+major+'.'+minor+patch;
- let latest,active,checking,saved;
+ const target=entryPoint(app);
+ let latest,active,checking,saved,restarting=false;
  ipcMain.handle('updates:action',async(event,action)=>{
   const win=getWindow();
   if(!win||event.sender!==win.webContents||event.senderFrame!==event.sender.mainFrame||
     event.senderFrame.url!=='app://game/index.html')return {error:'access'};
   try{
-   if(action==='info')return {current,smoke};
+   if(action==='info')return {current,smoke,canInstall:!!target};
+   if(action==='ready'||action==='failed'){
+    await ackStartup(app,action==='ready');
+    return {};
+   }
+   if(restarting)return {error:'busy'};
    if(action==='page'){await shell.openExternal(releases+'/latest');return {}}
    if(action==='folder'&&saved){shell.showItemInFolder(saved);return {}}
    if(action==='cancel'){active?.abort();return {}}
@@ -106,6 +113,16 @@ function register(getWindow,smoke){
      const {tag,available,notes,size}=latest;
      return {tag,available,notes,size};
     }finally{checking=false}
+   }
+   if(action==='install'&&target&&latest?.available){
+    active=new AbortController();
+    try{
+     const send=bytes=>{if(!win.isDestroyed())win.webContents.send('updates:progress',bytes)};
+     const result=await install({app,target,release:latest,controller:active,download,
+      progress:send,prepare:()=>send(-1)});
+     restarting=true;
+     return result;
+    }finally{active=null}
    }
    if(action==='download'&&latest?.available){
     active=new AbortController();
@@ -122,7 +139,7 @@ function register(getWindow,smoke){
   }catch(e){
    return {error:e.name==='AbortError'?'cancel':e.code==='EEXIST'?'exists':
     ['EPERM','EACCES','ENOSPC','ENOENT'].includes(e.code)?'disk':
-    ['limit','integrity','asset'].includes(e.message)?e.message:'network'};
+    ['limit','integrity','asset','disk'].includes(e.message)?e.message:'network'};
   }
  });
  app.on('before-quit',()=>active?.abort());

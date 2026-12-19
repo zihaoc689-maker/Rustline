@@ -11,6 +11,8 @@ Add-Type -AssemblyName System.IO.Compression.FileSystem
 [IO.Compression.ZipFile]::CreateFromDirectory($folder,$payload,[IO.Compression.CompressionLevel]::Optimal,$false)
 $hash=(Get-FileHash -LiteralPath $payload -Algorithm SHA256).Hash.ToLowerInvariant()
 $launcherTemplate=[IO.File]::ReadAllText((Join-Path $projectRoot 'desktop/PortableLauncher.cs'))
+$packageVersion=(Get-Content -LiteralPath (Join-Path $projectRoot 'package.json') -Raw -Encoding utf8|ConvertFrom-Json).version
+$launcherTemplate=$launcherTemplate.Replace('__FILE_VERSION__',($packageVersion+'.0'))
 $launcherSource=Join-Path $buildDir 'PortableLauncher.cs'
 [IO.File]::WriteAllText($launcherSource,$launcherTemplate.Replace('__BUILD_ID__',$hash.Substring(0,20)),[Text.UTF8Encoding]::new($true))
 $framework=Join-Path $env:WINDIR 'Microsoft.NET/Framework64/v4.0.30319'

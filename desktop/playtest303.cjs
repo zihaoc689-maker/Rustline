@@ -31,7 +31,7 @@ module.exports=async function checkRelease(win,folder){
     }
    }
   }finally{await ctx.close()}
-  return {ready,played,ok:ready===24&&played.length===18&&/v3\.0[34]\b/.test(document.title)};
+  return {ready,played,ok:ready===24&&played.length===18&&/v3\.0[345]\b/.test(document.title)};
  }
  report.radio303=await win.webContents.executeJavaScript('('+checkRadio.toString()+')()',true);
  report.ok=report.ok&&report.radio303.ok;

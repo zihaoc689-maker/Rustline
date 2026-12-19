@@ -10,6 +10,8 @@ using System.Drawing;
 using System.Linq;
 using System.Text;
 
+[assembly:AssemblyProduct("RustlinePixel")]
+[assembly:AssemblyFileVersion("__FILE_VERSION__")]
 internal static class PortableLauncher {
  const string BuildId = "__BUILD_ID__";
  const string ProductName = "铁锈前线";
@@ -23,7 +25,7 @@ internal static class PortableLauncher {
   Form form=new Form {Text=ProductName+" · 准备游戏",ClientSize=new Size(472,166),StartPosition=FormStartPosition.CenterScreen,FormBorderStyle=FormBorderStyle.FixedDialog,MaximizeBox=false,MinimizeBox=false,BackColor=sky,AutoScaleMode=AutoScaleMode.Dpi,AutoScaleDimensions=new SizeF(96,96)};
   if(args.Contains("--smoke-test")){form.ShowInTaskbar=false;form.Opacity=0;}
   Label title=new Label {Left=24,Top=20,Width=206,Height=39,ForeColor=Color.FromArgb(255,243,215),Text=ProductName,Font=new Font("Microsoft YaHei UI",19,FontStyle.Bold)};
-  Label version=new Label {Left=246,Top=29,Width=196,Height=24,TextAlign=ContentAlignment.MiddleRight,ForeColor=gold,Text="R U S T L I N E   /   v3.04",Font=new Font("Segoe UI",10,FontStyle.Bold)};
+  Label version=new Label {Left=246,Top=29,Width=196,Height=24,TextAlign=ContentAlignment.MiddleRight,ForeColor=gold,Text="R U S T L I N E   /   v3.05",Font=new Font("Segoe UI",10,FontStyle.Bold)};
   Label label=new Label {Left=26,Top=72,Width=350,Height=24,ForeColor=Color.FromArgb(191,213,222),Text="首次启动，正在解压本地游戏资源…",Font=new Font("Microsoft YaHei UI",10)};
   Label percentText=new Label {Left=372,Top=70,Width=70,Height=24,TextAlign=ContentAlignment.MiddleRight,ForeColor=gold,Text="0%",Font=new Font("Consolas",11,FontStyle.Bold)};
   Panel rail=new Panel {Left=28,Top=112,Width=414,Height=7,BackColor=Color.FromArgb(46,65,80)};
@@ -71,6 +73,7 @@ internal static class PortableLauncher {
  static bool Ready(string folder,string exe){try{return File.Exists(exe)&&File.ReadAllText(Path.Combine(folder,".complete"))==BuildId;}catch{return false;}}
  static void Launch(string exe,string folder,string[] args){
   try {ProcessStartInfo info=new ProcessStartInfo(exe,String.Join(" ",args.Select(Quote).ToArray())){WorkingDirectory=folder,UseShellExecute=false};
+   info.EnvironmentVariables["RUSTLINE_PORTABLE"]=Application.ExecutablePath;
    Process process=Process.Start(info);
    if(args.Contains("--smoke-test")){process.WaitForExit();Environment.ExitCode=process.ExitCode;}
   }catch(Exception error){MessageBox.Show(error.Message,ProductName+" 启动失败",MessageBoxButtons.OK,MessageBoxIcon.Error);Environment.ExitCode=1;}

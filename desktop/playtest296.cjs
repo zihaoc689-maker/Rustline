@@ -91,7 +91,7 @@ async function inspectLightControls(){
     flashes:probe.lights.flashCount,embers:probe.lights.sparkCount});
   }
  }
- results.valid=/v(?:2\.9[6789]|3\.0[01234])\b/.test(document.title)&&results.open&&results.fits&&results.independent&&results.readout&&
+ results.valid=/v(?:2\.9[6789]|3\.0[012345])\b/.test(document.title)&&results.open&&results.fits&&results.independent&&results.readout&&
   results.persist&&results.reset&&results.retained&&Object.values(results.brightness).every(([a,b,c])=>a<b&&b<c)&&
   Object.values(results.emission).every(([a,b,c])=>a.energy===0&&b.energy>0&&c.energy>b.energy&&b.contact>0&&b.ground===0&&
    b.flashes===1&&b.embers>0)&&results.emission.a10Spark[1].embers===9&&!__errors.length;
