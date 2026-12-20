@@ -15,7 +15,8 @@ const heavySmoke=smoke&&process.argv.includes('--smoke-test-heavy');
 const armorBalanceSmoke=smoke&&process.argv.includes('--smoke-test-armor-balance');
 const airTuningSmoke=smoke&&process.argv.includes('--smoke-test-air-tuning');
 const combat288Smoke=smoke&&process.argv.includes('--smoke-test-combat-288');
-const playtest306Smoke=smoke&&process.argv.includes('--smoke-test-v306');
+const playtest307Smoke=smoke&&process.argv.includes('--smoke-test-v307');
+const playtest306Smoke=playtest307Smoke||smoke&&process.argv.includes('--smoke-test-v306');
 const playtest305Smoke=playtest306Smoke||smoke&&process.argv.includes('--smoke-test-v305');
 const playtest304Smoke=playtest305Smoke||smoke&&process.argv.includes('--smoke-test-v304');
 const playtest303Smoke=playtest304Smoke||smoke&&process.argv.includes('--smoke-test-v303');
@@ -59,7 +60,7 @@ function menu(){
   ]},
   {label:'帮助',submenu:[
    {label:'操作说明',click:()=>dialog.showMessageBox(window,{type:'info',title:'铁锈前线 · 操作',message:'WASD / 方向键：地面移动\n默认快速移动　C / Ctrl：蹲伏\n鼠标：瞄准　左键：射击　空格：近战\nR：换弹　H：自疗　E：救援\nF：掩体 / PK / 补给换枪，移动可脱离掩体\n长按 Q：指令转盘，移向指令后松开\nB：本方战术支援　L：战地后勤　G：手雷　Tab：短按观战，长按战术地图　M：战局设置　Esc：暂停 / 音乐\n滚轮：镜头缩放　右键：拖动镜头',detail:'每处掩体最多两人；补给站冷却8秒。冲锋、撤退、附近跟随持续18秒，三名后方机枪手留守。坚守、转移、集火、救援需点选目标。本游戏离线运行，设置保存在 AppData\\Roaming\\RustlinePixel。'})},
-   {label:'关于铁锈前线',click:()=>dialog.showMessageBox(window,{type:'info',title:'铁锈前线',message:'铁锈前线 · 像素版 3.06',detail:'在部署界面点击「检查更新」，即可获取 GitHub 正式版。离线时仍能正常游戏。'})}
+   {label:'关于铁锈前线',click:()=>dialog.showMessageBox(window,{type:'info',title:'铁锈前线',message:'铁锈前线 · 像素版 3.07',detail:'在部署界面点击「检查更新」，即可获取 GitHub 正式版。离线时仍能正常游戏。'})}
   ]}
  ]));
 }
@@ -625,10 +626,10 @@ async function createWindow(){
    let playtest;
    try{
     if(!state?.ready)throw Error('Game resources did not finish loading');
-    playtest=await require(playtest306Smoke?'./playtest306.cjs':playtest304Smoke?'./playtest304.cjs':playtest303Smoke?'./playtest303.cjs':playtest302Smoke?'./playtest302.cjs':playtest301Smoke?'./playtest301.cjs':playtest300Smoke?'./playtest300.cjs':playtest299Smoke?'./playtest299.cjs':playtest298Smoke?'./playtest298.cjs':playtest297Smoke?'./playtest297.cjs':playtest296Smoke?'./playtest296.cjs':playtest295Smoke?'./playtest295.cjs':playtest294Smoke?'./playtest294.cjs':playtest293Smoke?'./playtest293.cjs':playtest292Smoke?'./playtest292.cjs':playtest291Smoke?'./playtest291.cjs':'./playtest290.cjs')(window,testOutput);
+    playtest=await require(playtest307Smoke?'./playtest307.cjs':playtest306Smoke?'./playtest306.cjs':playtest304Smoke?'./playtest304.cjs':playtest303Smoke?'./playtest303.cjs':playtest302Smoke?'./playtest302.cjs':playtest301Smoke?'./playtest301.cjs':playtest300Smoke?'./playtest300.cjs':playtest299Smoke?'./playtest299.cjs':playtest298Smoke?'./playtest298.cjs':playtest297Smoke?'./playtest297.cjs':playtest296Smoke?'./playtest296.cjs':playtest295Smoke?'./playtest295.cjs':playtest294Smoke?'./playtest294.cjs':playtest293Smoke?'./playtest293.cjs':playtest292Smoke?'./playtest292.cjs':playtest291Smoke?'./playtest291.cjs':'./playtest290.cjs')(window,testOutput);
    }catch(error){playtest={ok:false,error:String(error),stack:error.stack};}
-   const report={mode:playtest306Smoke?'playtest-306':playtest305Smoke?'playtest-305':playtest304Smoke?'playtest-304':playtest303Smoke?'playtest-303':playtest302Smoke?'playtest-302':playtest301Smoke?'playtest-301':playtest300Smoke?'playtest-300':playtest299Smoke?'playtest-299':playtest298Smoke?'playtest-298':playtest297Smoke?'playtest-297':playtest296Smoke?'playtest-296':playtest295Smoke?'playtest-295':playtest294Smoke?'playtest-294':playtest293Smoke?'playtest-293':playtest292Smoke?'playtest-292':playtest291Smoke?'playtest-291':'playtest-290',checkedAt:new Date().toISOString(),runtime:process.versions.electron,version:app.getVersion(),...state,
-    playtest,consoleErrors:smokeErrors,ok:playtest.ok&&app.getVersion()==='3.0.6'&&!state?.errors?.length&&!smokeErrors.length};
+   const report={mode:playtest307Smoke?'playtest-307':playtest306Smoke?'playtest-306':playtest305Smoke?'playtest-305':playtest304Smoke?'playtest-304':playtest303Smoke?'playtest-303':playtest302Smoke?'playtest-302':playtest301Smoke?'playtest-301':playtest300Smoke?'playtest-300':playtest299Smoke?'playtest-299':playtest298Smoke?'playtest-298':playtest297Smoke?'playtest-297':playtest296Smoke?'playtest-296':playtest295Smoke?'playtest-295':playtest294Smoke?'playtest-294':playtest293Smoke?'playtest-293':playtest292Smoke?'playtest-292':playtest291Smoke?'playtest-291':'playtest-290',checkedAt:new Date().toISOString(),runtime:process.versions.electron,version:app.getVersion(),...state,
+    playtest,consoleErrors:smokeErrors,ok:playtest.ok&&app.getVersion()==='3.0.7'&&!state?.errors?.length&&!smokeErrors.length};
    fs.writeFileSync(path.join(testOutput,'desktop-smoke.json'),JSON.stringify(report,null,2));app.exit(report.ok?0:1);return;
   }
   if(playtest289Smoke){
@@ -4000,13 +4001,13 @@ async function createWindow(){
     const input=card?.querySelector('input[data-auto-support]');
     return input?.checked&&input.disabled&&input.parentElement.textContent.includes('AI 优先呼叫');
    });
-   const noNuke=!$('.support-card[data-kind="nuke"]')&&!g.requestSupport(0,'nuke').ok&&!g.state.nuclearStrike;
-   const cards=$('#support-menu').open&&tank?.querySelector('button[data-support="tank"]')?.disabled&&noNuke
+   const nuclearCard=$('.support-card[data-kind="nuke"] button[data-support="nuke"]')?.textContent.includes('10 秒引爆')&&!g.state.nuclearStrike;
+   const cards=$('#support-menu').open&&tank?.querySelector('button[data-support="tank"]')?.disabled&&nuclearCard
     &&status.includes('3 / 3')&&status.includes('待入场 1')&&tankDetail.includes('冷却 60 秒')&&armorDetail.includes('冷却 35 秒')&&armorDetail.includes('机炮弹速 3906.25')
     &&rewardNote.includes('士兵 10／20 · 重甲兵 50／100')&&armorDetail.includes('每次最多 2 辆')&&tankDetail.includes('每次最多 2 辆')&&priorityUI
     &&tank?.querySelector('button[data-support="tank"]')?.textContent==='指定坦克部署点'&&tankDetail.includes('入场后自由机动')
     &&vehicle?.querySelector('button[data-support="armor"]')?.textContent==='指定战车部署点'&&armorDetail.includes('持续驻场')&&armorDetail.includes('每方上限 4 辆');
-   return {description,separateMapUI,mode:g.state.mode,infantry,inherited,free,points,rewards,armor,tankCalls,counts,capped,status,tankDetail,armorDetail,rewardNote,priorityUI,cards,noNuke,
+   return {description,separateMapUI,mode:g.state.mode,infantry,inherited,free,points,rewards,armor,tankCalls,counts,capped,status,tankDetail,armorDetail,rewardNote,priorityUI,cards,nuclearCard,
     ok:setup&&description.includes('普通坦克每方上限 3 辆')&&description.includes('装甲车每方上限 4 辆')&&inherited&&free&&rewards&&armor.every(Boolean)&&tankCalls.every(Boolean)&&counts.join()==='3,3'&&capped.every(Boolean)&&cards};
   })()`,true);
   await window.webContents.executeJavaScript('new Promise(resolve=>requestAnimationFrame(()=>requestAnimationFrame(()=>resolve(true))))');
@@ -4862,8 +4863,8 @@ async function createWindow(){
    const tankOrders=mode==='ArmorConflict'?result.recipient==='charge'&&result.order?.tankCount>0:result.recipient===null&&result.order?.tankCount===0;
    tankCommandUI196.push({mode,...result,open,ok:open&&result.closed&&result.order?.kind==='charge'&&result.order.leaderId===control.leaderId&&result.order.count>0&&tankOrders});
   }
-  const armorOrders196={feedback:feedback196,commands:tankCommandUI196,mode:armorMode185.noNuke,
-   ok:feedback196.ok&&tankCommandUI196.length===3&&tankCommandUI196.every(row=>row.ok)&&armorMode185.noNuke};
+  const armorOrders196={feedback:feedback196,commands:tankCommandUI196,mode:armorMode185.nuclearCard,
+   ok:feedback196.ok&&tankCommandUI196.length===3&&tankCommandUI196.every(row=>row.ok)&&armorMode185.nuclearCard};
   const supportCards197=await window.webContents.executeJavaScript(`(async()=>{
    const $=s=>document.querySelector(s),form=$('#config-form');
    if($('#support-menu').open)$('#close-support').click();

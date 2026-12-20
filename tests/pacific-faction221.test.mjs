@@ -79,7 +79,7 @@ test('Pacific factions have complete support definitions including shared nuke a
   const game=new Game({mode,leftFaction:'Pacific',rightFaction:'Pacific',playerFaction:'Pacific',seed:223});
   for(const team of mode==='Monster'?[0]:[0,1]){
    const cards=Object.entries(SUPPORTS).filter(([kind])=>allowsTacticalSupport(mode,kind)).map(([kind,base])=>factionSupportDefinition(game,team,kind,base));
-   assert.deepEqual(cards.map(card=>card.label),['侧翼投送','游骑突击车','飞驰轻坦','双线烟幕','火力掩护',mode==='ArmorConflict'?'钢铁洪流':'战术核弹']);
+   assert.deepEqual(cards.map(card=>card.label),['侧翼投送','游骑突击车','飞驰轻坦','双线烟幕','火力掩护','战术核弹',...(mode==='ArmorConflict'?['钢铁洪流']:[])]);
    for(const card of cards)assert.ok(card.description.length&&card.cost>0);
   }
  }

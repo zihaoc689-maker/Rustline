@@ -214,7 +214,7 @@ test('each faction has one tank slot including pending deployments and repairs o
 test('paid support cooldowns and nuclear availability follow the current mode',()=>{
  const point={x:1500,z:700};
  const targets={missile:point,armor:point,tank:point,a10:{...point,width:1000,depth:550},incendiary:point,steelFlood:point};
- const cooldowns={Battle:[25,55,90,50,65,0,null],ArmorConflict:[25,35,60,50,65,null,120],Monster:[15,45,80,40,55,0,null]};
+ const cooldowns={Battle:[25,55,90,50,65,0,null],ArmorConflict:[25,35,60,50,65,0,120],Monster:[15,45,80,40,55,0,null]};
  for(const [mode,expected] of Object.entries(cooldowns)){
   const g=new Game({mode,leftFaction:'Europe',playerFaction:'Europe',playerTeam:0,seed:176});
   const {slot}=supportAccount(g,0);
@@ -232,7 +232,7 @@ test('paid support cooldowns and nuclear availability follow the current mode',(
    assert.equal(g.requestSupport(0,kind,targets[kind]).ok,true,kind);
    assert.equal(supportAccount(g,0).readyAt[kind],g.time+seconds,kind);
   }
-  assert.equal(g.state.nuclearStrike?.remaining,mode==='ArmorConflict'?undefined:10);
+  assert.equal(g.state.nuclearStrike?.remaining,10);
  }
 });
 

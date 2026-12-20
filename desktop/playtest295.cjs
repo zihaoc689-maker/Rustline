@@ -80,7 +80,7 @@ async function inspectLights(){
   results.composites.push(res);return res;
  }
  const day=sample('clear',2,false),night=sample('night',2,false),mask=sample('night',2,true),low=sample('night',0,false),empty=sample('night',2,false,true);
- results.valid=/v(?:2\.9[56789]|3\.0[0123456])\b/.test(document.title)&&!__errors.length&&
+ results.valid=/v(?:2\.9[56789]|3\.0[01234567])\b/.test(document.title)&&!__errors.length&&
   Object.entries(results.weather).every(([w,n])=>n===(['clouds','clear'].includes(w)?0:8))&&
   results.sight.every(p=>Math.abs(p.expect-p.opacity)<1e-5&&p.lamps===Number(p.expect>0)&&(p.heat>0)===(p.expect>0))&&
   results.contact.lamps===2&&results.contact.heat>10&&results.contact.traces===8&&

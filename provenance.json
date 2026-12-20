@@ -1,6 +1,6 @@
 {
   "product": "铁锈前线 · 像素版",
-  "version": "3.0.6",
+  "version": "3.0.7",
   "rules": {
     "baseline": "web-v36/web-depth-1",
     "engine": "v36-derived combat with Battle/Monster public modes, eight authored runtime battlefields, fixed terrain collision, cached radius-aware navigation, occupied-cover interception, down/kill team points, convoy-heavy infantry and missile/Bradley/tank/A-10 supports; other authorized rules preserved",
@@ -14506,6 +14506,16 @@
       "collision": "Immediate removal on destruction as in v3.05",
       "radio": "Clear the grid. Clusters inbound.",
       "radioSHA256": "c1a49ea4356cd69d828696a12e0e001a4007584800d8231a0f7390885ff1f81f"
+    },
+    "destruction307": {
+      "version": "3.0.7",
+      "changes": "装甲冲突四个阵营都可按 B 花费 5000 积分呼叫战术核弹。10 秒后在地图中央引爆，双方共享一次倒计时。白光退去后能看到上升的火球、翻卷的蘑菇云和沿地面扩散的尘浪。建筑倒塌默认开启，新增坍塌轰响和碎片落地声。",
+      "armorConflictNuke": {
+        "cost": 5000,
+        "countdownSeconds": 10,
+        "globalLock": true
+      },
+      "collapseDefault": true
     }
   },
   "sprites": {

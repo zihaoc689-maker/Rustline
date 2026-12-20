@@ -49,7 +49,7 @@ export function pitLayers(map,game){
  if(game?.map===map&&game?.scene)return game.covers.filter(o=>o.terrainSolid);
  return layout?.solids??[];
 }
-export const SCENE_OPTIONS=Object.freeze({crates:true,collapse:false,mud:false,variableWeather:false,dayCycle:false});
+export const SCENE_OPTIONS=Object.freeze({crates:true,collapse:true,mud:false,variableWeather:false,dayCycle:false});
 export const SCENE_RULES=Object.freeze({crateHP:850,mudFactor:.86,mudArmor:.9,weatherSeconds:180,daySeconds:360,buildingHP:25200});
 export function sceneOptions(input={},training=false){
  return Object.fromEntries(Object.entries(SCENE_OPTIONS).map(([key,def])=>[key,!training&&(typeof input?.[key]==='boolean'?input[key]:def)]));

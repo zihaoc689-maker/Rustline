@@ -126,7 +126,7 @@ test('automatic support settings keep explicit choices through restart, mode cha
  g.restart({mode:'ArmorConflict'});
  assert.equal(g.state.support.autoEnabled[0].steelFlood,true);
  assert.equal(g.state.support.autoEnabled[0].tank,true);
- assert.equal(Object.hasOwn(g.state.support.autoEnabled[0],'nuke'),false);
+ assert.equal(g.state.support.autoEnabled[0].nuke,false);
  assert.equal(setAutomaticSupport(g,0,'steelFlood',false),true);
  const saved=JSON.parse(JSON.stringify(g.config)), restored=new Game(saved);
  assert.equal(restored.state.support.autoEnabled[0].steelFlood,false);

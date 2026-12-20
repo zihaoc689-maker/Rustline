@@ -107,23 +107,23 @@ test('when neither vehicle is affordable, existing opt-in and opposing missile p
  assert.ok(game.supports.some(s=>s.team===1&&s.kind==='missile')&&game.supports.every(s=>s.team!==0));
 });
 
-test('Armor Conflict rejects funded nuclear requests and ignores stale automatic flags for both sides',()=>{
- const game=make({rightFaction:'US'}),bank=game.state.support;
- bank.points=[8000,8000];
- bank.autoEnabled[0]={};
+test('Armor Conflict lets each commander call a funded nuclear strike with the original global lock',()=>{
  for(const team of [0,1]){
-  assert.ok(!Object.hasOwn(bank.readyAt[team],'nuke'));
-  assert.equal(game.requestSupport(team,'nuke').ok,false);
-  assert.equal(setAutomaticSupport(game,team,'nuke',true),false);
-  assert.equal(bank.autoEnabled[team].nuke,undefined);
-  bank.autoEnabled[team].nuke=true;
-  Object.assign(bank.readyAt[team],{nuke:0,tank:100,armor:100,steelFlood:100});
+  const game=make({rightFaction:'US'}),bank=game.state.support;
+  assert.equal(bank.readyAt[team].nuke,0);
+  assert.equal(bank.autoEnabled[team].nuke,true);
+  Object.assign(bank.readyAt[team],{tank:100,armor:100,steelFlood:100});
+  bank.points[team]=5000;
+  game.state.time=8;
+  updateSupportCommander(game);
+  assert.equal(game.state.nuclearStrike.team,team);
+  assert.equal(game.state.nuclearStrike.remaining,10);
+  assert.deepEqual(calls(game).map(e=>[e.team,e.kind]),[[team,'nuke']]);
+  assert.equal(bank.spent[team],5000);
+  bank.points[1-team]=5000;
+  assert.match(game.requestSupport(1-team,'nuke').reason,/倒计时/);
+  assert.equal(bank.spent[1-team],0);
+  assert.equal(bank.points[1-team],5000);
+  assert.equal(game.events.filter(e=>e.type==='nuclearArmed').length,1);
  }
- assert.deepEqual(bank.spent,[0,0]);
- game.state.time=8;
- updateSupportCommander(game);
- assert.equal(game.state.nuclearStrike,null);
- assert.deepEqual(calls(game).map(e=>[e.team,e.kind]),[[1,'missile']]);
- assert.ok(!game.events.some(e=>e.type==='nuclearArmed'));
- assert.equal(bank.ai.nextThink[0],8);
 });

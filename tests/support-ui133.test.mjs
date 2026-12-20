@@ -273,13 +273,20 @@ test('the support cards show the mode cooldown and count a queued tank against i
   assert.equal(tankButton.textContent,roaming?'指定坦克部署点':'指定坦克集结点');
   if(mode!=='Monster')assert.match(nodes.get('#support-reward-note').textContent,/士兵 10／20 · 重甲兵 50／100/);
   if(roaming){
-   assert.equal(cards.length,6);
-   assert.ok(cards.some(c=>c.dataset.kind==='steelFlood'));
-   assert.ok(!cards.some(c=>c.dataset.kind==='nuke'));
-   assert.doesNotMatch(nodes.get('#support-feedback').textContent,/核弹/);
-   assert.doesNotMatch(nodes.get('.support-footnote p').textContent,/核弹/);
-   context.chooseSupport('nuke');
-   assert.equal(calls.length,1,'only the earlier tank request reached the engine');
+   assert.equal(cards.length,7);
+   assert.equal(cards.at(-2).dataset.kind,'steelFlood');
+   assert.equal(cards.at(-1).dataset.kind,'nuke');
+   const card=cards.find(c=>c.dataset.kind==='nuke');
+   assert.match(detail('nuke'),/地图中央/);
+   assert.doesNotMatch(detail('nuke'),/冷却/);
+   assert.ok(descendant(card,'button').disabled);
+   game.state.support.points[0]=5000;
+   context.drawSupport();
+   const launch=descendant(nodes.get('#support-cards').children.find(c=>c.dataset.kind==='nuke'),'button');
+   assert.equal(launch.disabled,false);
+   launch.onclick();
+   assert.deepEqual(calls.at(-1),[0,'nuke']);
+   assert.equal(game.state.nuclearStrike.remaining,10);
   }else{
    assert.doesNotMatch(detail('nuke'),/冷却/);
    assert.ok(!cards.some(c=>c.dataset.kind==='steelFlood'));

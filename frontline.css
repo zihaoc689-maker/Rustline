@@ -486,3 +486,15 @@ dialog.ops-panel,#pause-menu,#support-menu,#supply-menu,#growth-menu,#war-map,#r
 #release-panel #release-go{flex:1}
 #release-panel #release-close{padding:0 8px;font-size:21px}
 #release-progress{width:100%;accent-color:#ffc16d}
+
+/* Keep the existing six actions together, with the extra launch control separate. */
+@media(min-width:790px){
+ #support-cards:has([data-kind=steelFlood]) .support-card[data-kind=nuke]{
+  grid-column:1/-1;display:grid;align-items:center;
+  grid-template-columns:minmax(0,1fr) minmax(305px,.93fr);column-gap:36px;row-gap:11px;
+ }
+ #support-cards:has([data-kind=steelFlood]) [data-kind=nuke] .support-card-heading{align-items:center}
+ #support-cards:has([data-kind=steelFlood]) [data-kind=nuke] .support-card-summary{min-height:0}
+ #support-cards:has([data-kind=steelFlood]) [data-kind=nuke] .support-card-actions{margin:0}
+ #support-cards:has([data-kind=steelFlood]) [data-kind=nuke] .support-card-details{grid-column:1/-1}
+}

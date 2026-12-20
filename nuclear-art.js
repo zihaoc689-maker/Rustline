@@ -1,3 +1,5 @@
+import {plume,drawScorch} from './nuclear-plume.js';
+import {lightGain} from './light-settings.js';
 import {fireLight} from './battle-lighting.js';
 const TAU=Math.PI*2;
 const clamp=(v,a=0,b=1)=>Math.max(a,Math.min(b,v));
@@ -15,138 +17,13 @@ const fadeAfter=(age,hold,end)=>1-smooth((age-hold)/(end-hold));
 
 export function nuclearVisualPhase(e){
  const a=NUCLEAR_VISUAL_STYLE,duration=e.duration??a.duration,life=e.life??duration,age=Math.max(0,duration-life),expired=life<=0||duration<=0;
- return {expired,age,t:clamp(age/duration),expansion:1-Math.pow(1-clamp(age/a.expansionSeconds),3),fire:expired?0:fadeAfter(age,a.fireHoldSeconds,a.fireEndSeconds),cloud:expired?0:fadeAfter(age,a.cloudHoldSeconds,a.cloudEndSeconds),dust:expired?0:fadeAfter(age,a.dustHoldSeconds,a.dustEndSeconds),shock:expired?0:fadeAfter(age,.12,1.4),debris:expired?0:fadeAfter(age,.7,2.6)};
+ return {expired,age,t:clamp(age/duration),expansion:1-Math.pow(1-clamp(age/a.expansionSeconds),3),fire:expired?0:fadeAfter(age,a.fireHoldSeconds,a.fireEndSeconds),cloud:expired?0:fadeAfter(age,a.cloudHoldSeconds,a.cloudEndSeconds),dust:expired?0:fadeAfter(age,a.dustHoldSeconds,a.dustEndSeconds),rise:smooth((age-.13)/4.25),core:fadeAfter(age,1.1,5.3),skirt:1-(1-clamp(age/2.7))**3,drift:smooth((age-2)/22),shock:expired?0:fadeAfter(age,.8,2.8),debris:expired?0:fadeAfter(age,.7,2.6)};
 }
 
 export function nuclearFlashAlpha(e){
  if(e?.type!=='nuclearExplosion'||!(e.life>0))return 0;
  const age=Math.max(0,(e.duration??NUCLEAR_VISUAL_STYLE.duration)-e.life),a=NUCLEAR_VISUAL_STYLE;
  return age<=a.flashHoldSeconds?1:clamp(1-(age-a.flashHoldSeconds)/a.flashFadeSeconds);
-}
-
-const PUFF_WIDTH = 36;
-const PUFF_HEIGHT = 30;
-const PUFF_VARIANTS = 5;
-
-const PALETTES = {
- dust: ['#3e433d', '#53554b', '#676659', '#7c7865', '#968b72', '#afa28a', '#c9b99c'],
- smoke: ['#2a3137', '#3b4044', '#50524f', '#69675e', '#858072', '#a39a86', '#c5baa0'],
- warmSmoke: ['#40383a', '#58463e', '#745745', '#926f50', '#b18b61', '#ccaa79', '#eed09c'],
- underside: ['#242a30', '#35373b', '#474440', '#5c5248', '#736655', '#8a7a65', '#a99a80'],
- fire: ['#59252a', '#842729', '#aa3927', '#d74e23', '#fa7528', '#ffab45', '#ffd075'],
- hotFire: ['#742629', '#a83628', '#d84f22', '#f87523', '#ffac3e', '#ffd075', '#fff0b5'],
-};
-
-const SMOKE_LOBES = [
- // Center x/y, horizontal/vertical radius and depth within the puff.
- [-.55, .12, .38, .40, .03],
- [-.36, -.23, .38, .42, .13],
- [-.07, -.38, .42, .45, .22],
- [.32, -.24, .43, .43, .12],
- [.56, .06, .34, .42, .03],
- [-.24, .30, .49, .39, .31],
- [.25, .26, .46, .41, .28],
- [.05, -.05, .37, .38, .38],
-];
-
-const FLAME_LOBES = [
- [-.47, .46, .42, .34, .09],
- [.34, .41, .52, .35, .08],
- [-.20, .26, .46, .42, .34],
- [.28, .13, .32, .48, .31],
- [-.27, -.10, .28, .44, .20],
- [.09, -.28, .22, .49, .15],
- [.24, -.58, .13, .27, .04],
-];
-
-const sprites = new Map();
-
-function puffSprite(paletteName, variant) {
- const key = paletteName + ':' + variant;
- if (sprites.has(key)) return sprites.get(key);
-
- const canvas = globalThis.document?.createElement('canvas');
- if (!canvas) return null;
- canvas.width = PUFF_WIDTH;
- canvas.height = PUFF_HEIGHT;
- const ctx = canvas.getContext('2d');
- if (!ctx) return null;
-
- const colors = PALETTES[paletteName];
- const fiery = paletteName === 'fire' || paletteName === 'hotFire';
- const lobes = (fiery ? FLAME_LOBES : SMOKE_LOBES).map(([x, y, width, height, depth], i) => {
-  const seed = variant * 11 + i;
-  return {
-   x: (variant % 2 ? -x : x) + (noise(seed, 10) - .5) * .12,
-   y: y + (noise(seed, 11) - .5) * .11,
-   width: width * (.86 + noise(seed, 12) * .24),
-   height: height * (.88 + noise(seed, 13) * .20),
-   depth,
-  };
- });
-
- for (let row = 0; row < PUFF_HEIGHT; row++) {
-  for (let col = 0; col < PUFF_WIDTH; col++) {
-   const x = 2 * (col + .5) / PUFF_WIDTH - 1;
-   const y = 2 * (row + .5) / PUFF_HEIGHT - 1;
-   let front = -Infinity;
-   let lighting = 0;
-
-   for (const lobe of lobes) {
-    const nx = (x - lobe.x) / lobe.width;
-    const ny = (y - lobe.y) / lobe.height;
-    const rr = nx * nx + ny * ny;
-    if (rr >= 1) continue;
-    const nz = Math.sqrt(1 - rr);
-    const surface = lobe.depth + nz * .72;
-    if (surface <= front) continue;
-    front = surface;
-    lighting = -.40 * nx - .48 * ny + .70 * nz;
-   }
-   if (front === -Infinity) continue;
-
-   // Broad lighting bands describe the billows. A small clustered variation
-   // breaks up long flat faces without turning the sprite into random speckle.
-   const grain = (noise(variant + 1, Math.floor(col / 3) + 19 * Math.floor(row / 3)) - .5) * .13;
-   const shade = fiery
-    ? .26 + .72 * lighting + .13 * (1 - Math.abs(x)) - .05 * y + grain
-    : .22 + .74 * lighting - .13 * y + grain;
-   const tone = Math.floor(clamp(shade, 0, .999) * colors.length);
-   ctx.fillStyle = colors[tone];
-   ctx.fillRect(col, row, 1, 1);
-  }
- }
-
- sprites.set(key, canvas);
- return canvas;
-}
-
-function drawPuff(r, x, z, height, width, aspect, paletteName, variant, alpha) {
- if (alpha <= 0) return;
- const point = r.project(x, z, height);
- const w = width * point.scale;
- const h = w * aspect;
- const left = point.x - w / 2;
- const top = point.y - h / 2;
- const snap = r.snap ? value => r.snap(value) : Math.round;
- const sprite = puffSprite(paletteName, variant % PUFF_VARIANTS);
- r.ctx.globalAlpha = alpha;
-
- if (sprite && typeof r.ctx.drawImage === 'function') {
-  r.ctx.drawImage(sprite, snap(left), snap(top), Math.max(1, snap(w)), Math.max(1, snap(h)));
-  return;
- }
-
- // Canvas-free callers still get the main silhouette and lighting.
- const colors = PALETTES[paletteName];
- r.poly([
-  {x: left, y: top + h * .52}, {x: left + w * .16, y: top + h * .18},
-  {x: left + w * .58, y: top}, {x: left + w * .9, y: top + h * .22},
-  {x: left + w, y: top + h * .59}, {x: left + w * .81, y: top + h * .88},
-  {x: left + w * .26, y: top + h}, {x: left + w * .09, y: top + h * .82},
- ], colors[2]);
- r.rect(left + w * .22, top + h * .25, w * .55, h * .26, colors[4]);
- r.rect(left + w * .3, top + h * .17, w * .29, h * .14, colors[6]);
 }
 
 const RIM_SEGMENTS = 32;
@@ -301,6 +178,7 @@ export function drawNuclearCrater(r, e) {
  drawWall(r, lip, shelf, GROUND.innerWall, seed + 9, -.05);
  drawWall(r, shelf, floor, GROUND.strata, seed + 11, -.06);
  r.poly(floor, '#2c2826', '#43352d');
+ drawScorch(r,r.project(e.x,e.z,0),radius);
 
  for (let i = 0; i < RIM_SEGMENTS; i++) {
   const next = (i + 1) % RIM_SEGMENTS;
@@ -325,163 +203,254 @@ export function drawNuclearCrater(r, e) {
  return {radius, depth, rimSegments: RIM_SEGMENTS, cracks: CRACKS, ejecta: EJECTA, physical: false};
 }
 
-function drawDust(r, e, phase, scale, spread, seed, foreground) {
- if (phase.dust <= 0) return;
- const count = NUCLEAR_VISUAL_STYLE.dustPuffs;
- for (let i = 0; i < count; i++) {
-  const angle = i * TAU / count + (noise(seed, 30 + i) - .5) * .27;
-  if ((Math.sin(angle) > 0) !== foreground) continue;
-  const distance = (128 + phase.expansion * (375 + noise(seed, 60 + i) * 205) + spread * 290) * scale;
-  const width = (125 + 63 * noise(seed, 85 + i) + spread * 109) * scale;
-  const alpha = phase.dust * (.24 + noise(seed, 110 + i) * .20);
-  drawPuff(
-   r, e.x + Math.cos(angle) * distance + spread * 88, e.z + Math.sin(angle) * distance * .82,
-   (17 + noise(seed, 135 + i) * 49 + spread * 58) * scale,
-   width, .54, 'dust', i, alpha,
-  );
+const glows=new Map();
+function glow(r,x,y,rx,ry,alpha,hot=false){
+ if(alpha<=.001||rx<1||ry<1||!r.ctx.drawImage||typeof OffscreenCanvas==='undefined')return;
+ let stamp=glows.get(hot);
+ if(!stamp){
+  stamp=new OffscreenCanvas(128,128);
+  const c=stamp.getContext('2d');
+  if(!c?.createRadialGradient)return;
+  const g=c.createRadialGradient(64,64,0,64,64,64);
+  g.addColorStop(0,hot?'#ffffda':'#ffb95e');
+  g.addColorStop(.24,hot?'#ffda6ad8':'#ff922798');
+  g.addColorStop(.55,hot?'#ff892656':'#eb47132e');
+  g.addColorStop(1,'#d0320800');
+  c.fillStyle=g;c.fillRect(0,0,128,128);
+  stamp=stamp.transferToImageBitmap?.()??stamp;
+  glows.set(hot,stamp);
  }
+ const c=r.ctx;
+ c.save();c.globalCompositeOperation='lighter';c.globalAlpha=clamp(alpha);
+ c.drawImage(stamp,x-rx,y-ry,2*rx,2*ry);c.restore();
 }
 
-function drawFlames(r, e, phase, scale, seed) {
- if (phase.fire <= 0) return;
- const count = NUCLEAR_VISUAL_STYLE.firePuffs;
- const baseRadius = (88 + 209 * phase.expansion) * scale;
- const center=r.project(e.x,e.z,40*scale);
- fireLight(r,center,baseRadius*center.scale*.64,phase.fire,phase.age);
- r.ctx.globalAlpha = phase.fire * .36;
- r.groundRing(e.x, e.z, baseRadius * 1.08, '#d47b3e60', '#ec73302f');
- r.ctx.globalAlpha = phase.fire * .56;
- r.groundRing(e.x, e.z, baseRadius * .62, '#ffb05230', '#ffb05243');
-
- const puffs = Array.from({length: count}, (_, i) => {
-  const angle = i * 2.399963 + seed * .1;
-  const distance = baseRadius * Math.sqrt(i / count) * (.81 + noise(seed, 320 + i) * .27);
-  const flicker = Math.sin(phase.age * (5 + i % 4) + i * 1.81);
-  return {
-   i,
-   x: e.x + Math.cos(angle) * distance + flicker * 13 * scale,
-   z: e.z + Math.sin(angle) * distance * .73,
-   h: (31 + (1 - i / count) * 60 + flicker * 16) * scale,
-   width: (121 + (1 - i / count) * 111 + noise(seed, 350 + i) * 59) * scale,
-   alpha: phase.fire * (.84 + .10 * flicker),
+// Fragments are projected at their current and slightly earlier positions so
+// trails follow the descending arc all the way back to the ground.
+function fragments(r,e,p,s,seed,q){
+ const count=NUCLEAR_VISUAL_STYLE.debris;
+ if(p.debris<=0)return 0;
+ let drawn=0;
+ for(let i=0;i<count;i++){
+  if(q===0&&i%2)continue;
+  const angle=i*2.399963+seed*.13,flight=1.2+noise(seed,615+i)*1.4;
+  const travel=clamp(p.age/flight);
+  if(travel>=1)continue;
+  const range=(320+noise(seed,620+i)*730)*s,high=(70+noise(seed,670+i)*360)*s;
+  const point=u=>{
+   const dist=range*u*(1.4-.4*u);
+   return r.project(e.x+Math.cos(angle)*dist,e.z+Math.sin(angle)*dist,high*4*u*(1-u));
   };
- }).sort((a, b) => a.z - b.z);
- for (const p of puffs) {
-  drawPuff(r, p.x, p.z, p.h, p.width, p.i < 5 ? .89 : .73, p.i < 7 ? 'hotFire' : 'fire', p.i, p.alpha);
+  const head=point(travel),tail=point(Math.max(0,travel-.067)),size=Math.max(1,(2+i%4)*head.scale);
+  r.ctx.globalAlpha=p.debris*(1-travel**5)*.84;
+  r.line(tail,head,'#fa8535',size*.66);
+  r.rect(head.x-size*.5,head.y,size*1.27,size,'#fff0ac');
+  drawn++;
+ }
+ return drawn;
+}
+
+function embers(r,e,p,s,seed,q){
+ if(p.fire<=0)return;
+ for(let i=0;i<(q===0?13:32);i++){
+  const life=(p.age*(.47+noise(seed,740+i)*.38)+noise(seed,780+i))%1;
+  const angle=i*2.399963+seed*.29+life*.44;
+  const distance=(97+life*(105+noise(seed,820+i)*171))*s;
+  const height=(18+life*(114+noise(seed,860+i)*305))*s;
+  const a=r.project(e.x+Math.cos(angle)*distance+life*42,e.z+Math.sin(angle)*distance*.72,height);
+  const size=Math.max(1,(1.7+i%4)*a.scale);
+  r.ctx.globalAlpha=p.fire*(.95-life*.83);
+  r.rect(a.x,a.y,size,size*2.8,'#fb6525');
+  r.rect(a.x,a.y-size,size,size*1.26,'#ffd075');
  }
 }
 
-function drawCloud(r, e, phase, scale, spread, seed) {
- const a = NUCLEAR_VISUAL_STYLE;
- const alpha = a.cloudMaxAlpha * phase.cloud;
- if (alpha <= 0) return;
- const center = r.project(e.x, e.z);
- const heightLimit = Math.max(140, (r.height ?? 720) * .39 / Math.max(.15, center.scale));
- const height = Math.min((122 + 486 * phase.expansion + 72 * spread) * scale, heightLimit);
- const warm = phase.fire > .58;
- const drift = spread * 124 * scale;
-
- // The column curls to one side and broadens toward the heated base.
- for (let i = 0; i < a.stemPuffs; i++) {
-  const q = i / (a.stemPuffs - 1);
-  const bend = Math.sin(q * 5.6 + seed * .1 + phase.age * .4) * (20 + 16 * q) * scale;
-  const width = (201 - q * 56 + noise(seed, 410 + i) * 72) * scale * (1 + spread * .31);
-  const x = e.x + bend + drift * q + (noise(seed, 440 + i) - .5) * 69 * scale;
-  const z = e.z + (noise(seed, 470 + i) - .5) * 57 * scale;
-  drawPuff(
-   r, x, z, 56 * scale + q * height * .92, width, .91,
-   warm && q < .56 ? 'warmSmoke' : 'smoke', i, alpha * (.59 + q * .25),
-  );
+// Two curved, thinning fronts travel across the projected ground long after
+// the peak of the flash. The inner one throws up the low skirt of soil.
+function pressure(r,e,p,s,seed,q){
+ const radius=shockFront(p.age,s);
+ if(!p.shock)return radius;
+ r.ctx.globalAlpha=p.shock*.55;
+ r.groundRing(e.x,e.z,radius,'#fff0be','#ffbb620a');
+ r.ctx.globalAlpha=p.shock*.27;
+ r.groundRing(e.x,e.z,radius*.956,'#ffeecc');
+ const count=q===0?16:32;
+ for(let i=0;i<count;i++){
+  const a=i*TAU/count,l=radius*(.96+.055*noise(seed,90+i)),w=(.33*radius+31)*32/count;
+  const pt=r.project(e.x+l*Math.cos(a),e.z+l*Math.sin(a),12+24*p.age);
+  plume(r,pt.x,pt.y,w*pt.scale,(61+65*noise(seed,113+i))*pt.scale,5,i,.64*p.shock);
  }
-
- // Overlapping underside rolls sit below the wider, lighter crown lobes.
- const brimPuffs = 12;
- for (let i = 0; i < a.capPuffs; i++) {
-  const isBrim = i < brimPuffs;
-  const angle = isBrim ? i * TAU / brimPuffs : i * 2.399963;
-  const distance = isBrim
-   ? (118 + 121 * phase.expansion + noise(seed, 490 + i) * 60 + spread * 118) * scale
-   : (20 + noise(seed, 490 + i) * (137 + spread * 75)) * scale;
-  const width = (159 + noise(seed, 520 + i) * 101) * scale * (1 + spread * .33);
-  const lift = (isBrim ? -28 + noise(seed, 550 + i) * 62 : 47 + noise(seed, 550 + i) * 68) * scale;
-  const palette = isBrim && Math.sin(angle) > -.21 ? 'underside' : warm ? 'warmSmoke' : 'smoke';
-  drawPuff(
-   r, e.x + Math.cos(angle) * distance + drift, e.z + Math.sin(angle) * distance * .42,
-   height + lift + Math.sin(phase.age * .52 + i) * 9 * scale,
-   width, isBrim ? .73 : .93, palette, i, alpha * (isBrim ? .90 : 1),
-  );
+ return radius;
+}
+function dustSkirt(r,e,p,s,seed,front,q){
+ if(p.dust<=0)return;
+ const count=NUCLEAR_VISUAL_STYLE.dustPuffs;
+ for(let i=0;i<count;i++){
+  const angle=TAU*(i+.5)/count;
+  if((Math.sin(angle)>0)!==front)continue;
+  const u=noise(seed,i+156),v=noise(seed,i+89),age=p.age;
+  const d=(125+p.skirt*(295+u*136)+p.drift*(171+107*v))*s;
+  const x=e.x+Math.cos(angle)*d+108*p.drift,z=e.z+Math.sin(angle)*d*.74;
+  const a=r.project(x,z,(15+u*33+p.drift*84+10*Math.sin(age*.79+i))*s);
+  const w=(148+128*p.skirt+v*124+126*p.drift)*s*a.scale;
+  const h=w*(.3+.14*u+.07*Math.sin(age*1.16+i))*(1-.45*p.drift);
+  const alpha=p.dust*(.46+.21*v)*(1-.45*p.drift);
+  plume(r,a.x,a.y,w,h,5,i+seed,alpha);
+  if(q>0){
+   plume(r,a.x+w*(u-.5)*.38,a.y+h*.18,w*.89,h*.62,5,seed+i+3,alpha*.63);
+   // Smaller dust rolls trail the leading front, skimming the crater lip.
+   const inner=r.project(x-.40*Math.cos(angle)*d,z-.36*Math.sin(angle)*d,17+17*v);
+   plume(r,inner.x,inner.y,w*1.12,h*(.51+.38*v),5,seed+i+2,alpha*(.47+.32*u));
+  }
  }
 }
 
-function drawFragments(r, e, phase, scale, seed) {
- const count = NUCLEAR_VISUAL_STYLE.debris;
- if (phase.debris <= 0) return;
- const travel = clamp(phase.age / 2.6);
- for (let i = 0; i < count; i++) {
-  const angle = i * 2.399963 + seed * .13;
-  const distance = (40 + (1 - (1 - travel) ** 2) * (175 + noise(seed, 620 + i) * 620)) * scale;
-  const height = Math.sin(travel * Math.PI) * (80 + noise(seed, 670 + i) * 330) * scale;
-  const p = r.project(e.x + Math.cos(angle) * distance, e.z + Math.sin(angle) * distance * .8, height);
-  const size = Math.max(1, (4 + i % 5) * p.scale);
-  r.ctx.globalAlpha = phase.debris * .78;
-  r.line({x: p.x - Math.cos(angle) * size * 3.8, y: p.y - size * 1.8}, p, '#ed8540', size * .72);
-  r.rect(p.x - size * .4, p.y, size * 1.1, size * .76, i % 3 ? '#e8b46d' : '#fff0b5');
+function groundFire(r,e,p,s,seed,center){
+ if(p.fire<=0)return;
+ const size=(75+174*p.expansion+76*p.skirt-78*p.rise)*s;
+ const glowSize=size*center.scale;
+ fireLight(r,center,glowSize*.57,p.fire,p.age);
+ glow(r,center.x,center.y,glowSize*2.6,glowSize*1.62,.51*p.fire*lightGain(r,'blastLight'));
+ const count=NUCLEAR_VISUAL_STYLE.firePuffs;
+ for(let i=0;i<count;i++){
+  const a=(i+.5)*TAU/count,j=noise(seed,300+i),k=noise(seed,321+i);
+  const flicker=Math.sin((3.2+1.3*j)*p.age+i*1.83);
+  const d=size*(.44+.51*k+.065*flicker);
+  const pos=r.project(e.x+Math.cos(a)*d,e.z+Math.sin(a)*d*.62,(25+j*32+flicker*11)*s);
+  const w=(135+127*j)*s*pos.scale*(.56+.44*p.fire);
+  const h=w*(.42+.25*j+.10*flicker);
+  const heat=.73+(1.34+.94*k+.32*flicker)*p.fire+.39*p.core;
+  plume(r,pos.x,pos.y,w,h,heat,i+seed,(.64+.22*k)*p.fire);
+ }
+ glow(r,center.x,center.y-glowSize*.2,glowSize*1.15,glowSize*.72,
+  p.fire*(.56+.26*p.core)*lightGain(r,'fireLight'),true);
+}
+
+function collar(r,x,y,rx,ry,age,alpha,front){
+ if(alpha<.01)return;
+ // The rear arcs are occluded by the stem. The nearer arcs curl around it.
+ const points=35;
+ for(let j=0;j<2;j++){
+  const edge=[],inside=[];
+  for(let i=0;i<=points;i++){
+   const a=i*Math.PI/points+(front?0:Math.PI);
+   const bend=1+.027*Math.sin(5*a+age)+.01*Math.sin(12*a-age*.72);
+   const dx=Math.cos(a)*rx*bend,dy=Math.sin(a)*ry*bend;
+   const d=rx*(.014+.005*Math.sin(7*a+age)+.012*j)*Math.sin(Math.PI*i/points);
+   edge.push({x:x+dx,y:y+dy+d*.43+j*ry*.105});
+   inside.push({x:x+dx*.995,y:y+dy-d+j*ry*.105});
+  }
+  r.ctx.globalAlpha=alpha*(j?.38:.85);
+  r.poly(edge.concat(inside.reverse()),j?'#f4ab70':'#fff6dd');
  }
 }
 
-function drawEmbers(r, e, phase, scale, seed) {
- if (phase.fire <= 0) return;
- for (let i = 0; i < 24; i++) {
-  const life = (phase.age * (.65 + noise(seed, 740 + i) * .38) + noise(seed, 780 + i)) % 1;
-  const angle = i * 2.399963 + seed * .29;
-  const distance = (88 + life * (115 + noise(seed, 820 + i) * 137)) * scale;
-  const height = (25 + life * (171 + noise(seed, 860 + i) * 250)) * scale;
-  const p = r.project(e.x + Math.cos(angle) * distance + life * 42, e.z + Math.sin(angle) * distance * .72, height);
-  const size = Math.max(1, (2 + i % 4) * p.scale);
-  r.ctx.globalAlpha = phase.fire * (.72 - life * .55);
-  r.rect(p.x, p.y, size, size * 2.3, '#e56832');
-  r.rect(p.x, p.y - size, size, size, '#ffd075');
- }
+// The shock leaves the epicentre before the ball of fire rises. Because the
+// camera can zoom while it expands, the ground radius is in world units.
+function shockFront(age,scale){
+ return (37+1560*(1-(1-clamp(age/2.8))**1.46))*scale;
 }
 
-export function drawNuclearBlast(r, e) {
- const a = NUCLEAR_VISUAL_STYLE;
- const phase = nuclearVisualPhase(e);
- if (phase.expired) {
-  return {...phase, flashAlpha: 0, fireAlpha: 0, cloudAlpha: 0, firePuffs: 0, capPuffs: 0, stemPuffs: 0, dustPuffs: 0, debris: 0};
+function drawColumn(r,p,seed,base,axis,unit,height,width,q){
+ const {age,rise,core,fire,cloud,drift}=p;
+ const gain=lightGain(r,'blastLight');
+ const flash=core*.88+fire*.12;
+ const collarAlpha=smooth((age-.38)/1.5)*fadeAfter(age,2.6,6.9)*.69;
+ const beltX=base.x+(axis.x-base.x)*.42,beltY=base.y-height*.47;
+ const belt=front=>collar(r,beltX,beltY,unit*(90+186*rise+42*drift),
+  unit*(19+27*rise),age,collarAlpha,front);
+ belt(false);
+ // A convecting tapered column. Fade both ends of each cycle where the
+ // moving billows merge into the ground flare and the underside of the cap.
+ const n=NUCLEAR_VISUAL_STYLE.stemPuffs;
+ for(let i=0;i<n;i++){
+  const u=(i/n+age*.218-.13*drift)%1,k=noise(seed,868+i);
+  const a=u*Math.PI*2.7+age*.83+i*2.4;
+  const waist=1+1.34*(2*u-1)**2;
+  const span=unit*(116+24*rise+41*drift)*waist;
+  const x=base.x+(axis.x-base.x)*u+Math.sin(a)*span*.165;
+  const y=base.y-u*height;
+  const opacity=Math.min(1,u*12,(1-u)*11)*cloud*(.74+k*.18);
+  const heat=clamp((.6+1.67*(1-u)+.5*k)*fire+1.96*core,0,4);
+  plume(r,x,y,span,unit*(183+54*k),heat,i+seed,opacity);
+  if(q>0&&i%2===0){
+   plume(r,x+Math.cos(a)*span*.37,y+unit*17,span*.55,unit*108,
+    Math.max(0,heat-.87),i+seed+1,opacity*.49);
+  }
  }
- const radius = e.radius ?? 1800;
- const scale = clamp(radius / 4000, .8, 1.35);
- const seed = e.sourceId ?? 17;
- const spread = smooth((phase.age - a.dustHoldSeconds) / (a.cloudEndSeconds - a.dustHoldSeconds));
- const shockRadius = radius * (.025 + phase.expansion * .82);
- const ctx = r.ctx;
+ glow(r,beltX,beltY,unit*136,unit*281,flash*gain*.74,true);
+ belt(true);
+ // The sphere keeps rising and broadening after the flash recedes.
+ const x=axis.x,y=axis.y;
+ const aspect=1-rise*.55;
+ const under=width*aspect;
+ glow(r,x,y,width*1.86,under*2.1,flash*gain);
+ plume(r,x,y,width*1.92,under*1.89,clamp(3.35*fire+1.9*core,0,4),seed,cloud*.94);
+ glow(r,x,y+under*.3,width*1.33,under*1.32,core*gain,true);
+}
+
+function drawCrown(r,p,seed,base,scale,q){
+ const {age,rise,core,expansion,fire,drift,cloud}=p;
+ const unit=Math.min(base.scale*scale,(r.height||720)*.49/590);
+ const spread=smooth((age-.45)/3.3);
+ const height=(40+92*expansion+245*rise+43*drift)*unit;
+ const width=(65+90*expansion+160*spread+38*drift)*unit;
+ const x=base.x+unit*(165*drift+13*Math.sin(age*.83)*rise);
+ const y=base.y-height;
+ const gain=lightGain(r,'blastLight');
+ drawColumn(r,p,seed,base,{x,y},unit,height,width,q);
+ const brim=smooth((age-.65)/1.72)*fadeAfter(age,2.3,5.1)*.49;
+ const ring=front=>collar(r,x,y+width*.14,width*1.36,width*.16,age,brim,front);
+ ring(false);
+ // Three concentric rows roll at different rates. Keep the front of the
+ // cap dark against its luminous underside, then allow the ash to drift.
+ for(let i=0;i<NUCLEAR_VISUAL_STYLE.capPuffs;i++){
+  const row=i<7?0:i<14?1:2;
+  const u=(i-row*7)/(row===2?7:6)*2-1;
+  const f=noise(seed,398+i),g=noise(seed,443+i),t=age*(.63+f*.47)+i*1.71;
+  const arc=Math.sqrt(Math.max(0,1-u*u));
+  const span=(row===0?.70:row===1?.79:.94);
+  const dx=u*span+(.038*Math.sin(t)+.064*(f-.5))*(1+drift);
+  const dy=row===0?-.12-.27*arc:row===1?.014-.18*arc:.09+.12*arc;
+  const px=x+dx*width,py=y+width*(dy+.067*Math.cos(t)+.102*(g-.5));
+  const w=width*(.48+f*.19+arc*.11+.058*Math.sin(t+.7))*(1.34-.34*rise);
+  const h=w*(row===0?.92:row===1?.87:.7)*(1.27-.27*rise);
+  const heat=clamp((row===0?.72:row===1?1.52:1.08)*fire+
+   (f*.92+.38*Math.sin(t))*fire+core*(row===2?2.36:2.86),0,4);
+  const alpha=cloud*(.82+.14*g)*(1-.27*drift);
+  plume(r,px,py,w,h,heat,seed+i,alpha);
+  if(q>0&&row===2){
+   const hot=clamp(heat+fire*1.3,0,4);
+   plume(r,px+.075*w*Math.cos(t),py+h*.28,w*.73,h*.61,hot,seed+i+3,alpha*.74);
+  }
+ }
+ const belly=fire*(.24+.21*core)*gain;
+ glow(r,x,y+width*.31,width*.92,width*.31,belly,true);
+ glow(r,x,y,width*1.31,width,core*.62*gain,true);
+ ring(true);
+ return {x,y,width,height};
+}
+
+export function drawNuclearBlast(r,e){
+ const a=NUCLEAR_VISUAL_STYLE,p=nuclearVisualPhase(e);
+ if(p.expired)return {...p,flashAlpha:0,fireAlpha:0,cloudAlpha:0,firePuffs:0,capPuffs:0,stemPuffs:0,dustPuffs:0,debris:0};
+ const s=clamp((e.radius??1800)/4000,.8,1.35),seed=e.sourceId??17;
+ const center=r.project(e.x,e.z,0),q=Math.max(0,(r.graphics?.effects??2)-(r.detailDrop||0));
+ const ctx=r.ctx;
  ctx.save();
-
- if (phase.shock > 0) {
-  ctx.globalAlpha = phase.shock * .68;
-  r.groundRing(e.x, e.z, shockRadius, '#f4d99f', '#c7a86810');
-  ctx.globalAlpha = phase.shock * .34;
-  r.groundRing(e.x, e.z, shockRadius * .91, '#b8a77a');
- }
- drawDust(r, e, phase, scale, spread, seed, false);
- drawFlames(r, e, phase, scale, seed);
- drawCloud(r, e, phase, scale, spread, seed);
- drawDust(r, e, phase, scale, spread, seed, true);
- drawFragments(r, e, phase, scale, seed);
- drawEmbers(r, e, phase, scale, seed);
+ ctx.imageSmoothingEnabled=false;
+ const shockRadius=pressure(r,e,p,s,seed,q);
+ dustSkirt(r,e,p,s,seed,false,q);
+ groundFire(r,e,p,s,seed,center);
+ const crown=drawCrown(r,p,seed,center,s,q);
+ dustSkirt(r,e,p,s,seed,true,q);
+ const debris=fragments(r,e,p,s,seed,q);
+ embers(r,e,p,s,seed,q);
  ctx.restore();
-
  return {
-  ...phase,
-  flashAlpha: nuclearFlashAlpha({...e, type: 'nuclearExplosion'}),
-  shockRadius,
-  fireAlpha: phase.fire * .92,
-  cloudAlpha: a.cloudMaxAlpha * phase.cloud,
-  firePuffs: phase.fire > 0 ? a.firePuffs : 0,
-  capPuffs: a.capPuffs,
-  stemPuffs: a.stemPuffs,
-  dustPuffs: phase.dust > 0 ? a.dustPuffs : 0,
-  debris: phase.debris > 0 ? a.debris : 0,
+  ...p,flashAlpha:nuclearFlashAlpha({...e,type:'nuclearExplosion'}),shockRadius,crown,
+  fireAlpha:p.fire*.92,cloudAlpha:a.cloudMaxAlpha*p.cloud,
+  firePuffs:p.fire>0?a.firePuffs:0,capPuffs:a.capPuffs,stemPuffs:a.stemPuffs,
+  dustPuffs:p.dust>0?a.dustPuffs:0,debris,
  };
 }

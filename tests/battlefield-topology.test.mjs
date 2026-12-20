@@ -1,3 +1,4 @@
+import {isBuilding} from '../scene-plan.js';
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {performance} from 'node:perf_hooks';
@@ -16,7 +17,7 @@ test('eight proportional topologies keep fixed structures inside the scaled batt
  const signatures=new Set();for(const map of MAPS){const g=make(map.id);assert.equal(g.width,4680);assert.equal(g.depth,map.depth);assert.ok(Object.isFrozen(map.layout.solids));
   const fixed=g.covers.filter(c=>c.terrainSolid);assert.ok(fixed.length>=6);signatures.add(fixed.map(c=>`${c.kind}:${c.x}:${c.z}:${c.w}:${c.d}`).join('|'));
   assert.deepEqual(map.coreBounds,{x:0,z:0,width:g.width,depth:g.depth});
-  for(const c of fixed){assert.ok(c.x-c.w/2>=750*SCENE_SCALE&&c.x+c.w/2<=3150*SCENE_SCALE,`${map.key}/${c.id}: fixed structures stay clear of both rear zones after scaling their positions`);assert.equal(g.blocksCoverFor(c,0),true);assert.equal(g.blocksCoverFor(c,1),true);assert.equal(c.indestructible,true);assert.equal(g.damageCover(c,100000,{team:0}),0);}
+  for(const c of fixed){assert.ok(c.x-c.w/2>=750*SCENE_SCALE&&c.x+c.w/2<=3150*SCENE_SCALE,`${map.key}/${c.id}: fixed structures stay clear of both rear zones after scaling their positions`);assert.equal(g.blocksCoverFor(c,0),true);assert.equal(g.blocksCoverFor(c,1),true);assert.equal(c.indestructible,!isBuilding(c));assert.equal(g.damageCover(c,100000,{team:0}),isBuilding(c)?c.structureMax:0);}
   assert.ok(map.layout.routes.length>=2);assert.ok(map.layout.regions.length>=3);
   assert.deepEqual(createBattlefieldCovers(map).filter(c=>c.terrainSolid).map(c=>c.id),fixed.map(c=>c.id));
  }assert.equal(signatures.size,8);

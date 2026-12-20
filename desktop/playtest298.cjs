@@ -162,7 +162,7 @@ async function checkBreakthrough(win,folder){
  });
  await snap('observer');
  const {menu:m,attack:a,fuse:f,phase:p,final:c,report:d,defense:e,observer:o}=r;
- r.ok=/v(?:2\.9[89]|3\.0[0123456])\b/.test(m.title)&&m.modes.join()==='Breakthrough,ArmorConflict,Monster'&&m.maps===8&&m.roles.length===3&&
+ r.ok=/v(?:2\.9[89]|3\.0[01234567])\b/.test(m.title)&&m.modes.join()==='Breakthrough,ArmorConflict,Monster'&&m.maps===8&&m.roles.length===3&&
   m.titleCard.includes('突击分队')&&r.guide&&a.mode==='Breakthrough'&&a.hud&&!a.overlap&&a.menu&&a.tankLocked&&
   a.initial.join()==='24,24'&&a.reserves===150&&a.deck.join()==='screen,aid,mortar,veterans,drone,paradrop,assault,armor,tank'&&
   r.command&&r.key.held&&f.armed==='armed'&&f.alarm&&p.line===1&&Math.abs(p.transfer-15)<1e-8&&p.reserves===196&&p.remaining===600&&

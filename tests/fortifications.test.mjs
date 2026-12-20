@@ -1,3 +1,4 @@
+import {isBuilding} from '../scene-plan.js';
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {Game} from '../engine.js';
@@ -101,7 +102,7 @@ test('historical Monster removes only monster-half usable sandbags while preserv
   for(const authored of map.layout.solids){
    const solid=terrain.find(c=>c.id===authored.id);assert.ok(solid,`${map.key}: fixed terrain retained ${authored.id}`);
    assert.deepEqual([solid.x,solid.z,solid.w,solid.d,solid.h],[authored.x,authored.z,authored.w,authored.d,authored.h]);
-   assert.equal(solid.type,'terrain');assert.equal(solid.battlefieldKind,authored.kind);assert.equal(solid.indestructible,true);assert.equal(solid.blocksProjectiles,authored.blocksProjectiles);
+   assert.equal(solid.type,'terrain');assert.equal(solid.battlefieldKind,authored.kind);assert.equal(solid.indestructible,!isBuilding(solid));assert.equal(solid.blocksProjectiles,authored.blocksProjectiles);
   }
  }
 });
@@ -118,7 +119,7 @@ test('reinforcement battle preserves authored usable cover and fixed terrain as 
   for(const authored of map.layout.solids){
    const solid=terrain.find(c=>c.id===authored.id);assert.ok(solid);
    assert.deepEqual([solid.x,solid.z,solid.w,solid.d,solid.h],[authored.x,authored.z,authored.w,authored.d,authored.h]);
-   assert.equal(solid.type,'terrain');assert.equal(solid.battlefieldKind,authored.kind);assert.equal(solid.indestructible,true);assert.equal(solid.blocksProjectiles,authored.blocksProjectiles);
+   assert.equal(solid.type,'terrain');assert.equal(solid.battlefieldKind,authored.kind);assert.equal(solid.indestructible,!isBuilding(solid));assert.equal(solid.blocksProjectiles,authored.blocksProjectiles);
   }
  }
 });

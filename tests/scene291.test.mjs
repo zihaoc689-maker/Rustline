@@ -81,8 +81,8 @@ test('building collapse invalidates visibility, navigation, both live charts and
  g.restart(g.config);assert.ok(g.covers.some(c=>c.id===o.id));assert.equal(g.scene.revision,0);
 });
 
-test('default architecture can wear but persists, while boxes break at 850 damage and leave debris',()=>{
- const g=make(3),o=g.covers.find(o=>o.terrainSolid),box=g.covers.find(o=>o.type==='crate');
+test('with collapse disabled architecture can wear but persists, while boxes break at 850 damage and leave debris',()=>{
+ const g=make(3,{collapse:false}),o=g.covers.find(o=>o.terrainSolid),box=g.covers.find(o=>o.type==='crate');
  assert.equal(g.damageCover(o,1e6),0);
  for(let i=0;i<12;i++)g.effect('cannonExplosion',{x:o.x,z:o.z},{radius:124});
  assert.ok(o.weathering>.25&&o.weathering<.5,'blast wear plus the first surface scar');

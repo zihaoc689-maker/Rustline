@@ -1,4 +1,5 @@
 import {SceneAudio} from './scene-audio.js';
+import {prepareCollapseSounds} from './collapse-audio.js';
 import {atmosphere} from './scene-state.js';
 import {sceneOptions,stageLabels} from './scene-plan.js';
 import {Game} from './engine.js';
@@ -39,7 +40,7 @@ import {TANK_RULES,PACIFIC_FIELD_REPAIR_DELAY,PACIFIC_TANK_RULES,tankStationRepa
 import {drawFactionBradley,drawFactionTank,drawFactionA10,drawFactionIncendiaryPlane} from './faction-support-art.js';
 import {SU25_PATTERN,factionSupportDefinition,supportFaction,VEHICLE_PASSIVE_RULES} from './faction-support.js';
 import {SupportReadyNotices,resolveSupportNoticeTeam} from './support-notices.js';
-import {nuclearFlashAlpha} from './nuclear-art.js';
+import {nuclearFlashAlpha,drawNuclearBlast} from './nuclear-art.js';
 import {lightGain} from './light-settings.js';
 import {PACIFIC_SUPPORT_RULES,normalizePacificSmoke} from './pacific-support.js';
 import {HORDE_BOSS_RULES,HORDE_FRONT_LABELS} from './monster-horde.js';
@@ -130,6 +131,7 @@ preferences.scene=sceneOptions(preferences.scene??config.scene);
 config.scene={...preferences.scene};
 let game=new Game(config);let renderer=new Renderer(canvas,game);const audio=new GameAudio();
 const ambience=new SceneAudio(audio,preferences.audioMix?.ambienceVolume);
+window.requestIdleCallback?.(prepareCollapseSounds,{timeout:2500});
 window.__ambience=ambience;
 audio.setVoiceVolume(preferences.audioMix?.voiceVolume??1);audio.setEffectsVolume(preferences.audioMix?.effectsVolume??1);
 audio.enabled=preferences.audioEnabled!==false;
@@ -277,7 +279,12 @@ function supportIcon(canvas,kind,team,ownerFaction,effectKind){
   return;
  }
  if(kind==='missile'){const r=miniature(0,0,1);r.poly([{x:30,y:57},{x:91,y:24},{x:118,y:20},{x:103,y:43},{x:43,y:65}],'#9cab90','#d7ddba');r.poly([{x:91,y:24},{x:132,y:16},{x:103,y:43}],'#d8d4a8','#e7e6c8');r.poly([{x:50,y:46},{x:49,y:30},{x:76,y:32}],'#687a63','#abb88d');r.poly([{x:50,y:58},{x:64,y:70},{x:79,y:45}],'#5b6d5f','#a1b18a');r.poly([{x:30,y:53},{x:12,y:62},{x:34,y:62}],'#eec57b');r.line({x:16,y:66},{x:40,y:53},'#e39b5e',4);return;}
- if(kind==='nuke'){const r=miniature(0,0,1);r.rect(0,0,160,76,'#2d2523');r.poly([{x:45,y:61},{x:66,y:54},{x:67,y:37},{x:52,y:36},{x:41,y:30},{x:38,y:22},{x:48,y:14},{x:66,y:10},{x:94,y:10},{x:112,y:14},{x:122,y:22},{x:119,y:30},{x:108,y:36},{x:93,y:37},{x:94,y:54},{x:115,y:61}],'#b95e3d','#e6ad62');r.rect(57,17,46,5,'#efcf87');r.rect(46,23,67,5,'#df9858');r.rect(71,39,18,18,'#e1aa68');r.rect(74,43,6,17,'#f2d995');r.poly([{x:27,y:65},{x:53,y:59},{x:105,y:59},{x:134,y:65},{x:106,y:69},{x:53,y:69}],'#c8844d');r.rect(43,63,73,3,'#ead19a');r.rect(13,12,4,18,'#edc36d');r.rect(13,34,4,4,'#edc36d');return;}
+ if(kind==='nuke'){
+  const r=miniature(80,55,.096);
+  r.rect(0,0,160,76,'#271f24');
+  drawNuclearBlast(r,{x:0,z:0,radius:4000,sourceId:17,duration:26,life:21.5});
+  return;
+ }
  const r=miniature(0,0,1);for(const [x,y]of [[36,46],[78,34],[123,49]]){r.rect(x-4,y-20,8,25,'#e6bb66');r.rect(x-15,y-8,30,7,'#af7346');r.rect(x-10,y-15,20,7,'#d99952');r.rect(x-18,y+8,36,4,'#809078');}for(let i=0;i<6;i++)r.rect(27+i*21,8+(i%2)*5,3,12,'#a3b9a1');
 }
 function supportCardSummary(kind,def,armorCount,armorConflict,tankName,coalition){
@@ -299,6 +306,7 @@ function supportCardSummary(kind,def,armorCount,armorConflict,tankName,coalition
  if(kind==='missile')return '预警后打击指定地点，对载具伤害更高';
  if(kind==='a10')return '双机用机炮和火箭扫射选区';
  if(kind==='incendiary')return '落弹爆燃，火区持续灼伤经过的敌军';
+ if(armorConflict)return NUCLEAR_RULES.COUNTDOWN_SECONDS+' 秒后在地图中央引爆，友军安全';
  return coalition?`${NUCLEAR_RULES.COUNTDOWN_SECONDS} 秒后在战场右侧引爆`:`${NUCLEAR_RULES.COUNTDOWN_SECONDS} 秒后引爆，摧毁大部分敌军`;
 }
 function supportCardStats(kind,def,game,airFaction,armorCount,armorConflict,team,ownerFaction){
@@ -372,7 +380,7 @@ function supportCardStats(kind,def,game,airFaction,armorCount,armorConflict,team
    `每片选区含两个相交火区 · 单圈半径 ${INCENDIARY_RULES.RADIUS}`,`火区 ${INCENDIARY_RULES.GROUND_SECONDS} 秒`,
    `载具附着火焰时武器散布 ×${BURNING_ARMOR_SPREAD_MULTIPLIER}`);
  }else if(game.coalition)stats.push('固定爆点 · 地图横向 75% 处','无需指定地点','对裂城巨兽造成其最大生命值 25% 的伤害','信号塔受威胁时才会自主呼叫');
- else stats.push('无需指定地点','后续增援照常');
+ else stats.push('固定爆点 · 地图中央','无需指定地点','后续增援照常');
  if(kind==='armor')stats.push('自由机动 · 持续驻场','点击友军战车接管',`每${game.coalition?'阵营':'方'}上限 ${armorSupportLimit(game)} 辆`,
   `补给维修半径 ${tankStationRepairRadius(game)}`,'低于 30% 生命值时由 AI 倒车回己方补给站，修满后返回前线');
  const cooldown=supportCooldownSeconds(game,kind,team,ownerFaction);
@@ -394,7 +402,10 @@ function drawSupport(logistics=false){
  const airFaction=supportFaction(game,team,ownerFaction),armorCount=armorVehiclesPerCall(game),armorConflict=game.config.mode==='ArmorConflict';
  $('.support-footnote p').textContent='指定地点的支援在确认后扣分，取消定位不扣分。开启自主呼叫后，AI 会自动选择时机和地点，沿用卡片上的费用和冷却时间。';
  const list=$('#support-cards');list.replaceChildren();
- for(const [kind,base]of Object.entries(breachCatalog(game,team,SUPPORTS))){
+ const entries=Object.entries(breachCatalog(game,team,SUPPORTS));
+ // Leave Steel Flood in its familiar slot. The nuclear action has a separate row.
+ if(armorConflict)entries.sort(([a],[b])=>Number(a==='nuke')-Number(b==='nuke'));
+ for(const [kind,base]of entries){
   if(!allowsTacticalSupport(game.config.mode,kind))continue;
   const def=factionSupportDefinition(game,team,kind,base,ownerFaction);
   const tank=kind==='tank',limitedArmor=kind==='armor',limited=tank||limitedArmor;

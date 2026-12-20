@@ -1,3 +1,4 @@
+import {CollapseAudio} from './collapse-audio.js';
 import {skyFrame} from './scene-weather.js';
 import {noise,isPit} from './scene-plan.js';
 // A quiet, camera-relative stem. It goes to the global limiter but never into the
@@ -49,14 +50,14 @@ export function nearestSource(g,camera){
 }
 export class SceneAudio{
  constructor(mixer,value){
-  this.mixer=mixer;this.volume=volume(value);this.next=0;this.bed=null;this.grains=new Set();this.ticks=0;
+  this.mixer=mixer;this.collapses=new CollapseAudio(mixer);this.volume=volume(value);this.next=0;this.bed=null;this.grains=new Set();this.ticks=0;
  }
  setVolume(value){
   this.volume=volume(value);
   if(this.bed)glide(this.bed.out.gain,this.awake?this.volume:0,this.bed.c.currentTime,.06);
  }
  start(g){
-  this.stop();
+  this.stopBed();
   const c=this.mixer.context,out=c.createGain(),p=SOUNDS[g.map.key]||SOUNDS.station;
   out.gain.value=0;out.connect(this.mixer.output);
   if(!this.noise||this.noise.sampleRate!==c.sampleRate){
@@ -77,7 +78,8 @@ export class SceneAudio{
   this.bed={c,out,p,wind,weather,hum,humGain,pan,state:g.state};
   this.next=0;this.latestBreak=g.scene.lastBreak;this.detailAt=g.time+1.15;this.lastPhase=g.scene.phase;this.seq=0;
  }
- stop(){
+ stop(){this.collapses.stop();this.stopBed();}
+ stopBed(){
   const bed=this.bed;
   this.awake=false;
   if(!bed)return;
@@ -129,12 +131,14 @@ export class SceneAudio{
   }
  }
  update(g,camera,playing){
+  // Structural impacts are effects, independent of the ambient wind and rain mix.
+  this.collapses.sync(g,camera,playing);
   const c=this.mixer.context;
   const active=!!(playing&&g.scene&&!g.training&&!g.state.paused&&g.winner==null&&this.mixer.enabled&&this.volume>0&&c&&this.mixer.output);
   if(!active){
    if(this.awake&&this.bed)glide(this.bed.out.gain,0,this.bed.c.currentTime,.038);
    this.awake=false;
-   if(this.bed&&(!playing||g.winner!=null||g.state!==this.bed.state))this.stop();
+   if(this.bed&&(!playing||g.winner!=null||g.state!==this.bed.state))this.stopBed();
    return;
   }
   if(!this.bed||this.bed.state!==g.state||this.bed.c!==c)this.start(g);
@@ -155,11 +159,10 @@ export class SceneAudio{
   if(impact&&impact!==this.latestBreak){
    this.latestBreak=impact;
    const dx=impact.x-camera.x,level=1-Math.hypot(dx,impact.z-camera.z)/1300;
-   if(level>0&&t-impact.at<.47){
-    const x=clamp(dx/1100,-.88,.88),wall=impact.kind==='terrain',glass=impact.kind==='lamp';
-    this.grain(wall?142:glass?3150:640,0,wall?1.2:.45,(wall?.59:.25)*level,true,1,x);
-    this.grain(wall?83:glass?1660:216,.03,wall?.85:.23,.07*level,false,wall?.68:.91,x);
-    if(wall)this.grain(616,.18,1.27,.24*level,true,1,x);
+   if(impact.kind!=='terrain'&&level>0&&t-impact.at<.47){
+    const x=clamp(dx/1100,-.88,.88),glass=impact.kind==='lamp';
+    this.grain(glass?3150:640,0,.45,.25*level,true,1,x);
+    this.grain(glass?1660:216,.03,.23,.07*level,false,.91,x);
    }
   }
   const alert=this.lastPhase<s.phase&&g.coalition;

@@ -249,7 +249,7 @@ export function requestTacticalSupport(game,team,kind,target={},ownerFaction){
   if(invalid)return {ok:false,reason:invalid};
  }
  if(!account||!base)return {ok:false,reason:'无效的支援请求。'};
- if(!allowsTacticalSupport(game.config.mode,kind))return {ok:false,reason:kind==='steelFlood'?'钢铁洪流仅在装甲冲突模式可用。':'装甲冲突模式禁用战术核弹。'};
+ if(!allowsTacticalSupport(game.config.mode,kind))return {ok:false,reason:kind==='steelFlood'?'钢铁洪流仅在装甲冲突模式可用。':'当前模式不提供这项支援。'};
  const {slot,faction:owner}=account,ownership=owner===undefined?{}:{ownerFaction:owner};
  const spec=factionSupportDefinition(game,team,kind,base,owner),isForcefield=spec.effectKind==='forcefield',isAllOutAttack=spec.effectKind==='allOutAttack';
  const isTransport=spec.effectKind==='pacific-transport',isSmoke=spec.effectKind==='pacific-smoke',isWz10=spec.effectKind==='wz10-cover';

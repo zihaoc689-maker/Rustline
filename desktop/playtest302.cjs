@@ -102,7 +102,7 @@ async function checkSiege(win,folder){
  });
  await snap('boss');
  const {start:a,wave:w,battle:b,hud:h,compact:c,rock:r,end:e}=result;
- result.ok=/v3\.0[23456]\b/.test(a.title)&&a.mode==='Monster'&&a.opening===60&&a.waves===20&&a.throwers===48&&
+ result.ok=/v3\.0[234567]\b/.test(a.title)&&a.mode==='Monster'&&a.opening===60&&a.waves===20&&a.throwers===48&&
   w.at===600&&w.groups.filter(x=>x==='thrower').length===3&&result.map&&b.mapClosed&&b.live===2&&Math.abs(b.ratio-.6)<.01&&
   [h,c].every(o=>o.fit&&o.stage.includes('三面合围')&&o.text.includes('5000')&&o.text.includes('打断')&&o.warning.includes('主攻'))&&
   r.cut&&r.air===1&&r.hp===100000&&e.damage===5000&&e.seconds===4&&e.threshold===9450&&e.cost===8000&&!e.errors.length;

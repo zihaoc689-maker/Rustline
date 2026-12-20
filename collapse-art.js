@@ -4,20 +4,12 @@ import {noise,quality} from './scene-plan.js';
 import {clamp01,inView} from './scene-draw.js';
 import {billow} from './smoke-art.js';
 
-export const FACADE_SECONDS=1.12;
-const metal=new Set(['shelf','container','cargoStack','rollingStock','machine','engineBlock','blastFurnace','coolingBank']);
+import {FACADE_SECONDS,fallPhase,shardFlight,sectionCount,isMetal,fragmentsFor} from './collapse-motion.js';
+export {FACADE_SECONDS,fallPhase,shardFlight};
+
 const tin=['#303a3d','#656f6e','#a4ada0','#aa7350'];
 const brick=['#432f29','#99543e','#e49663','#6b4237'];
 const stone=['#3c3936','#897d6d','#d9c7a7','#60594d'];
-
-export function fallPhase(fall,x,age){
- const u=clamp01(x);
- const delay=.055+.32*Math.abs(u-fall.origin)+.106*noise(fall.seed,Math.floor(u*11));
- const t=clamp01((age-delay)/.47);
- const drop=t*t;
- const settle=clamp01((age-delay-.47)/.16);
- return {delay,drop,opacity:1-settle*settle*(3-2*settle)};
-}
 
 // Jagged shared seams divide the original roof texture and front into slabs.
 // Roof panels descend at their full depth, walls buckle from the top down.
@@ -30,7 +22,7 @@ function seam(c,x,y0,y1,k,sign,step,amp){
 }
 export function fallingFacade(c,img,data,fall,age,shear,wallHeight){
  const {width:w,height:h,cx,cy}=data;
- const count=Math.max(4,Math.min(12,Math.ceil(fall.building.w/67)));
+ const count=sectionCount(fall.building);
  const pitch=w/count,amp=Math.min(pitch*.17,13);
  for(let i=0;i<count;i++){
   const u=(i+.5)/count,k=fall.seed*71+i;
@@ -59,36 +51,20 @@ export function fallingFacade(c,img,data,fall,age,shear,wallHeight){
  }
 }
 
-// A ballistic arc and a short, damped rebound, both evaluated from the game
-// clock so pausing or skipping a frame does not move the landing point.
-export function shardFlight(t,h,v){
- const gravity=680,hit=(v+Math.sqrt(v*v+2*gravity*h))/gravity;
- const after=Math.max(0,t-hit);
- const rebound=(gravity*hit-v)*.24;
- const end=2*rebound/gravity;
- const height=t<hit?h+t*(v-gravity*t*.5):after*(rebound-gravity*after*.5);
- return {height:Math.max(0,height),travel:Math.min(t,hit)+.42*Math.min(end,after),
-  opacity:1-clamp01((after-end-.19)/.52)};
-}
-
 function debris(r,f,age,q){
- const o=f.building,c=r.ctx,steel=metal.has(o.kind);
- const count=Math.min(90,Math.ceil(24+o.w*.098));
+ const o=f.building,c=r.ctx,pieces=fragmentsFor(f);
  const alpha=c.globalAlpha;
- for(let i=0;i<count;i++){
+ for(let i=0;i<pieces.length;i++){
   if(i%4>q+1)continue;
-  const k=f.seed*101+i;
-  const u=noise(k,9),v=noise(k,11),side=u>f.origin?1:-1;
-  const t=age-fallPhase(f,u,age).delay-.48*noise(k,1);
+  const {k,u,v,h,start,speed,dx,dz,contacts,size,material}=pieces[i];
+  const t=age-start;
   if(t<0)continue;
-  const h=o.h*(.22+.81*noise(k,17));
-  const {height,travel,opacity}=shardFlight(t,h,80+noise(k,6)*155);
+  const {height,travel,opacity}=shardFlight(t,h,speed,contacts);
   if(!opacity)continue;
-  const x=o.x+o.w*(u-.5)+travel*(side*(39+noise(k,2)*168));
-  const z=o.z+o.d*(v-.5)+travel*((v-.28)*194+30);
+  const x=o.x+o.w*(u-.5)+travel*dx;
+  const z=o.z+o.d*(v-.5)+travel*dz;
   const p=r.project(x,z,height),s=p.scale;
-  const size=5+noise(k,4)**2*15;
-  const colors=steel&&i%3?tin:i%3===1?brick:stone;
+  const colors=material==='tin'?tin:material==='brick'?brick:stone;
   const w=size*s*(colors===tin?1.42:1),d=w*(colors===tin?.29:.48+.33*noise(k,16));
   if(size>10&&height>2){
    c.globalAlpha=alpha*opacity*.32;c.fillStyle='#241d1b';
@@ -184,7 +160,7 @@ export function drawRubble(r,o,q){
  const c=r.ctx;
  const settled=r.graphics?.motion===false?1:clamp01((r.game.time-o.born-.44)/.56);
  if(!settled)return;
- const count=Math.min(q?13:6,Math.ceil(o.w*o.d/13200)+3),steel=metal.has(o.kind);
+ const count=Math.min(q?13:6,Math.ceil(o.w*o.d/13200)+3),steel=isMetal(o);
  c.save();c.globalAlpha*=settled*.91;c.imageSmoothingEnabled=false;
  for(let i=0;i<count;i++){
   const k=o.seed*19+i;

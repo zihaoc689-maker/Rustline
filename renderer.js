@@ -8,6 +8,7 @@ import {cachedGround,drawClimate,drawFieldGround,drawImpactWear,drawLooseParticl
 import {drawSceneGround,drawFittings,towerStage,curatedScenery,animateSite} from './scene-life.js';
 import {depotArt,movingFlag} from './scene-bases.js';
 import {prepareBattleSheet,frameTexture,drawCoverBody,collectRemains,drawRemains} from './battle-render-cache.js';
+import {prepareNuclearArt} from './nuclear-plume.js';
 import {drawSmokeScreen,prepareCloudArt} from './smoke-art.js';
 import {FACADE_SECONDS,drawCollapseEffects} from './collapse-art.js';
 import {drawArchitecture,prepareOcclusion} from './scene-architecture.js';
@@ -223,7 +224,7 @@ export class Renderer{
   this.aircraftTrailHistory={calls:new Map()};
   this.armorMuzzles=new Map();
   this.shotMuzzles=new WeakMap();
-  this.ready=(assets?Promise.resolve(assets):loadAssets()).then(data=>{this.assets=data;prepareCloudArt();return this;});
+  this.ready=(assets?Promise.resolve(assets):loadAssets()).then(data=>{this.assets=data;prepareCloudArt();prepareNuclearArt();return this;});
   this.resize();
   canvas.addEventListener('pointermove',event=>{const r=canvas.getBoundingClientRect();this.pointer={x:event.clientX-r.left,y:event.clientY-r.top};if(this.drag){this.camera.x-=(event.clientX-this.drag.x)/this.scale;this.camera.z-=(event.clientY-this.drag.y)/(this.scale*.68);this.drag={x:event.clientX,y:event.clientY};}});
   canvas.addEventListener('pointerleave',()=>{this.pointer={x:-100,y:-100};});
