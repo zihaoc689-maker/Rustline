@@ -148,6 +148,15 @@ i[data-icon]{display:inline-flex;align-items:center;justify-content:center}
 #left-count,.blue-dot{color:var(--blue)}
 #right-count,.orange-dot{color:var(--orange)}
 #objective{color:#ffda91;letter-spacing:.5px}
+.faction-score:has(#frontline-status:not([hidden])){width:min(455px,calc(100% - 24px));row-gap:6px}
+#frontline-status:not([hidden]){--line-tone:#efca83;flex:0 0 100%;display:flex;align-items:center;justify-content:center;gap:10px;border-top:1px solid #46535e;padding:6px 0 7px;position:relative;color:#e1e8ed;font-size:12px;font-variant-numeric:tabular-nums}
+#frontline-status[data-tone=risk]{--line-tone:#ffac79}
+#frontline-status[data-tone=hold]{--line-tone:#79d8e7}
+#frontline-status[data-tone=lift]{--line-tone:#a5d4bb}
+#frontline-label{color:var(--line-tone);font-weight:700;white-space:nowrap;letter-spacing:.6px}
+#frontline-status:after{content:"";position:absolute;bottom:0;left:0;width:100%;height:2px;background:linear-gradient(90deg,var(--line-tone) var(--progress),#425361 var(--progress))}
+#arena:has(#frontline-status:not([hidden])) #toast{top:106px}
+@media(max-width:700px){#arena:has(#frontline-status:not([hidden])) :is(#toast,#battle-feed){top:123px}}
 .faction-score:has(#signal-integrity:not([hidden])){gap:5px 15px;max-width:min(680px,62vw);padding:7px 14px}
 #signal-integrity,#boss-status,#coalition-status{font-size:11px;border-color:#475662}
 #coalition-status>div{background:#172631;color:#d4e1e2;border-color:#354958}
@@ -264,6 +273,8 @@ dialog.ops-panel,#pause-menu,#support-menu,#supply-menu,#growth-menu,#war-map,#r
 #support-title:before{content:"TACTICAL SUPPORT";display:block;font:600 11px var(--mono);color:var(--amber);letter-spacing:.21em;margin-bottom:6px}
 .support-bank{padding:11px 15px;border-color:#394e60;border-radius:4px;background:#0f1b25}
 .support-bank .support-balance span,.support-bank #support-bank-note,.support-bank .support-ledger,.support-bank .support-ledger b{color:#b0c4ce}
+#support-menu #support-bank-note[data-frontline=risk]{display:block;color:#ffb589}
+#support-menu #support-bank-note[data-frontline=hold]{display:block;color:#92deea}
 .support-balance #support-balance{color:#ffcc79;font:700 28px var(--mono)}
 .reserve-control{display:flex;align-items:center;gap:10px;color:#e4e9ee;font-size:13px;padding-left:20px;border-left:1px solid #426171}
 .reserve-control input{width:92px;padding:6px 8px;color:var(--amber);font:600 15px var(--mono)}

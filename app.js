@@ -11,6 +11,7 @@ import {tacticalMap} from './tactical-map.js';
 import {drawReconMap} from './air-recon.js';
 import {sightOpacity} from './field-art.js';
 import {WEATHER,ARMOR_PHASES} from './operations.js';
+import {FRONTLINE_RULES,frontlineStatus} from './frontline-control.js';
 import {ROLES} from './squad-roles.js';
 import {renderVeteranHud} from './veterancy-ui.js';
 import {isAce,RANK_NAMES} from './veterancy.js';
@@ -49,7 +50,7 @@ import {drawHeavyWeaponGraphic} from './heavy-weapon-art.js';
 const COOLDOWN_SUPPORTS=Object.freeze(Object.fromEntries(Object.entries(SUPPORTS).filter(([,definition])=>definition.cooldown>0)));
 const $=selector=>document.querySelector(selector);
 const canvas=$('#battle');const dialog=$('#settings');const form=$('#config-form');
-const modeText={Breakthrough:'蓝方依次突破 A、B 两道防线，再炸毁指挥中心。橙方拆弹防守。步兵靠近目标，按住 F 操作。',ArmorConflict:'每方 32 名步兵与 2 辆坦克开局，争夺设施，步兵上限 64 人。',Monster:'三路破围 · 守塔 15 分钟。集火打断投石，消灭裂城巨兽与余敌。'};
+const modeText={Breakthrough:'蓝方依次突破 A、B 两道防线，再炸毁指挥中心。橙方拆弹防守。步兵靠近目标，按住 F 操作。',ArmorConflict:'每方 32 名步兵、2 辆坦克开局，上限 64 人。争夺中场，长期全军后撤会遭封锁。',Monster:'三路破围 · 守塔 15 分钟。集火打断投石，消灭裂城巨兽与余敌。'};
 const label=item=>item?.label||item?.name||item?.title||'';
 function options(selector,catalog){for(const [id,item]of Object.entries(catalog)){const option=document.createElement('option');option.value=item.id??id;option.textContent=label(item)||id;$(selector).append(option);}}
 options('#mode',MODES);options('#left-faction',FACTIONS);options('#right-faction',FACTIONS);options('#weapon',Object.fromEntries(Object.entries(WEAPONS).filter(([id,w])=>!w.supportOnly&&!['Blade','PK','MonsterBlade'].includes(id))));options('#map',MAPS);
@@ -392,11 +393,17 @@ function drawSupport(logistics=false){
  const name=ownerFaction?label(FACTIONS[ownerFaction]):'本方';
  $('#support-title').textContent=game.state.breakthrough?(team?'防守方':'进攻方')+' · 步兵战术支援':ownerFaction?name+' · 战术支援':'战术支援';
  const {infantry,heavy,bradley,tank}=SUPPORT_POINT_VALUES;
+ const line=game.state.frontline,besieged=line?.active&&line.team===team;
+ const rate=besieged?FRONTLINE_RULES.COMBAT_RATE:1;
  $('#support-reward-note').textContent=game.state.breakthrough?
   `每 ${BREACH_RULES.INCOME_INTERVAL} 秒 +${BREACH_RULES.INCOME[team]} 分 · 击倒 / 击杀另计`+(team?' · 转移防线 +'+BREACH_RULES.DEFENSE_BUDGET:''):
-  game.coalition?`击杀怪物 ${infantry} 分`:
-  `击倒／击杀 · 士兵 ${infantry}／${SUPPORT_KILL_POINT_VALUES.infantry} · 重甲兵 ${heavy}／${SUPPORT_KILL_POINT_VALUES.heavy} · 战车 ${bradley} · 坦克 ${tank}`;
- $('#support-bank-note').textContent=ownerFaction?'各阵营独立结算':'本方全员共享';
+  game.coalition?`击杀怪物 ${infantry*rate} 分`:
+  `击倒／击杀 · 士兵 ${infantry*rate}／${SUPPORT_KILL_POINT_VALUES.infantry*rate} · 重甲兵 ${heavy*rate}／${SUPPORT_KILL_POINT_VALUES.heavy*rate} · 战车 ${bradley*rate} · 坦克 ${tank*rate}`;
+ const note=$('#support-bank-note');
+ note.dataset.frontline=besieged?'risk':line?.active?'hold':'';
+ note.textContent=besieged?'遭封锁 · 战果积分减半':line?.active?
+  (line.relief?'封锁奖励暂停':'封锁中 · 每 '+FRONTLINE_RULES.INTERVAL+' 秒 +'+FRONTLINE_RULES.INCOME+' 分'):
+  ownerFaction?'各阵营独立结算':'本方全员共享';
  $('#support-balance').textContent=points;$('#support-earned').textContent=account?.earned||0;$('#support-spent').textContent=account?.spent||0;
  if(logistics){$('#support-title').textContent=ownerFaction?name+' · 战地后勤':'战地后勤';return;}
  const airFaction=supportFaction(game,team,ownerFaction),armorCount=armorVehiclesPerCall(game),armorConflict=game.config.mode==='ArmorConflict';
@@ -858,6 +865,16 @@ function drawTrainingPanel(){
  const source=damage?.kind==='blast'?(damage.direct?'主炮直击爆炸':'爆炸波及'):damage?.kind==='burn'?'燃烧':'弹体命中';
  $('#training-damage').textContent=damage?`最近一次伤害 ${damage.damage.toFixed(1)} HP · ${source}`:'等待命中目标';
 }
+function drawFrontlineStatus(team){
+ const bar=$('#frontline-status'),view=!hasResult()&&frontlineStatus(game.state.frontline,team);
+ if(!view){if(!bar.hidden)bar.hidden=true;return;}
+ const label=$('#frontline-label'),hint=$('#frontline-hint');
+ bar.hidden=false;
+ if(label.textContent!==view.label)label.textContent=view.label;
+ if(hint.textContent!==view.hint)hint.textContent=view.hint;
+ bar.dataset.tone=view.tone;
+ bar.style.setProperty('--progress',Math.round(view.progress*100)+'%');
+}
 function hud(){
  const team=supportTeam(),ownerFaction=coalitionFaction(),supportPoints=supportAccount(game,team,ownerFaction)?.points||0;
  $('#support-open').disabled=!started||dialog.open||hasResult()||team<0;$('#support-points').textContent=supportPoints;
@@ -881,6 +898,7 @@ function hud(){
  if(boss&&tower.spawnClosed&&tower.hp>0)$('#objective').textContent='迎击裂城巨兽';
  if(!tower&&!game.state.breakthrough)$('#objective').textContent=game.coalition?`第 ${game.state.waves+1} 波 · 下波 ${Math.max(0,Math.ceil(game.state.nextMonster-time))} 秒`:`后备 ∞ / ∞ · 三枪防线　${retreating?'后撤 '+retreating+' 人':'向前推进'}`;
  if(relay)$('#objective').textContent=canalRelayStatus(relay);
+ drawFrontlineStatus(team);
  $('#coalition-status').hidden=!game.coalition;
  if(game.coalition)for(const [index,faction] of game.coalitionFactions.entries()){
   const row=$('#coalition-status').children[index];
@@ -1009,6 +1027,10 @@ function handleBattleEvents(events){
    }
    continue;
   }
+  if(e.type==='frontlineLocked'){
+   pushBattleNotice((e.team?'橙队':'蓝队')+'遭封锁 · '+(e.team?'蓝队':'橙队')+'每 '+FRONTLINE_RULES.INTERVAL+' 秒 +'+FRONTLINE_RULES.INCOME+' 分',e.team===team?'enemy':'friendly');continue;
+  }
+  if(e.type==='frontlineLifted'&&e.active){pushBattleNotice('封锁解除 · 战果积分恢复正常','friendly');continue;}
   if(e.type==='armorStage'){const stage=ARMOR_PHASES[e.phase];toast(stage.name+' · '+stage.hint);continue;}
   if(e.type==='facilityCaptured'||e.type==='facilityNeutralized'){
    pushBattleNotice(game.state.facility.name+' · '+(e.type==='facilityNeutralized'?'恢复中立':e.team===0?'蓝队控制':'橙队控制'),e.team===team?'friendly':'enemy');continue;

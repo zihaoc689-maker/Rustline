@@ -17,8 +17,8 @@ $required += $hordeHudFiles
 $armorMapFiles=@('armor-canal-map.js','armor-quarry-map.js','canal-relay.js')
 $heavyWeaponFiles=@('heavy-rpg.js','heavy-weapon-art.js')
 $trainingAndReportFiles=@('training-range.js','battle-report.js','battle-report-ui.js')
-$frontlineFiles=@('grenade-art.js','transport-art.js','breakthrough.js','breakthrough-maps.js','breakthrough-ai.js','breakthrough-ui.js','breakthrough-support.js','breakthrough-art.js','breakthrough.css','veterancy.js','veterancy-ui.js','veterancy-art.js','veterancy.css','air-recon.js','light-settings.js','light-preview.js','battle-lighting.js','field-logistics.js','field-logistics-ui.js','field-logistics.css','operations.js','squad-roles.js','field-effects.js','field-art.js','tactical-map.js','deployment-ui.js','field-ui.js','frontline.css','scene-plan.js','scene-weather.js','scene-state.js','scene-draw.js','scene-chart.js','scene-rim.js','scene-floor.js','scene-foundations.js','scene-architecture.js','collapse-art.js','collapse-motion.js','collapse-audio.js','smoke-art.js','scene-life.js','scene-bases.js','scene-audio.js')
-$required += $frontlineFiles + @('desktop/playtest290.cjs','desktop/playtest291.cjs','desktop/playtest292.cjs','desktop/playtest293.cjs','desktop/playtest294.cjs','desktop/playtest295.cjs','desktop/playtest296.cjs','desktop/playtest297.cjs','desktop/playtest298.cjs','desktop/playtest299.cjs','desktop/playtest300.cjs','desktop/playtest301.cjs','desktop/playtest302.cjs','desktop/playtest303.cjs','desktop/playtest304.cjs','desktop/playtest306.cjs','desktop/playtest307.cjs','desktop/updater.cjs','desktop/install.cjs','desktop/InstallUpdate.cs','assets/support-radio/manifest.json','assets/audio/menu.wav','assets/audio/victory.wav','assets/audio/defeat.wav','assets/audio/ceasefire.wav')
+$frontlineFiles=@('grenade-art.js','transport-art.js','breakthrough.js','breakthrough-maps.js','breakthrough-ai.js','breakthrough-ui.js','breakthrough-support.js','breakthrough-art.js','breakthrough.css','veterancy.js','veterancy-ui.js','veterancy-art.js','veterancy.css','air-recon.js','light-settings.js','light-preview.js','battle-lighting.js','field-logistics.js','field-logistics-ui.js','field-logistics.css','operations.js','frontline-control.js','squad-roles.js','field-effects.js','field-art.js','tactical-map.js','deployment-ui.js','field-ui.js','frontline.css','scene-plan.js','scene-weather.js','scene-state.js','scene-draw.js','scene-chart.js','scene-rim.js','scene-floor.js','scene-foundations.js','scene-architecture.js','collapse-art.js','collapse-motion.js','collapse-audio.js','smoke-art.js','scene-life.js','scene-bases.js','scene-audio.js')
+$required += $frontlineFiles + @('desktop/playtest290.cjs','desktop/playtest291.cjs','desktop/playtest292.cjs','desktop/playtest293.cjs','desktop/playtest294.cjs','desktop/playtest295.cjs','desktop/playtest296.cjs','desktop/playtest297.cjs','desktop/playtest298.cjs','desktop/playtest299.cjs','desktop/playtest300.cjs','desktop/playtest301.cjs','desktop/playtest302.cjs','desktop/playtest303.cjs','desktop/playtest304.cjs','desktop/playtest306.cjs','desktop/playtest307.cjs','desktop/playtest308.cjs','desktop/updater.cjs','desktop/install.cjs','desktop/InstallUpdate.cs','assets/support-radio/manifest.json','assets/audio/menu.wav','assets/audio/victory.wav','assets/audio/defeat.wav','assets/audio/ceasefire.wav')
 $required += $trainingAndReportFiles
 $required += $monsterHitFiles + $armorMapFiles + $heavyWeaponFiles
 $required += @('a10','f4e','su25','su34','typhoon','rafale' | ForEach-Object { "assets/reference-aircraft/$_.png" })
@@ -60,7 +60,7 @@ if(Test-Path -LiteralPath $oldVehicleAssets){
  Remove-Item -LiteralPath $oldVehicleAssets
 }
 foreach($removed in @('heal.wav','death.wav','reload.wav','reload_single.wav','reload_break.wav','reload_magazine.wav','reload_belt.wav','reload_drum.wav')){$removedSound=Join-Path $appRoot ('assets/audio/'+$removed);if(Test-Path -LiteralPath $removedSound){Remove-Item -LiteralPath $removedSound}}
-$unwanted=Get-ChildItem -LiteralPath (Join-Path $appRoot 'desktop') -File | Where-Object {$_.Name -notin @('main.cjs','preload.cjs','playtest290.cjs','playtest291.cjs','playtest292.cjs','playtest293.cjs','playtest294.cjs','playtest295.cjs','playtest296.cjs','playtest297.cjs','playtest298.cjs','playtest299.cjs','playtest300.cjs','playtest301.cjs','playtest302.cjs','playtest303.cjs','playtest304.cjs','playtest306.cjs','playtest307.cjs','updater.cjs','install.cjs')}
+$unwanted=Get-ChildItem -LiteralPath (Join-Path $appRoot 'desktop') -File | Where-Object {$_.Name -notin @('main.cjs','preload.cjs','playtest290.cjs','playtest291.cjs','playtest292.cjs','playtest293.cjs','playtest294.cjs','playtest295.cjs','playtest296.cjs','playtest297.cjs','playtest298.cjs','playtest299.cjs','playtest300.cjs','playtest301.cjs','playtest302.cjs','playtest303.cjs','playtest304.cjs','playtest306.cjs','playtest307.cjs','playtest308.cjs','updater.cjs','install.cjs')}
 foreach($item in $unwanted){Remove-Item -LiteralPath $item.FullName}
 $framework=Join-Path $env:WINDIR 'Microsoft.NET/Framework64/v4.0.30319'
 $compiler=Join-Path $framework 'csc.exe'
@@ -70,16 +70,15 @@ if($LASTEXITCODE -ne 0){throw 'Update helper build failed'}
 $appFiles=Get-ChildItem -LiteralPath $appRoot -Recurse -File
 if($appFiles | Where-Object {$_.Extension -eq '.swf' -or $_.FullName -match 'web-v36|FFDec|_decompiled|assets[\\/]raw'}){throw 'Forbidden original assets or build inputs found in output'}
 $note=@'
-铁锈前线 · 像素版 v3.07
+铁锈前线 · 像素版 v3.08
 
 双击 铁锈前线.exe 启动，无需安装 Node.js、Flash 或浏览器。
 请保留本文件夹内全部文件，不能单独移动主程序 EXE。
 支持 Windows 10 / 11 x64，无需管理员权限。
 
 本版重点
-装甲冲突按 B 可花费 5000 积分呼叫战术核弹，10 秒后在地图中央引爆。可在核弹卡片上关闭自主呼叫。
-核爆加入上升的火球、翻卷的蘑菇云和地面尘浪。可在画质设置中调低「核爆白光」。
-建筑倒塌默认开启，新增墙体塌落和碎片落地声。旧设置会保留，可在「设置 → 场景互动」单独勾选「建筑倒塌」。
+装甲冲突新增前线封锁。主力退守沙袋并失去中场优势时，8 秒预警，累计满 18 秒后战果积分减半，对方每 5 秒额外获得 50 分。
+长按 Q 选择冲锋，派足够步兵越过沙袋线并保持 3 秒即可解除。按 B 查看当前分值，战地手册「地图与气象」内有完整规则。
 部署页选择「检查更新」，发现新版后可一键更新并重启。程序校验下载包并保留玩家设置。请使用可写的本地游戏目录。
 四阵营支援均有电台语音。在声音设置中可调节语音音量。
 怪物守塔「三路破围」分阶段从上路、东侧、下路压进。提前 10 秒看小地图，按住 Tab 可查看战术地图。

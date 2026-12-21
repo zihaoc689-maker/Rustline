@@ -1,5 +1,6 @@
 import {distance,clamp} from './catalog.js';
 import {ARMOR_CONFLICT_RULES} from './game-modes.js';
+import {initializeFrontline,updateFrontline,FRONTLINE_RULES} from './frontline-control.js';
 import {updateCanalRelay} from './canal-relay.js';
 
 // Separated from combat randomness. Menus, visual settings and draft choices never
@@ -55,6 +56,7 @@ export function initializeOperations(game){
  if(game.coalition)s.growth={levels:[],offer:null,nextAt:180};
  if(game.config.mode!=='ArmorConflict')return;
  s.armorStage=0;
+ initializeFrontline(game);
  const def=facilities[game.map.id];
  if(def)s.facility={...def,x:game.width/2,z:def.type==='depot'?2775:game.depth/2,owner:null,progress:0,contested:false,presence:[0,0],incomeTime:0};
 }
@@ -100,7 +102,10 @@ export function chooseGrowth(game,key){
 export function income(game,slot,base,reason,info={}){
  const s=game.state,account=s.support;
  if(s.winner!==null||!(base>0)||!Number.isFinite(account.points[slot]))return 0;
- const rate=s.armorStage===1?1.1:hasUpgrade(game,'logistics')?1.15:1;
+ const line=s.frontline;
+ const restricted=line?.active&&line.team===slot&&(reason==='kill'||reason==='down');
+ const rate=reason==='frontline'?1:s.armorStage===1?1.1:hasUpgrade(game,'logistics')?1.15:1;
+ if(restricted)base*=FRONTLINE_RULES.COMBAT_RATE;
  const carry=s.incomeCarry??=account.points.map(()=>0);
  const sum=base*rate+(carry[slot]||0),amount=Math.floor(sum+1e-8);
  carry[slot]=sum-amount;
@@ -134,6 +139,8 @@ export function updateArmorBattle(game,dt){
    game.spawnUnit(team,{x:(at?.x??(team?game.width-200:200))+(team?-1:1)*65,z:(at?.z??game.depth/2)+Math.floor(index/3)*55-55,reinforcement:true});
   }
  }
+ const bonus=updateFrontline(game,dt);
+ if(bonus)income(game,1-s.frontline.team,bonus,'frontline');
  const f=s.facility;
  if(!f)return;
  const old=f.owner;

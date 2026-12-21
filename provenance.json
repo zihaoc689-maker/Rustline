@@ -1,6 +1,6 @@
 {
   "product": "铁锈前线 · 像素版",
-  "version": "3.0.7",
+  "version": "3.0.8",
   "rules": {
     "baseline": "web-v36/web-depth-1",
     "engine": "v36-derived combat with Battle/Monster public modes, eight authored runtime battlefields, fixed terrain collision, cached radius-aware navigation, occupied-cover interception, down/kill team points, convoy-heavy infantry and missile/Bradley/tank/A-10 supports; other authorized rules preserved",
@@ -14516,6 +14516,25 @@
         "globalLock": true
       },
       "collapseDefault": true
+    },
+    "frontline308": {
+      "version": "3.0.8",
+      "changes": "装甲冲突中，主力长期退守沙袋且让出中场会被封锁。被封锁方击倒、击杀的积分减半，封锁方每 5 秒额外获得 50 分。",
+      "mode": "ArmorConflict",
+      "minimumHealthRatio": 0.45,
+      "minimumRear": 24,
+      "rearRatio": 0.75,
+      "frontDistanceRatio": 0.45,
+      "frontAdvantage": 6,
+      "warningSeconds": 8,
+      "lockSeconds": 18,
+      "reliefSeconds": 3,
+      "combatPointMultiplier": 0.5,
+      "incomeIntervalSeconds": 5,
+      "income": 50,
+      "escortMinHpExclusive": 0.3,
+      "rotationSeconds": 20,
+      "groups": 5
     }
   },
   "sprites": {

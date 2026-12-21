@@ -17,7 +17,7 @@ export const TOWER_FORTIFICATION=Object.freeze({radius:380,segments:12,width:92,
 export const AIRSTRIKE_REAR_NOTICE='空袭范围不得覆盖敌方后方阵地。';
 const rearAirstrikeDepth=Math.max(...REAR_LAYOUT.layerOffsets)+REAR_LAYOUT.segmentWidth/2;
 const hostileRear=(game,team)=>game.rearDefenses?.find(rear=>rear.team!==team);
-const rearAirstrikeEdge=rear=>rear.frontX+rear.facing*rearAirstrikeDepth;
+export const rearAirstrikeEdge=rear=>rear.frontX+rear.facing*rearAirstrikeDepth;
 
 /** Protection extends from the map edge to the field side of the foremost sandbags. */
 export function airstrikeRearClear(game,team,point,reach=0){

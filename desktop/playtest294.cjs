@@ -110,7 +110,7 @@ async function inspectBattle(){
  }
  captures['31-shared-sight']=plate.toDataURL();
  const near=(a,b)=>Math.abs(a-b)<1e-6;
- results.valid=/v(?:2\.9[456789]|3\.0[01234567])\b/.test(results.title)&&results.turnFrames===320&&results.mismatches===0&&
+ results.valid=/v(?:2\.9[456789]|3\.0[012345678])\b/.test(results.title)&&results.turnFrames===320&&results.mismatches===0&&
  results.aircraft.every(p=>near(p.speed,p.faction==='ru'?1:.9)&&near(p.dx,p.faction==='ru'?300:0)&&near(p.seconds,p.faction==='ru'?1.65:1.35))&&
  Object.values(results.buildings).every(o=>o.count>0&&o.valid&&o.survives&&o.ruins)&&
  results.fade.every(p=>near(p.a,p.expected)&&near(p.b,p.expected)&&p.selectable===(p.actual&&p.expected>0))&&!__errors.length;

@@ -3,6 +3,7 @@ import {initVeterancy,enrollVeteran,experienceOwner,recordVeteranKill,bonuses,ra
 import {initializeScene,updateSceneClock,damageStructure,disturbScene,ruinCover,soilSpeed,tickScenery} from './scene-state.js';
 import {initFieldEffects,tickFieldEffects,recordArmorMark,recordFieldEvent,recordCoverMark} from './field-effects.js';
 import {assignDuty,coalitionProtection,hasAmmunitionSupport,medicGoal,safeCrawlPoint,updateDuties} from './squad-roles.js';
+import {containmentPost} from './frontline-control.js';
 import {applyVitality,facilityGoal,hasUpgrade,initializeOperations,offerGrowth,updateArmorBattle} from './operations.js';
 import {WORLD,FACTIONS as LEGACY_FACTIONS,CATALOGS,clamp,distance} from './catalog.js';
 import {initializeCanalRelay,updateCanalRelay,canalRelayGoal,canalRelayStop,planCanalConvoy,fallBackCanalConvoy,recheckCanalConvoy} from './canal-relay.js';
@@ -839,13 +840,15 @@ export class Game {
    if(u.tacticalState!=='retreat')u.nextTacticalAssessment=0;
   }
   if(post&&!(u.hp<u.maxHp*retreatThreshold(u,TUNING.RETREAT_HEALTH)&&d<820)){
-   this.updateTowerDefense(u,dt,post,enemy,d);return;
+   this.updateDefensePost(u,dt,post,enemy,d);return;
   }
   const relayGoal=canalRelayGoal(this,u)??facilityGoal(this,u);
   if(!withdrawing&&relayGoal&&d>Math.max(500,WEAPONS[u.weapon].range*.85)){
    if(distance(u,relayGoal)>35){u.crouched=false;this.navigate(u,relayGoal,dt,true);}
    return;
   }
+  const screen=!withdrawing&&containmentPost(this,u,enemy);
+  if(screen){this.updateDefensePost(u,dt,screen,enemy,d);return;}
   if(!withdrawing&&enemy?.state==='wounded'){
    // Bullets pass through downed bodies; mobile infantry closes for a melee
    // finish instead of repeatedly wasting ammunition at its normal gun range.
@@ -923,14 +926,15 @@ export class Game {
   u.crouched=!!u.covering||(d>450&&!u.moving);
   this.fireInfantryBurst(u,enemy,d,weapon,terrainBlocked);
  }
- updateTowerDefense(u,dt,post,enemy,d){
+ updateDefensePost(u,dt,post,enemy,d){
   const weapon=WEAPONS[u.weapon],inPosition=distance(u,post)<=TOWER_DEFENSE_RULES.ARRIVAL;
   u.rushTime=0;
   u.tacticalState=inPosition?'guard':'advance';
   if(!enemy){
    const tower=this.state.signalTower;
-   u.targetId=null;u.aimX=inPosition?u.x+post.x-tower.x:post.x;
-   u.aimZ=inPosition?u.z+post.z-tower.z:post.z;
+   u.targetId=null;
+   u.aimX=inPosition?u.x+(tower?post.x-tower.x:u.team?-350:350):post.x;
+   u.aimZ=inPosition?u.z+(tower?post.z-tower.z:0):post.z;
    if(Math.abs(u.aimX-u.x)>3)u.facing=Math.sign(u.aimX-u.x);
   }
   if(!inPosition){
