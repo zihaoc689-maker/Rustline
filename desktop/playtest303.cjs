@@ -12,7 +12,7 @@ module.exports=async function checkRelease(win,folder){
   const clips=await audio.radio.preload(true),ready=clips.filter(b=>b?.duration>1).length;
   const played=[];
   try{
-   for(const [name,code] of [['Europe','eu'],['Russia','ru'],['Pacific','wp']]){
+   for(const [name,code] of [['Europe','eu'],['Russia','ru'],['Pacific','wp'],['BrokenBanner','bb']]){
     const g=new Game({mode:'ArmorConflict',map:10,playerTeam:0,leftFaction:name,rightFaction:'US',seed:303});
     g.state.time=160;g.state.support.points=[15000,15000];g.events=[];
     audio.radio.sync(g);
@@ -31,7 +31,7 @@ module.exports=async function checkRelease(win,folder){
     }
    }
   }finally{await ctx.close()}
-  return {ready,played,ok:ready===24&&played.length===18&&/v3\.0[345678]\b/.test(document.title)};
+  return {ready,played,ok:ready===30&&played.length===24&&/v3\.(?:0[3456789]|1[012345])\b/.test(document.title)};
  }
  report.radio303=await win.webContents.executeJavaScript('('+checkRadio.toString()+')()',true);
  report.ok=report.ok&&report.radio303.ok;

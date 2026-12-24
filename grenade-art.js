@@ -13,7 +13,7 @@ const sand=['#735741','#876d54','#a48a68','#c3a980','#e7cd99'];
 // Five irregular, faceted colour bands. Cache only the tiny source stamps.
 // Their motion, colour and opacity are evaluated from the actual fuse event.
 const stamps=new Map();
-function cloudStamp(palette,variant){
+export function cloudStamp(palette,variant){
  const key=palette[0]+variant;
  if(stamps.has(key))return stamps.get(key);
  const pixels=[];

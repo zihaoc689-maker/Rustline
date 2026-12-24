@@ -1,4 +1,6 @@
 import {BREAKTHROUGH_MAPS} from './battlefields.js';
+import {BANNER_SKILLS} from './banner-rules.js';
+import {STEEL_FLOOD_RULES} from './tactical-support.js';
 import {drawBreachPoster} from './breakthrough-art.js';
 import {FACTIONS} from './factions.js';
 import {renderPromotionGuide} from './veterancy-ui.js';
@@ -36,6 +38,7 @@ export function icon(key){
 const vehicles={
  US:['01','M1A2  艾布拉姆斯','abrams','a10'],Russia:['02','T-90M','t90m-render','su25'],
  Europe:['03','豹 2','leopard2-detailed','typhoon'],Pacific:['04','ZTZ100','ztz100-detailed',null],
+ BrokenBanner:['05','T-62  铁棺','iron',null],
 };
 const pics=new Map();
 function sprite(url){
@@ -119,7 +122,7 @@ function drawPoster(){
  for(const [x,y,X,Y]of [[43,184,206,249],[43,215,206,266],[609,201,663,166],[609,226,663,196]]){
   wire(x,y,X,Y,23,pal[6]);wire(x,y+4,X,Y+4,24,pal[6]);
  }
- const model=vehicles[selection],plane=!infantryMode&&sprite(model[3]?'reference-aircraft/'+model[3]:'pacific-wz10');
+ const model=vehicles[selection],plane=!infantryMode&&selection!=='BrokenBanner'&&sprite(model[3]?'reference-aircraft/'+model[3]:'pacific-wz10');
  if(plane&&loaded(plane))for(const [x,y,w]of [[345,146,92],[424,121,60],[470,140,39]]){
   c.save();c.translate(x,y);c.scale(-1,1);c.rotate(.09);
   c.globalAlpha=.9;c.filter='brightness(0.3) sepia(0.35)';c.drawImage(plane,-w/2,-w*.19*ratio,w,w*plane.naturalHeight/plane.naturalWidth*ratio);c.restore();
@@ -134,10 +137,11 @@ function drawPoster(){
  if(infantryMode)drawBreachPoster(c,posterAssets,selection,$('#player-team').value==='1',ratio,pal,rnd);
  else{
  for(let i=0;i<36;i++)box(72+i*13,388-Math.sin(Math.PI*i/36)*7,22,4+rnd(i+32)*7,'#10121bc0');
- const tank=sprite('reference-vehicles/'+model[2]);
+ const banner=selection==='BrokenBanner';
+ const tank=sprite((banner?'banner/':'reference-vehicles/')+model[2]);
  if(loaded(tank)){
   const width=Math.min(selection==='US'?617:580,Math.round(330*tank.naturalWidth/tank.naturalHeight/ratio)),height=width*tank.naturalHeight/tank.naturalWidth*ratio;
-  c.drawImage(tank,Math.round((W-width)/2)+(selection==='US'?-7:0),Math.round(392-height*(selection==='US'?.94:selection==='Pacific'?.91:.88)),width,Math.round(height));
+  c.drawImage(tank,Math.round((W-width)/2)+(selection==='US'?-7:0),Math.round(392-height*(selection==='US'?.94:selection==='Pacific'?.91:banner?.935:.88)),width,Math.round(height));
  }
  }
  for(let i=0;i<150;i++){
@@ -193,6 +197,48 @@ function breachGuideMap(box){
  list.onchange=show;caption.append(label,list);panel.append(caption,chart,route);
  box.append(panel);show();
 }
+function bannerGuide(box){
+ const section=document.createElement('section');section.className='banner-guide';
+ const intro=document.createElement('p');
+ intro.textContent='断旗  /  BROKEN BANNER　　普通步兵生命 −10%，站立移速 +10%。利用速度从侧翼靠近，在敌人分散时突入。';
+ section.append(intro);
+ const units=[
+  ['rifle','补丁','普通步兵','207 生命，擅长快速换线。'],
+  ['heavy','铁砧','重甲机枪手','1000 生命，正面持续压制。'],
+  ['rocket','长矛','重甲火箭筒手','以 RPG 支援反装甲作战。'],
+  ['flame','余烬','重甲喷火兵','近距离喷火，封锁窄路。'],
+  ['pk','三号哨','固定 PK 机枪手','靠近己方机枪按 F 操作。'],
+  ['convoy','篷布运输车','增援车','从后方运送补充兵员。'],
+ ];
+ const grid=document.createElement('section');grid.className='banner-roster';
+ for(const [image,name,role,desc] of units){
+  const tile=document.createElement('article'),img=document.createElement('img'),title=document.createElement('b'),line=document.createElement('p');
+  img.src='./assets/banner/'+image+'.png';img.alt=role;title.textContent=name+' · '+role;line.textContent=desc;
+  tile.append(img,title,line);grid.append(tile);
+ }
+ section.append(grid);
+ const usage=document.createElement('p');usage.textContent='按 B 选择支援。装甲冲突可同时部署 4 辆铁棺、5 辆鬣狗。怪物守塔断旗一路可部署 2 辆铁棺、3 辆鬣狗，无废铁洪流。突破战双方可部署 2 辆鬣狗，攻方突破 A 线后可部署 2 辆铁棺。';
+ section.append(usage);
+ for(const [kind,name] of [['missile','runner'],['armor','hyena'],['tank','iron'],['a10','truck'],['incendiary','mist'],['steelFlood',null]]){
+  const skill=BANNER_SKILLS[kind],row=document.createElement('article'),art=document.createElement('figure'),desc=document.createElement('div');
+  const title=document.createElement('b'),body=document.createElement('p');
+  if(name){
+   const img=document.createElement('img');img.alt=skill.label;img.src='./assets/banner/'+name+'.png';art.append(img);
+  }else{
+   art.className='banner-convoy';
+   for(const v of ['iron','hyena']){
+    const line=document.createElement('div');
+    for(let i=0;i<(v==='iron'?3:5);i++){const img=document.createElement('img');img.src='./assets/banner/'+v+'.png';img.alt='';line.append(img);}
+    art.append(line);
+   }
+  }
+  const price=skill.cost??STEEL_FLOOD_RULES.COST;
+  title.textContent=skill.label+'　·　'+price+' 分';
+  body.textContent=skill.description;desc.append(title,body);row.append(art,desc);section.append(row);
+ }
+ box.append(section);
+}
+
 export function setupGuide(){
  const text={
   basics:[
@@ -225,7 +271,7 @@ export function setupGuide(){
    ['突破战 · 蓝方进攻','每方开局 24 人，上限 36 人，重甲兵最多 4 人。蓝方有 150 名后备，先后攻破 A、B 两道防线，每道线的两个目标顺序自由。最后炸毁指挥中心获胜。'],
    ['安放与拆除','步兵或重甲兵进入金色任务圈，按住 F 安放 3 秒，20 秒后引爆。橙方按住 F 拆除 4 秒。离开、松键、倒地或换人都会中断。炮击无法破坏任务设施。'],
    ['推进与加时','开局 8 分钟。每攻破一道双目标防线，蓝方获得 50 名后备和 2 分钟，15 秒整备后开放新目标。橙方后备无限，每次转移获得 300 分。时间耗尽或后备耗尽且蓝方无可作战步兵时，等待已安放的炸药结算。'],
-   ['步兵战术支援','B 呼叫烟幕、医疗、迫击炮、老兵、无人机、空降和重火力小组。开局满 3 分钟后双方各限 1 辆战车。蓝方攻破 A 线后另可呼叫 1 辆坦克。人员支援占用编制和后备。'],
+   ['步兵战术支援','B 呼叫烟幕、医疗、迫击炮、老兵、无人机、空降和重火力小组。开局满 3 分钟后双方各限 1 辆战车。蓝方攻破 A 线后另可呼叫 1 辆坦克。断旗已解锁的两类载具各多 1 个名额。人员支援占用编制和后备。'],
    ['补给与防守','每 5 秒蓝方获得 35 分，橙方获得 14 分。指挥中心会补入守军并开放守方战车支援，仍需积分和空位。'],
    ['精锐步兵','突破战的普通步兵和重甲兵晋升门槛降低 20%。倒地可等待 25 秒，救援获得 8 经验，安放获得 12 经验，拆弹获得 16 经验。'],
   ],
@@ -251,6 +297,7 @@ export function setupGuide(){
   guide.scrollTop=0;
   if(key==='breakthrough')breachGuideMap(box);
   if(key==='ranks'){renderPromotionGuide(box);return;}
+  if(key==='banner'){bannerGuide(box);return;}
   for(const [name,body]of text[key]){
    const item=document.createElement('div'),head=document.createElement('b'),line=document.createElement('p');
    head.textContent=name;line.textContent=body;item.append(head,line);box.append(item);

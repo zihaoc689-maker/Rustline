@@ -59,6 +59,17 @@ function firstHit(a,dx,dz,walls,radius,terrainOnly){
  return first;
 }
 
+// A committed move stops at the first wall or map edge, without sliding.
+// The preview and the move use exactly the same reachable endpoint.
+export function straightTravelLimit(game,u,dx,dz){
+ const r=u.radius;
+ const walls=game.covers.filter(c=>game.blocksCoverFor(c,u.team));
+ const fx=dx?((dx>0?game.width-r:r)-u.x)/dx:1;
+ const fz=dz?((dz>0?game.depth-r:r)-u.z)/dz:1;
+ const f=Math.max(0,Math.min(fx,fz,firstHit(u,dx,dz,walls,r,false)));
+ return {x:u.x+dx*f,z:u.z+dz*f};
+}
+
 // Keep a short movement in a padded bin, preserving map order. Live references
 // allow occupancy and health to change without rebuilding the index.
 const indexes=new WeakMap(),CELL=384,PAD=96,empty=[];

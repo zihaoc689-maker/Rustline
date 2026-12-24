@@ -15,7 +15,7 @@ export const PLAYABLE_MODES=Object.freeze({
  ArmorConflict:Object.freeze({
   name:'ArmorConflict',
   label:'装甲冲突',
-  description:`双方各以 ${ARMOR_CONFLICT_RULES.INITIAL_INFANTRY} 名步兵和 2 台坦克开局，步兵上限各 ${ARMOR_CONFLICT_RULES.INFANTRY_CAP} 人。每波最多 ${ARMOR_CONFLICT_RULES.VEHICLES_PER_WAVE} 辆增援车从不同路抵达后方，每辆补员 ${ARMOR_CONFLICT_RULES.VEHICLE_BATCH_MIN}–${ARMOR_CONFLICT_RULES.VEHICLE_BATCH_MAX} 人，接近上限时按空位补员。双方后方各有 ${ARMOR_CONFLICT_RULES.SUPPLY_STATIONS_PER_SIDE} 座补给站，为坦克和装甲车提供 ${ARMOR_CONFLICT_RULES.TANK_REPAIR_RADIUS} 半径的维修。普通坦克每方上限 3 辆，装甲车每方上限 ${ARMOR_CONFLICT_RULES.ARMOR_CAP} 辆，支援每次按空余名额派出最多 2 辆。装甲车持续驻场，可由玩家接管，AI 在生命值低于 30% 时倒车返回补给站，修满后回前线。钢铁洪流开局冷却 ${ARMOR_CONFLICT_RULES.STEEL_FLOOD_OPENING_COOLDOWN_SECONDS} 秒，冷却结束后 AI 优先攒满 1500 积分呼叫。钢铁洪流额外派出 5 辆坦克，不占普通坦克名额。战术核弹消耗 5000 积分，预警 10 秒后在地图中央引爆。主力长时间驻守后方并失去中场优势会遭到封锁，击倒和击杀的积分减半。`,
+  description:`双方各以 ${ARMOR_CONFLICT_RULES.INITIAL_INFANTRY} 名步兵和 2 台坦克开局，步兵上限各 ${ARMOR_CONFLICT_RULES.INFANTRY_CAP} 人。每波最多 ${ARMOR_CONFLICT_RULES.VEHICLES_PER_WAVE} 辆增援车从不同路抵达后方，每辆补员 ${ARMOR_CONFLICT_RULES.VEHICLE_BATCH_MIN}–${ARMOR_CONFLICT_RULES.VEHICLE_BATCH_MAX} 人，接近上限时按空位补员。双方后方各有 ${ARMOR_CONFLICT_RULES.SUPPLY_STATIONS_PER_SIDE} 座补给站，为坦克和装甲车提供 ${ARMOR_CONFLICT_RULES.TANK_REPAIR_RADIUS} 半径的维修。普通坦克每方上限 3 辆，装甲车每方上限 ${ARMOR_CONFLICT_RULES.ARMOR_CAP} 辆。断旗各多 1 辆。支援每次按空余名额派出最多 2 辆。装甲车持续驻场，可由玩家接管，AI 在生命值低于 30% 时倒车返回补给站，修满后回前线。钢铁洪流开局冷却 ${ARMOR_CONFLICT_RULES.STEEL_FLOOD_OPENING_COOLDOWN_SECONDS} 秒，冷却结束后 AI 优先攒满 1500 积分呼叫。钢铁洪流额外派出 5 辆坦克，断旗的废铁洪流派出 3 辆铁棺与 5 辆鬣狗，均不占常规名额。战术核弹消耗 5000 积分，预警 10 秒后在地图中央引爆。主力长时间驻守后方并失去中场优势会遭到封锁，击倒和击杀的积分减半。`,
  }),
  Monster:Object.freeze({name:'Monster',label:'怪物守塔',description:'三路破围。联军守住信号塔 15 分钟，打断泰坦投石，击败裂城巨兽并清除剩余怪物。'}),
 });

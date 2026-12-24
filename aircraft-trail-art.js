@@ -57,7 +57,7 @@ function drawRibbon(r,row,power){
 }
 
 /** A short render-only history keeps the last air wake alive after its aircraft leaves. */
-export function drawAircraftTrails(r,history){
+export function drawAircraftTrails(r,history,visibleTeam){
  const game=r.game,time=game.time??game.state?.time??0;
  if(history.game!==game||history.state!==game.state||time<history.time||game.state?.winner!=null)history.calls.clear();
  Object.assign(history,{game,state:game.state,time});
@@ -73,6 +73,7 @@ export function drawAircraftTrails(r,history){
  for(const [s,start] of history.calls){
   const age=time-start,lastExit=Math.max(...s.planes.map(plane=>plane.exitAt));
   if(age-Math.min(s.age,lastExit)>=AIRCRAFT_TRAIL_SECONDS){history.calls.delete(s);continue;}
+  if(visibleTeam!==undefined&&s.team!==visibleTeam)continue;
   for(const plane of s.planes){
    const first=Math.max(plane.entryAt,age-AIRCRAFT_TRAIL_SECONDS),last=Math.min(plane.exitAt,age,s.age);
    if(!(last-first>1e-8))continue;

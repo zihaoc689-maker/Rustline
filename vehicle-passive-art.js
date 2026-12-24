@@ -1,7 +1,8 @@
+import {bannerVulnerable,hyenaSuppressionActive} from './banner-rules.js';
 import {lightInk} from './light-settings.js';
 import {tracerLight,sparkLight,flashLight} from './battle-lighting.js';
 import {
- VEHICLE_PASSIVE_RULES,abramsReactiveArmorActive,tankCriticalHealthActive,
+ VEHICLE_PASSIVE_RULES,abramsReactiveArmorActive,tankCriticalHealthActive,ironSteadyShotActive,ironSalvageEligible,
  abramsEscortActive,leopardCalibrationReady,leopardCriticalArmorActive,leopardHighHealthRangeActive,
  t90CloseDefenseActive,t90FlexibleTrackingActive,t90VeteranStacks,vehicleSnareSpeedMultiplier,
 } from './faction-support.js';
@@ -13,6 +14,22 @@ const LEOPARD_EMERGENCY_REPAIR_BADGE_SECONDS=1.6;
 const INTERCEPT_TRAIL_FADE=.50;
 
 const badges={
+ hyenaSuppression:{
+  color:'#ffce61',
+  pixels:['.......','.#.###.','.#.####','.......','#.###..','#.####.','.......'],
+ },
+ ironSteadyShot:{
+  color:'#ffcf67',
+  pixels:['.##....','####..#','#######','#..#...','..###..','.#...#.','##...##'],
+ },
+ ironSalvage:{
+  color:'#70ffbf',
+  pixels:['....##.','...##..','...##.#','..#####','.###...','###....','##.....'],
+ },
+ bannerVulnerability:{
+  color:'#d9fa71',
+  pixels:['.#####.','#######','#..#..#','#######','.##.##.','..###..','..#.#..'],
+ },
  abramsEscort:{
   color:'#a1e1e4',
   pixels:['...#...','..###..','.##.##.','##...##','.#.#.#.','...#...','..###..'],
@@ -151,7 +168,7 @@ function drawBadge(renderer,anchor,kind,count,left){
  const x=anchor.x+left*size,y=anchor.y-13*size;
  const charged=kind==='focus'&&Number(count)>=VEHICLE_PASSIVE_RULES.bmptFocusHits;
  renderer.rect(x,y,width,13*size,'#0b191e');
- renderer.rect(x+size,y+size,width-2*size,11*size,charged?'#5e382f':'#23383e');
+ renderer.rect(x+size,y+size,width-2*size,11*size,charged?'#5e382f':kind==='bannerVulnerability'?'#28381b':'#23383e');
  renderer.rect(x+3*size,y+12*size,width-6*size,size,color);
  paintPixels(renderer,pixels,x+3*size,y+3*size,size,color);
  if(count){
@@ -160,6 +177,14 @@ function drawBadge(renderer,anchor,kind,count,left){
    paintPixels(renderer,digits[Number(count[i])],x+(15+i*4)*size,y+4*size,size,charged?'#ffe7b4':color);
   }
  }
+}
+
+// Only the controlled vehicle's status rides above the cloud layer.
+// Other vehicles keep the same visibility and occlusion as their sprites.
+export function drawDriverBadges(renderer){
+ if(!renderer.driverBadges)return;
+ for(const item of renderer.driverBadges)drawBadge(renderer,item.anchor,item.badge,item.count,item.left);
+ renderer.driverBadges=null;
 }
 
 function drawTractionSparks(renderer,vehicle,time,sizeFactor,until){
@@ -195,8 +220,12 @@ export function drawVehiclePassiveFeedback(renderer,vehicle,{top,sizeFactor=1}={
  const time=game?.time??game?.state?.time??0;
  let veteranStacks=0;
  const current=passiveState(vehicle,time);
+ if(bannerVulnerable(vehicle,time))result.badges.push('bannerVulnerability');
  if(current&&(current==='repair'||!game?.usesLegacyFactions))result.badges.push(current);
  if(!game?.usesLegacyFactions){
+  if(hyenaSuppressionActive(vehicle,time))result.badges.push('hyenaSuppression');
+  if(ironSteadyShotActive(vehicle))result.badges.push('ironSteadyShot');
+  if(ironSalvageEligible(vehicle)&&vehicle.fieldRepairing&&!vehicle.repairing)result.badges.push('ironSalvage');
   const until=vehicle.tractionSlowUntil??-Infinity;
   if(vehicle.supportFaction==='us'&&vehicle.cannon?.fireRateMultiplier>1)result.badges.push('suppression');
   if(time<until)result.tractionSparks=drawTractionSparks(renderer,vehicle,time,sizeFactor,until);
@@ -248,7 +277,8 @@ export function drawVehiclePassiveFeedback(renderer,vehicle,{top,sizeFactor=1}={
   let left=-groupWidth/2;
   for(const [index,badge] of result.badges.entries()){
    const count=counts[index];
-   drawBadge(renderer,anchor,badge,count,left);
+   if(renderer.driverBadges&&vehicle.id===game.playerId)renderer.driverBadges.push({anchor,badge,count,left});
+   else drawBadge(renderer,anchor,badge,count,left);
    left+=badgeWidth(count)+gap;
   }
  }

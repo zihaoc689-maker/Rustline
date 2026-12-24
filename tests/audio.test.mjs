@@ -31,8 +31,8 @@ test('every firearm owns a distinct legacy-derived sample with a documented mapp
 });
 
 test('all shipped WAV effects are playable PCM, audible, and leave mixing headroom',()=>{
- assert.equal(manifest.files.length,52);
- for(const cue of ['menu','victory','defeat','ceasefire'])assert.ok(manifest.files.includes(cue+'.wav'));
+ assert.equal(manifest.files.length,54);
+ for(const cue of ['menu','victory','defeat','ceasefire','bannerRunnerBlast','bannerTruckBlast'])assert.ok(manifest.files.includes(cue+'.wav'));
  assert.ok(!manifest.files.includes('heal.wav'));
  assert.ok(!manifest.files.includes('death.wav'));assert.ok(!manifest.files.includes('reload.wav'));
  for(const name of manifest.files){

@@ -10,19 +10,23 @@ if(-not $ElectronZip){
  if(-not $ElectronZip){$ElectronZip=Get-ChildItem -LiteralPath $cacheRoot -Recurse -Filter 'electron-v*-win32-x64.zip' -File | Sort-Object LastWriteTime -Descending | Select-Object -ExpandProperty FullName -First 1}
 }
 if(-not $ElectronZip -or -not (Test-Path -LiteralPath $ElectronZip)){throw 'Electron Windows x64 ZIP missing. Supply -ElectronZip with a downloaded official runtime.'}
-$required=@('index.html','app.js','game-modes.js','monster-horde.js','monster-boss-art.js','air-support.js','pacific-support.js','wz10-support.js','pacific-vehicle-art.js','pacific-ground-art.js','reference-vehicle-layout.js','reference-vehicle-art.js','reference-tank-sprites.js','reference-ifv-sprites.js','ztz100-passives.js','typhoon-cluster.js','aircraft-art.js','aircraft-trail-art.js','reference-aircraft-layout.js','reference-aircraft-art.js','factions.js','faction-support.js','faction-support-art.js','tank-side-art.js','ifv-side-art.js','engine.js','catalog.js','arsenal.js','tactical-support.js','tank-support.js','tank-ai-position.js','tank-ai-fire.js','battle-rules.js','battlefields.js','terrain-navigation.js','tactics.js','fortifications.js','field-support.js','cover-tactics.js','ballistics.js','infantry-silhouette.js','infantry-silhouette-data.js','scenery.js','battlefield-art.js','vehicle-art.js','vehicle-motion.js','ground-vehicle-collision.js','ground-vehicle-contours.js','ground-vehicle-shadow.js','vehicle-passive-art.js','vehicle-aim.js','renderer.js','audio.js','music.js','radio.js','missile-support.js','missile-art.js','bradley-missiles.js','nuclear-support.js','nuclear-art.js','nuclear-plume.js','incendiary-support.js','incendiary-art.js','missile-smoke.js','nuclear-warning.js','support-notices.js','style.css','package.json','desktop/main.cjs','desktop/preload.cjs','assets/monster-v175.png','assets/pacific-infantry.json','assets/pacific-infantry.png','assets/pacific-ztz100.png','assets/pacific-zbl.png','assets/pacific-wz10.png')
+$required=@('index.html','app.js','game-modes.js','monster-horde.js','monster-boss-art.js','air-support.js','pacific-support.js','wz10-support.js','pacific-vehicle-art.js','pacific-ground-art.js','reference-vehicle-layout.js','reference-vehicle-art.js','reference-tank-sprites.js','reference-ifv-sprites.js','ztz100-passives.js','typhoon-cluster.js','aircraft-art.js','aircraft-trail-art.js','reference-aircraft-layout.js','reference-aircraft-art.js','factions.js','faction-support.js','faction-support-art.js','tank-side-art.js','ifv-side-art.js','engine.js','catalog.js','arsenal.js','tactical-support.js','tank-support.js','tank-ai-position.js','tank-ai-fire.js','battle-rules.js','battlefields.js','terrain-navigation.js','tactics.js','fortifications.js','field-support.js','cover-tactics.js','ballistics.js','infantry-silhouette.js','infantry-silhouette-data.js','scenery.js','battlefield-art.js','vehicle-art.js','vehicle-motion.js','ground-vehicle-collision.js','ground-vehicle-contours.js','ground-vehicle-shadow.js','vehicle-passive-art.js','vehicle-aim.js','renderer.js','audio.js','music.js','radio.js','missile-support.js','missile-art.js','bradley-missiles.js','nuclear-support.js','nuclear-art.js','nuclear-plume.js','incendiary-support.js','incendiary-art.js','thermobaric-art.js','missile-smoke.js','nuclear-warning.js','support-notices.js','style.css','package.json','desktop/main.cjs','desktop/preload.cjs','assets/monster-v175.png','assets/pacific-infantry.json','assets/pacific-infantry.png','assets/pacific-ztz100.png','assets/pacific-zbl.png','assets/pacific-wz10.png')
 $monsterHitFiles=@('monster-silhouette.js','monster-silhouette-data.js')
 $hordeHudFiles=@('update-ui.js','horde-defense-ui.js','horde-siege.js','horde-waves.js','horde-siege-art.js','battle-render-cache.js','combat-grid.js')
 $required += $hordeHudFiles
 $armorMapFiles=@('armor-canal-map.js','armor-quarry-map.js','canal-relay.js')
 $heavyWeaponFiles=@('heavy-rpg.js','heavy-weapon-art.js')
 $trainingAndReportFiles=@('training-range.js','battle-report.js','battle-report-ui.js')
-$frontlineFiles=@('grenade-art.js','transport-art.js','breakthrough.js','breakthrough-maps.js','breakthrough-ai.js','breakthrough-ui.js','breakthrough-support.js','breakthrough-art.js','breakthrough.css','veterancy.js','veterancy-ui.js','veterancy-art.js','veterancy.css','air-recon.js','light-settings.js','light-preview.js','battle-lighting.js','field-logistics.js','field-logistics-ui.js','field-logistics.css','operations.js','frontline-control.js','squad-roles.js','field-effects.js','field-art.js','tactical-map.js','deployment-ui.js','field-ui.js','frontline.css','scene-plan.js','scene-weather.js','scene-state.js','scene-draw.js','scene-chart.js','scene-rim.js','scene-floor.js','scene-foundations.js','scene-architecture.js','collapse-art.js','collapse-motion.js','collapse-audio.js','smoke-art.js','scene-life.js','scene-bases.js','scene-audio.js')
-$required += $frontlineFiles + @('desktop/playtest290.cjs','desktop/playtest291.cjs','desktop/playtest292.cjs','desktop/playtest293.cjs','desktop/playtest294.cjs','desktop/playtest295.cjs','desktop/playtest296.cjs','desktop/playtest297.cjs','desktop/playtest298.cjs','desktop/playtest299.cjs','desktop/playtest300.cjs','desktop/playtest301.cjs','desktop/playtest302.cjs','desktop/playtest303.cjs','desktop/playtest304.cjs','desktop/playtest306.cjs','desktop/playtest307.cjs','desktop/playtest308.cjs','desktop/updater.cjs','desktop/install.cjs','desktop/InstallUpdate.cs','assets/support-radio/manifest.json','assets/audio/menu.wav','assets/audio/victory.wav','assets/audio/defeat.wav','assets/audio/ceasefire.wav')
+$required += @('assets/banner-infantry.png','assets/banner-infantry.json')
+foreach($sprite in 'rifle','heavy','flame','rocket','pk','runner','hyena','iron','convoy','truck','mist'){
+ $required += "assets/banner/$sprite.png"
+}
+$frontlineFiles=@('runner-dive.js','truck-debris.js','banner-rules.js','banner-support.js','banner-vehicles.js','hyena-mount.js','banner-art.js','grenade-art.js','transport-art.js','breakthrough.js','breakthrough-maps.js','breakthrough-ai.js','breakthrough-ui.js','breakthrough-support.js','breakthrough-art.js','breakthrough.css','veterancy.js','veterancy-ui.js','veterancy-art.js','veterancy.css','air-recon.js','light-settings.js','light-preview.js','battle-lighting.js','field-logistics.js','field-logistics-ui.js','field-logistics.css','operations.js','frontline-control.js','squad-roles.js','field-effects.js','field-art.js','tactical-map.js','deployment-ui.js','field-ui.js','frontline.css','scene-plan.js','scene-weather.js','scene-state.js','scene-draw.js','scene-chart.js','scene-rim.js','scene-floor.js','scene-foundations.js','scene-architecture.js','collapse-art.js','collapse-motion.js','collapse-audio.js','smoke-art.js','scene-life.js','scene-bases.js','scene-audio.js')
+$required += $frontlineFiles + @('desktop/playtest290.cjs','desktop/playtest291.cjs','desktop/playtest292.cjs','desktop/playtest293.cjs','desktop/playtest294.cjs','desktop/playtest295.cjs','desktop/playtest296.cjs','desktop/playtest297.cjs','desktop/playtest298.cjs','desktop/playtest299.cjs','desktop/playtest300.cjs','desktop/playtest301.cjs','desktop/playtest302.cjs','desktop/playtest303.cjs','desktop/playtest304.cjs','desktop/playtest306.cjs','desktop/playtest307.cjs','desktop/playtest308.cjs','desktop/playtest309.cjs','desktop/playtest310.cjs','desktop/playtest311.cjs','desktop/playtest312.cjs','desktop/playtest313.cjs','desktop/playtest314.cjs','desktop/playtest315.cjs','desktop/updater.cjs','desktop/install.cjs','desktop/InstallUpdate.cs','assets/support-radio/manifest.json','assets/audio/menu.wav','assets/audio/victory.wav','assets/audio/defeat.wav','assets/audio/ceasefire.wav','assets/audio/bannerRunnerBlast.wav','assets/audio/bannerTruckBlast.wav')
 $required += $trainingAndReportFiles
 $required += $monsterHitFiles + $armorMapFiles + $heavyWeaponFiles
 $required += @('a10','f4e','su25','su34','typhoon','rafale' | ForEach-Object { "assets/reference-aircraft/$_.png" })
-foreach($region in 'eu','ru','wp'){
+foreach($region in 'eu','ru','wp','bb'){
  foreach($kind in 'armor','tank','a10','missile','incendiary','steelFlood'){$required += "assets/support-radio/$region-$kind.mp3"}
 }
 foreach($relative in $required){if(-not (Test-Path -LiteralPath (Join-Path $projectRoot $relative))){throw "Missing application file: $relative"}}
@@ -35,8 +39,11 @@ Copy-Item -LiteralPath (Join-Path $outputRoot 'electron.exe') -Destination $exe 
 Remove-Item -LiteralPath (Join-Path $outputRoot 'electron.exe')
 $appRoot=Join-Path $outputRoot 'resources/app'
 New-Item -ItemType Directory -Force -Path $appRoot | Out-Null
-foreach($relative in @('index.html','app.js','game-modes.js','monster-horde.js','monster-boss-art.js','air-support.js','pacific-support.js','wz10-support.js','pacific-vehicle-art.js','pacific-ground-art.js','reference-vehicle-layout.js','reference-vehicle-art.js','reference-tank-sprites.js','reference-ifv-sprites.js','ztz100-passives.js','typhoon-cluster.js','aircraft-art.js','aircraft-trail-art.js','reference-aircraft-layout.js','reference-aircraft-art.js','factions.js','faction-support.js','faction-support-art.js','tank-side-art.js','ifv-side-art.js','engine.js','catalog.js','arsenal.js','tactical-support.js','tank-support.js','tank-ai-position.js','tank-ai-fire.js','battle-rules.js','battlefields.js','terrain-navigation.js','tactics.js','fortifications.js','field-support.js','cover-tactics.js','ballistics.js','infantry-silhouette.js','infantry-silhouette-data.js','scenery.js','battlefield-art.js','vehicle-art.js','vehicle-motion.js','ground-vehicle-collision.js','ground-vehicle-contours.js','ground-vehicle-shadow.js','vehicle-passive-art.js','vehicle-aim.js','renderer.js','audio.js','music.js','radio.js','missile-support.js','missile-art.js','bradley-missiles.js','nuclear-support.js','nuclear-art.js','nuclear-plume.js','incendiary-support.js','incendiary-art.js','missile-smoke.js','nuclear-warning.js','support-notices.js','style.css','package.json','README.md','RULES.md','CHANGELOG.md','ART_DIRECTION.md','rules-baseline.json','provenance.json')){
+foreach($relative in @('index.html','app.js','game-modes.js','monster-horde.js','monster-boss-art.js','air-support.js','pacific-support.js','wz10-support.js','pacific-vehicle-art.js','pacific-ground-art.js','reference-vehicle-layout.js','reference-vehicle-art.js','reference-tank-sprites.js','reference-ifv-sprites.js','ztz100-passives.js','typhoon-cluster.js','aircraft-art.js','aircraft-trail-art.js','reference-aircraft-layout.js','reference-aircraft-art.js','factions.js','faction-support.js','faction-support-art.js','tank-side-art.js','ifv-side-art.js','engine.js','catalog.js','arsenal.js','tactical-support.js','tank-support.js','tank-ai-position.js','tank-ai-fire.js','battle-rules.js','battlefields.js','terrain-navigation.js','tactics.js','fortifications.js','field-support.js','cover-tactics.js','ballistics.js','infantry-silhouette.js','infantry-silhouette-data.js','scenery.js','battlefield-art.js','vehicle-art.js','vehicle-motion.js','ground-vehicle-collision.js','ground-vehicle-contours.js','ground-vehicle-shadow.js','vehicle-passive-art.js','vehicle-aim.js','renderer.js','audio.js','music.js','radio.js','missile-support.js','missile-art.js','bradley-missiles.js','nuclear-support.js','nuclear-art.js','nuclear-plume.js','incendiary-support.js','incendiary-art.js','thermobaric-art.js','missile-smoke.js','nuclear-warning.js','support-notices.js','style.css','package.json','README.md','RULES.md','CHANGELOG.md','ART_DIRECTION.md','rules-baseline.json','provenance.json')){
  $source=Join-Path $projectRoot $relative
+ if($relative -eq 'README.md' -and (Test-Path -LiteralPath (Join-Path $projectRoot 'docs/GUIDE.md'))){
+  $source=Join-Path $projectRoot 'docs/GUIDE.md'
+ }
  if(Test-Path -LiteralPath $source){Copy-Item -LiteralPath $source -Destination (Join-Path $appRoot $relative) -Force}
 }
 foreach($relative in ($monsterHitFiles + $armorMapFiles + $heavyWeaponFiles)){Copy-Item -LiteralPath (Join-Path $projectRoot $relative) -Destination (Join-Path $appRoot $relative) -Force}
@@ -60,7 +67,7 @@ if(Test-Path -LiteralPath $oldVehicleAssets){
  Remove-Item -LiteralPath $oldVehicleAssets
 }
 foreach($removed in @('heal.wav','death.wav','reload.wav','reload_single.wav','reload_break.wav','reload_magazine.wav','reload_belt.wav','reload_drum.wav')){$removedSound=Join-Path $appRoot ('assets/audio/'+$removed);if(Test-Path -LiteralPath $removedSound){Remove-Item -LiteralPath $removedSound}}
-$unwanted=Get-ChildItem -LiteralPath (Join-Path $appRoot 'desktop') -File | Where-Object {$_.Name -notin @('main.cjs','preload.cjs','playtest290.cjs','playtest291.cjs','playtest292.cjs','playtest293.cjs','playtest294.cjs','playtest295.cjs','playtest296.cjs','playtest297.cjs','playtest298.cjs','playtest299.cjs','playtest300.cjs','playtest301.cjs','playtest302.cjs','playtest303.cjs','playtest304.cjs','playtest306.cjs','playtest307.cjs','playtest308.cjs','updater.cjs','install.cjs')}
+$unwanted=Get-ChildItem -LiteralPath (Join-Path $appRoot 'desktop') -File | Where-Object {$_.Name -notin @('main.cjs','preload.cjs','playtest290.cjs','playtest291.cjs','playtest292.cjs','playtest293.cjs','playtest294.cjs','playtest295.cjs','playtest296.cjs','playtest297.cjs','playtest298.cjs','playtest299.cjs','playtest300.cjs','playtest301.cjs','playtest302.cjs','playtest303.cjs','playtest304.cjs','playtest306.cjs','playtest307.cjs','playtest308.cjs','playtest309.cjs','playtest310.cjs','playtest311.cjs','playtest312.cjs','playtest313.cjs','playtest314.cjs','playtest315.cjs','updater.cjs','install.cjs')}
 foreach($item in $unwanted){Remove-Item -LiteralPath $item.FullName}
 $framework=Join-Path $env:WINDIR 'Microsoft.NET/Framework64/v4.0.30319'
 $compiler=Join-Path $framework 'csc.exe'
@@ -70,17 +77,30 @@ if($LASTEXITCODE -ne 0){throw 'Update helper build failed'}
 $appFiles=Get-ChildItem -LiteralPath $appRoot -Recurse -File
 if($appFiles | Where-Object {$_.Extension -eq '.swf' -or $_.FullName -match 'web-v36|FFDec|_decompiled|assets[\\/]raw'}){throw 'Forbidden original assets or build inputs found in output'}
 $note=@'
-铁锈前线 · 像素版 v3.08
+铁锈前线 · 像素版 v3.15
+
+断旗毒雾封锁与短停压制
+毒雾轰击持续 15 秒，雾墙宽 1200，纵贯全图。敌军在雾内完全丧失视野。离开雾墙或雾墙消散后，视野会在 2 秒内由近及远恢复。
+鬣狗重机枪弹速从每秒 3125 提升到 4000，停车触发短停压制时车顶显示金色连弹徽标。
+按 B 呼叫亡命冲锋或死亡快车，基础冷却分别为 35 秒和 60 秒。点击突击手或快车接管，用 WASD 移动，按住鼠标左键 0.6 秒引爆，提前松开取消。
+接管突击手时，按空格朝鼠标所在的地面位置飞扑并引爆，最远 240 个游戏单位。轻按 Tab 交还 AI。接管期间靠近敌人不会自动引爆，被击毁仍会引爆。
+所有阵营坦克主炮对载具伤害提高 50%，对普通步兵和重甲兵伤害降低 50%。对怪物和掩体的伤害不变。
 
 双击 铁锈前线.exe 启动，无需安装 Node.js、Flash 或浏览器。
 请保留本文件夹内全部文件，不能单独移动主程序 EXE。
 支持 Windows 10 / 11 x64，无需管理员权限。
 
 本版重点
-装甲冲突新增前线封锁。主力退守沙袋并失去中场优势时，8 秒预警，累计满 18 秒后战果积分减半，对方每 5 秒额外获得 50 分。
+在「作战部署」选择断旗，装甲冲突常规名额为 4 辆铁棺和 5 辆鬣狗。鬣狗的车载机枪整体俯仰，射手跟随握把。
+按 B 点击亡命冲锋或死亡快车即可出动。8 名突击手分路追击，快车优先追击装甲。
+毒雾轰击只需选择横向位置。雾内敌方武器散布增至 3.5 倍，离开即恢复精度。毒雾黏附持续 4 秒，敌方载具承伤增加 100%。友军不受影响。
+装甲冲突中按 B 呼叫亡命冲锋、鬣狗、铁棺、死亡快车、毒雾轰击和废铁洪流。突击手、快车、鬣狗和铁棺均可接管。
+怪物守塔可将断旗编入任意一路。突破战沿用分阶段解锁规则。
+断旗仅在支援入场时播报，普通士兵、重甲兵和常规补员没有语音。一支车队只播报一次。
+装甲冲突保留前线封锁。主力退守沙袋并失去中场优势时，8 秒预警，累计满 18 秒后战果积分减半，对方每 5 秒额外获得 50 分。
 长按 Q 选择冲锋，派足够步兵越过沙袋线并保持 3 秒即可解除。按 B 查看当前分值，战地手册「地图与气象」内有完整规则。
 部署页选择「检查更新」，发现新版后可一键更新并重启。程序校验下载包并保留玩家设置。请使用可写的本地游戏目录。
-四阵营支援均有电台语音。在声音设置中可调节语音音量。
+五阵营支援均有电台语音。在声音设置中可调节语音音量。
 怪物守塔「三路破围」分阶段从上路、东侧、下路压进。提前 10 秒看小地图，按住 Tab 可查看战术地图。
 条纹重甲怪两击可破开一段沙袋。疾袭者会从缺口冲塔，第一击造成 600 点伤害。
 泰坦举石 3 秒，集火打掉其最大生命的 30% 可打断投石，防止信号塔损失 5,000 点耐久。
@@ -88,7 +108,7 @@ $note=@'
 装甲冲突与怪物守塔已优化大场面的索敌、寻路、绘制与尸体管理。
 
 操作要点
-四个阵营的步兵和重甲兵使用新的像素造型。按 H 使用医疗包，靠近倒地队友按 E 施救，按 G 朝鼠标指向投雷。
+五个阵营的步兵和重甲兵使用新的像素造型。按 H 使用医疗包，靠近倒地队友按 E 施救，按 G 朝鼠标指向投雷。
 友军枪弹或炮弹直击敌方单位时，全队可看到该目标 3 秒。再次直击刷新计时。爆炸波及的其他单位不会因此暴露。
 手雷爆炸新增破片和扬尘。载具炮弹在飞行中逐渐拉出尾迹，命中后自然消散。
 突破战中，蓝方先后突破 A、B 两道防线，再爆破指挥中心。每道防线内可自由选择先攻目标。

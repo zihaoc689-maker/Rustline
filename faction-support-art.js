@@ -5,7 +5,7 @@ import {drawTankSideProfile} from './tank-side-art.js';
 import {drawIfvSideProfile} from './ifv-side-art.js';
 import {drawA10,drawA10Shadow,drawWz10} from './aircraft-art.js';
 import {drawPacificGroundArtwork} from './pacific-ground-art.js';
-import {drawReferenceGroundArtwork,referenceWeaponPose} from './reference-vehicle-art.js';
+import {drawRedTruck,drawReferenceGroundArtwork,referenceWeaponPose} from './reference-vehicle-art.js';
 import {aircraftMuzzle} from './air-support.js';
 import {drawF4E,drawIncendiaryAirstrike,drawIncendiaryShadow} from './incendiary-art.js';
 import {drawReferenceAircraft,drawReferenceAircraftShadow} from './reference-aircraft-art.js';
@@ -48,6 +48,7 @@ function deckPlate(c,x,y,w,h,light,shade,paint){
 }
 
 const ground={
+ bb:{armor:{model:'Hyena',wheels:2,vent:-46},tank:{model:'T-62',wheels:5,vent:-66}},
  us:{armor:{model:'Bradley',wheels:6,vent:-64},tank:{model:'Abrams',wheels:7,vent:-70}},
  ru:{armor:{model:'BMPT',wheels:6,vent:-68},tank:{model:'T-90M',wheels:6,vent:-68}},
  eu:{armor:{model:'CV90',wheels:7,vent:-66},tank:{model:'Leopard 2',wheels:7,vent:-71}},
@@ -73,7 +74,7 @@ function drawGround(r,v,profile,tank){
  const pose=registered?(_r,_v,slot)=>referenceWeaponPose(r,registered,profile.model,slot==='remote'||slot==='mg'?'roof':slot,slot==='mg'?v.machineGun:v[slot]):
   tank?abramsGunPose:vehicleGunPose;
  const autocannons=profile.model==='BMPT'?(registered?v.autocannons?.map(actor=>referenceWeaponPose(r,registered,profile.model,'cannon',actor))??[pose(r,v,'cannon')]:bmptGunPoses(r,v)):null;
- const cannon=autocannons?.[0]??pose(r,v,'cannon');
+ const cannon=v.bannerTruck?{facing}:autocannons?.[0]??pose(r,v,'cannon');
  const roof=tank?pose(r,v,'remote'):v.machineGun?pose(r,v,'mg'):null;
  const coax=tank?pose(r,v,'coax'):null;
  const drawProfile=tank?drawTankSideProfile:drawIfvSideProfile;
@@ -81,7 +82,8 @@ function drawGround(r,v,profile,tank){
  const wreckOpacity=wreckAge===null?1:remainsOpacity(wreckAge,ARMOR_WRECK_DURATION),c=r.ctx;
  if(wreckOpacity>0&&wreckOpacity<1){c.save();c.globalAlpha=wreckOpacity;}
  const originalSource=v.supportFaction==='wp'&&r.assets?.pacificVehicleSources?.[profile.model];
- const draw=referenceSource?surface=>drawReferenceGroundArtwork(surface,registered,profile.model,cannon,coax,roof,dead,health)
+ const draw=v.bannerTruck?surface=>drawRedTruck(surface,v,dead,health)
+  :referenceSource?surface=>drawReferenceGroundArtwork(surface,registered,profile.model,cannon,coax,roof,dead,health)
   :originalSource?surface=>drawPacificGroundArtwork(surface,v,profile.model,cannon,coax,roof,dead)
   :surface=>drawProfile(surface,v,{model:profile.model,cannon,coax,autocannons,roof,facing,dead,health,scale,upperTrackStep});
  const appearance=wreckOpacity?(r.outlinedUnitArt?r.outlinedUnitArt(v,draw,true):draw(r)):null;
@@ -260,13 +262,14 @@ function drawVehicleDamageEffects(r,v,profile,facing,visualScale,dead,health,tan
   }
   if(report.burning)armorBurningVent(r,x,v.z,time,visualScale,fireStrength,vent);
  }
- if(wreckAge!==null&&wreckAge<WRECK_BLAST_SECONDS){
+ if(!v.bannerTruck&&wreckAge!==null&&wreckAge<WRECK_BLAST_SECONDS){
   report.blast=true;drawArmorDestruction(r,v,visualScale,wreckAge,tank,report);
  }
  c.restore();
 }
 
 export function drawFactionBradley(r,v){
+ if(v.bannerTruck)return drawGround(r,v,{model:'RedTruck',wheels:3,vent:-24},false);
  return drawGround(r,v,(ground[v.supportFaction]??ground.us).armor,false);
 }
 

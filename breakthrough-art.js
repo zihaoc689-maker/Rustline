@@ -342,6 +342,13 @@ export function drawBreachPoster(c,assets,faction,defending,ratio,pal,rnd){
  }
  drop(362,142,17);drop(422,177,23);drop(555,125,13);drop(507,146,9);
  function tile(key,action,frame,x,y,k,dim=0){
+  if(key.startsWith('BrokenBanner/')&&assets.bannerArt){
+   const name=key.endsWith('/M240')?'rocket':key.endsWith('/M7')?'rifle':k>4?'heavy':'rifle';
+   const image=assets.bannerArt[name],height=Math.round(k*(name==='rifle'?44:49)*ratio),width=Math.round(height*image.width/image.height/ratio);
+   c.save();if(dim)c.filter='brightness('+dim+') sepia(0.15)';
+   c.drawImage(image,Math.round(x-width*.47),y-height,width,height);
+   c.restore();return;
+  }
   const pacific=key.startsWith('Pacific/');
   const data=pacific?assets.pacificManifest:assets;
   const seq=data.animations[key]?.[action]??data.animations[key]?.idle;

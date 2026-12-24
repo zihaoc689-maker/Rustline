@@ -1,7 +1,7 @@
 {
   "name": "rustline-pixel",
   "productName": "铁锈前线",
-  "version": "3.0.8",
+  "version": "3.1.5",
   "private": true,
   "type": "module",
   "description": "原创像素画风的 2.5D 战术战斗游戏",

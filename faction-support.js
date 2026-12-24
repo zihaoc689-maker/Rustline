@@ -1,3 +1,4 @@
+import {BANNER,BANNER_SKILLS} from './banner-rules.js';
 import {COALITION_ARMOR_ROUTE} from './battle-rules.js';
 import {PACIFIC_SUPPORT_RULES} from './pacific-support.js';
 import {ARMOR_CONFLICT_RULES,usesPersistentArmorSupport} from './game-modes.js';
@@ -21,6 +22,7 @@ export const ABRAMS_PERK_RULES=Object.freeze({
 });
 
 const models=Object.freeze({
+ BrokenBanner:Object.freeze({key:BANNER.KEY}),
  Russia:Object.freeze({key:'ru',armor:'BMPT 坦克支援车',tank:'T-90M 主战坦克',a10:'苏-25 双机扫射',incendiary:'苏-34 温压弹空袭'}),
  Europe:Object.freeze({key:'eu',armor:'CV90 步兵战车',tank:'豹 2 主战坦克',a10:'台风集束轰炸',incendiary:'阵风追踪导弹空袭'}),
  Pacific:Object.freeze({key:'wp',armor:'游骑突击车',tank:'飞驰轻坦',a10:'双线烟幕',incendiary:'火力掩护'}),
@@ -39,7 +41,7 @@ const pacificSkills=Object.freeze({
 const armorAdvance='沿指定纵深推进，前方压力大时会短暂停车交火，友军推进顺利时可继续深入。';
 const armorRetreat='撤退时朝有效敌军先后发射 2 枚导弹。';
 const russiaRocketSupport=Object.freeze({attackPattern:SU25_PATTERN,shape:'rectangle',description:'框选矩形区域。两架苏-25 依次入场，以密集的火箭弹覆盖整个选区。'});
-const russiaAirSupport=Object.freeze({attackPattern:'thermobaric',shape:'three-circles',description:'指定三片区域。三架苏-34 各投一枚温压弹，爆燃后的冲击波将步兵和普通怪物震飞。命中的步兵、怪物和载具失能 3 秒，对载具造成 3 倍伤害。'});
+const russiaAirSupport=Object.freeze({attackPattern:'thermobaric',shape:'three-circles',description:'指定三片区域。三架苏-34 各投一枚温压弹，爆燃后的冲击波将步兵和普通怪物震飞。命中的步兵、怪物和载具基础失能 4 秒，对载具造成 3 倍伤害。'});
 const europeanAirSupport=Object.freeze({
  a10:Object.freeze({attackPattern:'typhoon-cluster',shape:'rectangle',description:'框选矩形。两架台风平飞掠过，每架投放 2 枚集束弹，子弹药随机散落在选区四角，每枚触地爆炸时触发震屏。'}),
  incendiary:Object.freeze({attackPattern:'rafale-guided',shape:'point',description:'指定搜索中心。每架阵风携带 6 枚追踪导弹，分散锁定敌方目标，优先瞄准坦克和装甲车。每次命中爆炸时触发震屏。'}),
@@ -125,6 +127,16 @@ const tankPassives=Object.freeze({
   ['韧性底盘',`各项减速幅度降低 ${percent(1-passiveRules.leopardResilientChassisSlowStrengthMultiplier)}，新受到的履带减速和载具失能时间缩短 ${percent(1-passiveRules.leopardResilientChassisDurationMultiplier)}。受履带或燃烧减速时显示徽标。`],
   ['紧急维修',`生命值低于 ${percent(passiveRules.leopardEmergencyRepairThreshold)} 时启动，在 ${passiveRules.leopardEmergencyRepairSeconds} 秒内恢复最大生命值的 ${percent(passiveRules.leopardEmergencyRepairFraction)}，冷却 ${passiveRules.leopardEmergencyRepairCooldown} 秒。`],
  ]),
+ bb:tankPassiveGroups([
+  ['改装榴弹','主炮爆炸半径扩大至 300，伤害降低 10%。'],
+  ricochet(),
+ ],[
+  ['稳架射击','停车时主炮散布缩小 20%，车顶亮起金色枪架。'],
+  ['抢占先机','主炮射速提高 15%。'],
+ ],[
+  ['紧急撤离','移速提高 15%。'],
+  ['拆件抢修','脱战自动维修时，车顶亮起绿色扳手，维修速度提高 50%。恢复至 30% 后加速结束。'],
+ ]),
  wp:tankPassiveGroups([
   ['主动防御',`拦截各方向来袭的常规坦克主炮弹、CV90 和布莱德利主炮弹以及导弹。距装甲命中点不足 ${ztzRules.SHELL_MIN_LAUNCH_DISTANCE} 游戏单位射出的炮弹、豹 2 暴击炮弹与艾布拉姆斯贫铀弹可穿过主动防御。进场携带 ${ztzRules.DEFENSE_INITIAL_CHARGES} 发，最多储备 ${ztzRules.DEFENSE_CAPACITY} 发，每 ${ztzRules.RECHARGE_SECONDS} 秒补 1 发。`],
   ['战场维修',`连续 3 秒未损失生命值后开始自动维修，最高恢复至最大生命值的 ${percent(ztzRules.FIELD_REPAIR_CAP)}。`],
@@ -153,6 +165,7 @@ export function factionSupportDefinition(game,team,kind,definition,ownerFaction)
  const factionKey=profile?.key??'us';
  const vehiclePassive=kind==='tank'?tankPassives[factionKey]:kind==='armor'?armorPassives[factionKey]:null;
  const spec=vehiclePassive?{...definition,vehiclePassive}:definition;
+ if(faction===BANNER.FACTION&&Object.hasOwn(BANNER_SKILLS,kind))return {...spec,...BANNER_SKILLS[kind]};
  if(faction==='Pacific'&&kind!=='armor'&&Object.hasOwn(pacificSkills,kind))return {...spec,...pacificSkills[kind]};
  if(faction==='Europe'&&kind==='missile')return {...definition,label:'力场护盾',targeted:false,effectKind:'forcefield',
   forcefieldFraction:FORCEFIELD_RULES.HEALTH_FRACTION,
@@ -197,6 +210,14 @@ export function tankCriticalHealthActive(vehicle){
 
 function tankHighHealthActive(vehicle){
  return vehicle.kind==='tank'&&vehicle.maxHp>0&&vehicle.hp>vehicle.maxHp*VEHICLE_PASSIVE_RULES.tankHighHealthFraction;
+}
+
+export function ironSteadyShotActive(vehicle){
+ return vehicle.supportFaction===BANNER.KEY&&tankHighHealthActive(vehicle)&&!vehicle.moving;
+}
+
+export function ironSalvageEligible(vehicle){
+ return vehicle.supportFaction===BANNER.KEY&&tankCriticalHealthActive(vehicle);
 }
 
 export function abramsEscortActive(vehicle){

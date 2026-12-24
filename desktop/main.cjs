@@ -15,7 +15,14 @@ const heavySmoke=smoke&&process.argv.includes('--smoke-test-heavy');
 const armorBalanceSmoke=smoke&&process.argv.includes('--smoke-test-armor-balance');
 const airTuningSmoke=smoke&&process.argv.includes('--smoke-test-air-tuning');
 const combat288Smoke=smoke&&process.argv.includes('--smoke-test-combat-288');
-const playtest308Smoke=smoke&&process.argv.includes('--smoke-test-v308');
+const playtest315Smoke=smoke&&process.argv.includes('--smoke-test-v315');
+const playtest314Smoke=playtest315Smoke||smoke&&process.argv.includes('--smoke-test-v314');
+const playtest313Smoke=playtest314Smoke||smoke&&process.argv.includes('--smoke-test-v313');
+const playtest312Smoke=playtest313Smoke||smoke&&process.argv.includes('--smoke-test-v312');
+const playtest311Smoke=playtest312Smoke||smoke&&process.argv.includes('--smoke-test-v311');
+const playtest310Smoke=playtest311Smoke||smoke&&process.argv.includes('--smoke-test-v310');
+const playtest309Smoke=playtest310Smoke||smoke&&process.argv.includes('--smoke-test-v309');
+const playtest308Smoke=playtest309Smoke||smoke&&process.argv.includes('--smoke-test-v308');
 const playtest307Smoke=playtest308Smoke||smoke&&process.argv.includes('--smoke-test-v307');
 const playtest306Smoke=playtest307Smoke||smoke&&process.argv.includes('--smoke-test-v306');
 const playtest305Smoke=playtest306Smoke||smoke&&process.argv.includes('--smoke-test-v305');
@@ -61,7 +68,7 @@ function menu(){
   ]},
   {label:'帮助',submenu:[
    {label:'操作说明',click:()=>dialog.showMessageBox(window,{type:'info',title:'铁锈前线 · 操作',message:'WASD / 方向键：地面移动\n默认快速移动　C / Ctrl：蹲伏\n鼠标：瞄准　左键：射击　空格：近战\nR：换弹　H：自疗　E：救援\nF：掩体 / PK / 补给换枪，移动可脱离掩体\n长按 Q：指令转盘，移向指令后松开\nB：本方战术支援　L：战地后勤　G：手雷　Tab：短按观战，长按战术地图　M：战局设置　Esc：暂停 / 音乐\n滚轮：镜头缩放　右键：拖动镜头',detail:'每处掩体最多两人；补给站冷却8秒。冲锋、撤退、附近跟随持续18秒，三名后方机枪手留守。坚守、转移、集火、救援需点选目标。本游戏离线运行，设置保存在 AppData\\Roaming\\RustlinePixel。'})},
-   {label:'关于铁锈前线',click:()=>dialog.showMessageBox(window,{type:'info',title:'铁锈前线',message:'铁锈前线 · 像素版 3.08',detail:'在部署界面点击「检查更新」，即可获取 GitHub 正式版。离线时仍能正常游戏。'})}
+   {label:'关于铁锈前线',click:()=>dialog.showMessageBox(window,{type:'info',title:'铁锈前线',message:'铁锈前线 · 像素版 3.15',detail:'在部署界面点击「检查更新」，即可获取 GitHub 正式版。离线时仍能正常游戏。'})}
   ]}
  ]));
 }
@@ -627,10 +634,10 @@ async function createWindow(){
    let playtest;
    try{
     if(!state?.ready)throw Error('Game resources did not finish loading');
-    playtest=await require(playtest308Smoke?'./playtest308.cjs':playtest307Smoke?'./playtest307.cjs':playtest306Smoke?'./playtest306.cjs':playtest304Smoke?'./playtest304.cjs':playtest303Smoke?'./playtest303.cjs':playtest302Smoke?'./playtest302.cjs':playtest301Smoke?'./playtest301.cjs':playtest300Smoke?'./playtest300.cjs':playtest299Smoke?'./playtest299.cjs':playtest298Smoke?'./playtest298.cjs':playtest297Smoke?'./playtest297.cjs':playtest296Smoke?'./playtest296.cjs':playtest295Smoke?'./playtest295.cjs':playtest294Smoke?'./playtest294.cjs':playtest293Smoke?'./playtest293.cjs':playtest292Smoke?'./playtest292.cjs':playtest291Smoke?'./playtest291.cjs':'./playtest290.cjs')(window,testOutput);
+    playtest=await require(playtest315Smoke?'./playtest315.cjs':playtest314Smoke?'./playtest314.cjs':playtest313Smoke?'./playtest313.cjs':playtest312Smoke?'./playtest312.cjs':playtest311Smoke?'./playtest311.cjs':playtest310Smoke?'./playtest310.cjs':playtest309Smoke?'./playtest309.cjs':playtest308Smoke?'./playtest308.cjs':playtest307Smoke?'./playtest307.cjs':playtest306Smoke?'./playtest306.cjs':playtest304Smoke?'./playtest304.cjs':playtest303Smoke?'./playtest303.cjs':playtest302Smoke?'./playtest302.cjs':playtest301Smoke?'./playtest301.cjs':playtest300Smoke?'./playtest300.cjs':playtest299Smoke?'./playtest299.cjs':playtest298Smoke?'./playtest298.cjs':playtest297Smoke?'./playtest297.cjs':playtest296Smoke?'./playtest296.cjs':playtest295Smoke?'./playtest295.cjs':playtest294Smoke?'./playtest294.cjs':playtest293Smoke?'./playtest293.cjs':playtest292Smoke?'./playtest292.cjs':playtest291Smoke?'./playtest291.cjs':'./playtest290.cjs')(window,testOutput);
    }catch(error){playtest={ok:false,error:String(error),stack:error.stack};}
-   const report={mode:playtest308Smoke?'playtest-308':playtest307Smoke?'playtest-307':playtest306Smoke?'playtest-306':playtest305Smoke?'playtest-305':playtest304Smoke?'playtest-304':playtest303Smoke?'playtest-303':playtest302Smoke?'playtest-302':playtest301Smoke?'playtest-301':playtest300Smoke?'playtest-300':playtest299Smoke?'playtest-299':playtest298Smoke?'playtest-298':playtest297Smoke?'playtest-297':playtest296Smoke?'playtest-296':playtest295Smoke?'playtest-295':playtest294Smoke?'playtest-294':playtest293Smoke?'playtest-293':playtest292Smoke?'playtest-292':playtest291Smoke?'playtest-291':'playtest-290',checkedAt:new Date().toISOString(),runtime:process.versions.electron,version:app.getVersion(),...state,
-    playtest,consoleErrors:smokeErrors,ok:playtest.ok&&app.getVersion()==='3.0.8'&&!state?.errors?.length&&!smokeErrors.length};
+   const report={mode:playtest315Smoke?'playtest-315':playtest314Smoke?'playtest-314':playtest313Smoke?'playtest-313':playtest312Smoke?'playtest-312':playtest311Smoke?'playtest-311':playtest310Smoke?'playtest-310':playtest309Smoke?'playtest-309':playtest308Smoke?'playtest-308':playtest307Smoke?'playtest-307':playtest306Smoke?'playtest-306':playtest305Smoke?'playtest-305':playtest304Smoke?'playtest-304':playtest303Smoke?'playtest-303':playtest302Smoke?'playtest-302':playtest301Smoke?'playtest-301':playtest300Smoke?'playtest-300':playtest299Smoke?'playtest-299':playtest298Smoke?'playtest-298':playtest297Smoke?'playtest-297':playtest296Smoke?'playtest-296':playtest295Smoke?'playtest-295':playtest294Smoke?'playtest-294':playtest293Smoke?'playtest-293':playtest292Smoke?'playtest-292':playtest291Smoke?'playtest-291':'playtest-290',checkedAt:new Date().toISOString(),runtime:process.versions.electron,version:app.getVersion(),...state,
+    playtest,consoleErrors:smokeErrors,ok:playtest.ok&&app.getVersion()==='3.1.5'&&!state?.errors?.length&&!smokeErrors.length};
    fs.writeFileSync(path.join(testOutput,'desktop-smoke.json'),JSON.stringify(report,null,2));app.exit(report.ok?0:1);return;
   }
   if(playtest289Smoke){
@@ -3595,7 +3602,7 @@ async function createWindow(){
     const {g,until,enemy}=scene('Russia'),rules=THERMOBARIC_RULES;
     const areas=[{x:x-720,z:z-110},{x,z:z+200},{x:x+720,z:z-90}],point=areas[0];
     const outerDistance=450;
-    const hit=enemy(point.x,point.z),outer=enemy(point.x-outerDistance,point.z),outside=enemy(point.x-535,point.z),ally=enemy(point.x,point.z+15,0);
+    const hit=enemy(point.x,point.z),outer=enemy(point.x-outerDistance,point.z),outside=enemy(point.x-rules.RADIUS-15,point.z),ally=enemy(point.x,point.z+15,0);
     const tank=g.spawnUnit(1,{x:point.x,z:point.z,kind:'tank'});tank.hp=tank.maxHp=150000;
     const paid=g.requestSupport(0,'incendiary',{areas}).ok,s=g.supports[0],first=s.areas[0];
     const voiceEvent=g.events.find(e=>e.type==='supportArrived');
@@ -3606,18 +3613,18 @@ async function createWindow(){
     const burstDamage=hit.maxHp-hit.hp,armoredBurst=tank.maxHp-tank.hp,quietBeforeWave=outer.hp===outer.maxHp&&s.impacts===1&&!first.waveStarted;
     const burstLaunch=hit.velocity.h>0&&hit.h>0,burstDisableEnd=tank.disabledUntil;
     let flash;
-    images.thermobaricFireball=battle160(g,'苏-34 · 温压弹爆燃','高亮火球 · 爆燃半径 190',p=>{flash=drawFactionIncendiaryAirstrike(p,s).bursts.find(b=>b.id===first.burstId);},point.x,point.z+130);
+    images.thermobaricFireball=battle160(g,'苏-34 · 温压弹爆燃','高亮火球 · 爆燃半径 218.5',p=>{flash=drawFactionIncendiaryAirstrike(p,s).bursts.find(b=>b.id===first.burstId);},point.x,point.z+130);
     until(at+.45);
     let effects;
-    images.thermobaric=battle160(g,'苏-34 · 温压弹冲击波','冲击前沿推开烟尘 · 最大半径 520',p=>{effects=drawFactionIncendiaryAirstrike(p,s);},point.x,point.z+130);
-    const wave=effects.bursts.find(b=>b.id===first.burstId),waveAdvancing=wave?.waveRadius>190&&wave.waveRadius<outerDistance&&outer.hp===outer.maxHp;
+    images.thermobaric=battle160(g,'苏-34 · 温压弹冲击波','冲击前沿推开烟尘 · 最大半径 598',p=>{effects=drawFactionIncendiaryAirstrike(p,s);},point.x,point.z+130);
+    const wave=effects.bursts.find(b=>b.id===first.burstId),waveAdvancing=wave?.waveRadius>rules.BURST_RADIUS&&wave.waveRadius<outerDistance&&outer.hp===outer.maxHp;
     until(at+.68);
     const afterWave=[hit,outer,tank].map(u=>u.maxHp-u.hp),waveDamage=rules.WAVE_INFANTRY_DAMAGE*(1-(1-rules.EDGE_DAMAGE_MULTIPLIER)*outerDistance/rules.RADIUS);
     const armorFactor=TANK_RULES.BLAST_MULTIPLIER*.8*rules.VEHICLE_DAMAGE_MULTIPLIER;
     const escort=ABRAMS_PERK_RULES.ESCORT_DAMAGE_MULTIPLIER;
     const firstComplete=first.waveComplete&&Math.abs(afterWave[0]-(rules.BURST_INFANTRY_DAMAGE+rules.WAVE_INFANTRY_DAMAGE)*escort)<1e-6&&Math.abs(afterWave[1]-waveDamage)<1e-6&&Math.abs(afterWave[2]-(rules.BURST_INFANTRY_DAMAGE+rules.WAVE_INFANTRY_DAMAGE)*armorFactor)<1e-6;
     const waveLaunch=outer.velocity.h>0&&outer.h>0;
-    const deadline=tank.disabledUntil,disabledAtImpact=Math.abs(burstDisableEnd-at-3)<1e-6&&Math.abs(deadline-at-rules.WAVE_DELAY_SECONDS-3)<1e-6;
+    const deadline=tank.disabledUntil,disabledAtImpact=Math.abs(burstDisableEnd-at-4)<1e-6&&Math.abs(deadline-at-rules.WAVE_DELAY_SECONDS-4)<1e-6;
     const beforeDrive=tank.x,drive={x:1,fire:true,aim:{x:tank.x+780,z:tank.z}};
     updateTank(g,tank,1/60,drive);
     const held=tank.x===beforeDrive&&!tank.moving&&tank.cannonShots===0&&tank.coaxShots===0&&tank.remoteShots===0;
@@ -3642,15 +3649,15 @@ async function createWindow(){
     const pick=normalizeIncendiaryTarget({areas:[raw.areas[0]]},edge,{partial:true,attackPattern:'thermobaric'}).areas[0];
     const edgePaid=edge.requestSupport(0,'incendiary',raw).ok,edgeStrike=edge.supports[0];
     const rings=[];
-    images.thermobaricTargeting=battle160(edge,'苏-34 · 温压弹覆盖预览','内圈爆燃 190 · 外圈冲击波 520',p=>{
+    images.thermobaricTargeting=battle160(edge,'苏-34 · 温压弹覆盖预览','内圈爆燃 218.5 · 外圈冲击波 598',p=>{
      p.groundRect(pick.x,pick.z,1060,1060,'#32464a','#556c68');
      p.supportTarget={...pick,kind:'incendiary',attackPattern:'thermobaric',radius:rules.RADIUS,areas:[],valid:true};
      const drawRing=p.groundRing.bind(p);p.groundRing=(px,pz,radius,...style)=>{rings.push(radius);drawRing(px,pz,radius,...style);};
      p.targeting();
     },pick.x,pick.z+180);
-    const edgeOk=edgePaid&&pick.x===530&&pick.z===530&&edgeStrike.areas[0].x===pick.x&&edgeStrike.areas[0].z===pick.z&&edgeStrike.areas.every(a=>a.radius===520)&&rings.join(',')==='520,190';
+    const edgeOk=edgePaid&&pick.x===608&&pick.z===608&&edgeStrike.areas[0].x===pick.x&&edgeStrike.areas[0].z===pick.z&&edgeStrike.areas.every(a=>a.radius===598)&&rings.join(',')==='598,218.5';
     const visual={fireball:flash?.fireballRadius,waveRadius:wave?.waveRadius,wavePatches:wave?.wavePatches,plumes:wave?.plumes};
-    const visualOk=flash?.flash&&visual.fireball>190&&visual.wavePatches>0&&waveAdvancing;
+    const visualOk=flash?.flash&&visual.fireball>rules.BURST_RADIUS&&visual.wavePatches>0&&waveAdvancing;
     const coverage={burst:rules.BURST_RADIUS,wave:rules.RADIUS,delay:rules.WAVE_DELAY_SECONDS,expansion:rules.WAVE_SECONDS};
     return {pattern:s.attackPattern,formation:s.planes.map(p=>p.aircraft),visibleBomb,coverage,burstDamage,armoredBurst,visual,afterWave,waves,bursts,releases,shakes:impulses.length,shakeSettings,shakePeak,clean,edge:{point:pick,rings,ok:edgeOk},voiceEvent,cueEvents,burstLaunch,waveLaunch,disabledAtImpact,held,expires,
      ok:paid&&g.state.support.spent[0]===300&&g.state.support.readyAt[0].incendiary===65&&s.attackPattern==='thermobaric'&&s.planes.length===3&&s.planes.every(p=>p.aircraft==='Su-34')&&visibleBomb&&Math.abs(burstDamage-rules.BURST_INFANTRY_DAMAGE*escort)<1e-6&&Math.abs(armoredBurst-rules.BURST_INFANTRY_DAMAGE*armorFactor)<1e-6&&quietBeforeWave&&firstComplete&&waves===3&&bursts===3&&releases===3&&shakeOk&&clean&&edgeOk&&visualOk};
@@ -3906,13 +3913,13 @@ async function createWindow(){
    return {oldClipSkipped,played,levels,rates,ok:oldClipSkipped&&played.length===3&&played.every(Boolean)&&levels.every((n,i)=>Math.abs(n-expectedLevels[i])<1e-6)&&rates.every((n,i)=>Math.abs(n-expectedRates[i])<1e-6)};
   })()`,true);
   const russianStrike169=factionMenu150.strikeCards.Russia;
-  const updatedCards169=factionMenu150.cards.Russia.incendiary.includes('苏-34 温压弹空袭')&&['爆燃半径 190','冲击半径 520'].every(fact=>russianStrike169.detail.includes(fact))&&russianStrike169.description.includes('冲击波')&&factionMenu150.strikeCards.US.detail.includes('火区 16 秒')&&russianCards168.tank.includes('主炮爆炸半径 200，对载具伤害提高 30%')&&factionMenu150.armorDescriptions.Russia.includes('优先攻击敌方载具');
+  const updatedCards169=factionMenu150.cards.Russia.incendiary.includes('苏-34 温压弹空袭')&&['爆燃半径 218.5','冲击半径 598'].every(fact=>russianStrike169.detail.includes(fact))&&russianStrike169.description.includes('冲击波')&&factionMenu150.strikeCards.US.detail.includes('火区 16 秒')&&russianCards168.tank.includes('主炮爆炸半径 200，对载具伤害提高 30%')&&factionMenu150.armorDescriptions.Russia.includes('优先攻击敌方载具');
   const armorAndThermobaric169={t90:t90168,bmpt:bmpt168,cv90:capture160.cv90,thermobaric:thermobaric169,audio:thermobaricAudio169,cards:russianStrike169,
    ok:t90168.ok&&bmpt168.ok&&capture160.cv90.ok&&thermobaric169.ok&&thermobaricAudio169.ok&&updatedCards169};
   const thermobaricPolish170={strike:thermobaric169,audio:thermobaricAudio169,cards:russianStrike169,
    ok:thermobaric169.ok&&thermobaricAudio169.ok&&updatedCards169};
   const armorEffects171={thermobaric:thermobaric169,leopard:capture160.leopard,remains:capture160.remains,
-   ok:thermobaricPolish170.ok&&thermobaric169.coverage.wave===520&&thermobaric169.burstDamage===272&&thermobaric169.afterWave[0]===935&&thermobaric169.afterWave[2]===1320&&thermobaric169.burstLaunch&&thermobaric169.waveLaunch&&thermobaric169.disabledAtImpact&&thermobaric169.held&&thermobaric169.expires&&['载具伤害 ×3','失能 3 秒'].every(fact=>russianStrike169.detail.includes(fact))&&capture160.leopard.ok&&capture160.remains.ok};
+   ok:thermobaricPolish170.ok&&thermobaric169.coverage.wave===598&&thermobaric169.burstDamage===272&&thermobaric169.afterWave[0]===935&&thermobaric169.afterWave[2]===1320&&thermobaric169.burstLaunch&&thermobaric169.waveLaunch&&thermobaric169.disabledAtImpact&&thermobaric169.held&&thermobaric169.expires&&['载具伤害 ×3','失能 4 秒'].every(fact=>russianStrike169.detail.includes(fact))&&capture160.leopard.ok&&capture160.remains.ok};
   const tankDefense172={repair:repairingTank148,ricochet:capture160.ricochet,
    ok:tankReverseWelding149.ok&&repairingTank148.parkedFiring&&capture160.ricochet.ok&&usCards167.tank.includes('15% 概率弹开炮弹')};
   const tankDefenseCards179={us:usCards167.tank,ru:russianCards168.tank,eu:europeCards166.tank};

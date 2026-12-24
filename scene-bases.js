@@ -5,7 +5,8 @@ const depots={
  US:['#9f895e','#c9b68d','#62543c','#8c8062','US'],
  Russia:['#626d4a','#929a74','#434c37','#978665','RU'],
  Europe:['#536d78','#91a4b2','#33424e','#8295a6','EU'],
- Pacific:['#b69e6d','#d1c69d','#6a6842','#737946','WP']
+ Pacific:['#b69e6d','#d1c69d','#6a6842','#737946','WP'],
+ BrokenBanner:['#80634d','#d4aa76','#463632','#a84031','BB']
 };
 const owner=(g,o)=>o.ownerFaction||(o.team===0?g.config.leftFaction:g.config.rightFaction)||'US';
 export function movingFlag(r,x,z,h,sign,width,height,color,id=0){
@@ -101,7 +102,10 @@ export function depotArt(r,o,col){
   L(-36,-66,-44,-48,shade,4);L(28,-66,36,-48,shade,4);
   R(-54,-55,109,10,main);
   for(const a of [-1,1])B(a*34-12,-36,25,34,alt,hi,shade);
-  if(faction==='Pacific')for(let i=0;i<20;i++){
+  if(faction==='BrokenBanner'){
+   R(-32,-63,63,13,alt);
+   for(const x of [-9,1])L(x,-53,x+7,-60,'#ffefd9',4);
+  }else if(faction==='Pacific')for(let i=0;i<20;i++){
    const u=Math.floor(noise(12,i)*11)*7-36,v=-70+(i%3)*6;
    R(u,v,7+(i%2)*6,6,i%3?alt:hi);
   }else{R(-33,-57,66,3,hi);R(-29,-52,58,2,shade);}

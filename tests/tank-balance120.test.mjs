@@ -25,11 +25,11 @@ test('the tank main shell flies before delivering one stronger payload and reach
  const allyHp=ally.hp,hitCounts=new Map(),hit=g.hit.bind(g);g.hit=(u,...args)=>{hitCounts.set(u.id,(hitCounts.get(u.id)||0)+1);return hit(u,...args);};
  assert.equal(fireAtInfantry(g,tank.cannon,victim),true);const shell=g.bullets[0];assert.equal(shell.damage,860);assert.equal(shell.blastRadius,260);assert.equal(shell.speed,3375);assert.equal(shell.speed,BULLET_SPEEDS.AbramsCannon);assert.equal(victim.hp,10000);
  g.updateBullets(.1);assert.equal(victim.hp,10000);assert.ok(shell.distance>0);
- g.updateBullets(1);assert.equal(victim.hp,9140);near(splash.hp,10000-860*(1-200/260));near(edge.hp,10000-860*.2);assert.equal(outside.hp,10000);assert.equal(ally.hp,allyHp);assert.equal(immune.hp,10000);
+ g.updateBullets(1);assert.equal(victim.hp,9570);near(splash.hp,10000-430*(1-200/260));near(edge.hp,10000-430*.2);assert.equal(outside.hp,10000);assert.equal(ally.hp,allyHp);assert.equal(immune.hp,10000);
  assert.ok(g.events.some(e=>e.type==='bulletImpact'&&e.targetId===victim.id));
  assert.equal(hitCounts.get(victim.id),1);assert.equal(hitCounts.get(splash.id),1);assert.equal(hitCounts.get(edge.id),1);assert.ok(splash.hp>victim.hp,'blast falloff remains active');
  assert.equal(g.effects.filter(e=>e.type==='cannonExplosion').length,1);assert.equal(g.effects.find(e=>e.type==='cannonExplosion').radius,260);assert.equal(g.bullets.length,0);
- g.updateBullets(2);assert.equal(victim.hp,9140);assert.equal(hitCounts.get(victim.id),1,'an expired shell cannot apply the enlarged damage twice');
+ g.updateBullets(2);assert.equal(victim.hp,9570);assert.equal(hitCounts.get(victim.id),1,'an expired shell cannot apply the enlarged damage twice');
 });
 
 test('the stronger coaxial round still hits only one enemy after real flight',()=>{

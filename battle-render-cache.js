@@ -108,7 +108,7 @@ function settledPose(r,u){
  if(!pose)return;
  const f=r.frame(pose.key,pose.anim,pose.time,pose.rate,pose.progress);
  if(!f)return;
- return {frame:f,atlas:pose.key.startsWith('Pacific/')?r.assets.pacificAtlas:r.assets.atlas,
+ return {frame:f,atlas:pose.key.startsWith('BrokenBanner/')?r.assets.bannerAtlas:pose.key.startsWith('Pacific/')?r.assets.pacificAtlas:r.assets.atlas,
   sx:pose.scaleX,sy:pose.scaleY,facing:pose.facing,ground:u.supportRole==='heavy'?pose.scaleX/INFANTRY_SPRITE_SCALE:1};
 }
 export function drawRemains(r,u,opacity){

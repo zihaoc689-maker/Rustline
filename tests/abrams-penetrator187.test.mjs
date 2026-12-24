@@ -96,14 +96,14 @@ test('one penetrator hits mixed troops and armor along its full flight and count
  assert.ok(game.bullets.includes(round));
  assert.equal(game.traces.length,0);
  assert.ok(round.distance>round.aimDistance);
- near(first.maxHp-first.hp,round.damage);
+ near(first.maxHp-first.hp,round.damage*.5);
  game.updateBullets(.001);
- near(first.maxHp-first.hp,round.damage);
+ near(first.maxHp-first.hp,round.damage*.5);
  game.updateBullets(.8);
  assert.equal(game.bullets.length,0);
- near(armor.maxHp-armor.hp,round.damage*TANK_RULES.BLAST_MULTIPLIER);
- near(ifv.maxHp-ifv.hp,round.damage*BRADLEY_RULES.BLAST_MULTIPLIER);
- near(last.maxHp-last.hp,round.damage*.6);
+ near(armor.maxHp-armor.hp,round.damage*1.5*TANK_RULES.BLAST_MULTIPLIER);
+ near(ifv.maxHp-ifv.hp,round.damage*1.5*BRADLEY_RULES.BLAST_MULTIPLIER);
+ near(last.maxHp-last.hp,round.damage*.5*.6);
  for(const u of [friend,offAxis,outside])assert.equal(u.hp,u.maxHp);
  assert.equal(downed.bleedTime,bleedTime);
  assert.deepEqual(round.hitUnitIds,[first.id,armor.id,ifv.id,last.id]);
@@ -156,7 +156,7 @@ test('the thicker penetrator clips its launch and sweeps enemies on either side 
  near(round.dz,0);
  game.updateBullets(.8);
  assert.deepEqual(round.hitUnitIds,[close.id,far.id]);
- for(const u of [close,far])near(u.maxHp-u.hp,round.damage);
+ for(const u of [close,far])near(u.maxHp-u.hp,round.damage*.5);
  for(const u of [miss,ally])assert.equal(u.hp,u.maxHp);
  assert.equal(downed.bleedTime,bleedTime);
 });
@@ -170,7 +170,7 @@ test('forcefields absorb the direct hit without stopping the Abrams penetrator',
  game.updateBullets(.4);
  assert.equal(front.forcefield.hp,0);
  assert.equal(front.hp,front.maxHp);
- assert.equal(rear.maxHp-rear.hp,round.damage);
+ assert.equal(rear.maxHp-rear.hp,round.damage*.5);
  assert.equal(game.events.filter(e=>e.type==='forcefieldBreak').length,1);
 });
 
@@ -197,8 +197,8 @@ test('the special round ignores occupied crates and rear sandbags without damage
  assert.equal(crate.hp,crate.maxHp);
  assert.equal(sandbag.hp,sandbag.maxHp);
  assert.equal(occupant.hp,occupant.maxHp);
- assert.equal(first.hp,first.maxHp-round.damage);
- assert.equal(between.hp,between.maxHp-round.damage);
+ assert.equal(first.hp,first.maxHp-round.damage*.5);
+ assert.equal(between.hp,between.maxHp-round.damage*.5);
  assert.equal(behind.hp,behind.maxHp);
  assert.equal(game.bullets.length,0);
  const contacts=game.events.filter(e=>e.type==='bulletImpact');

@@ -1,3 +1,4 @@
+import {runnerDiveFrame} from './runner-dive.js';
 import {HEAVY_INFANTRY_HEIGHT_SCALE,HEAVY_INFANTRY_WIDTH_SCALE} from './battle-rules.js';
 import {INFANTRY_ANIMATION_FPS,INFANTRY_GAIT_TRAVEL,INFANTRY_MASK_ANIMATIONS,INFANTRY_MASKS,INFANTRY_THROW} from './infantry-silhouette-data.js';
 import {groundPerspective,tankBoreRoot,tankBoreSlot,VEHICLE_AIM_RULES} from './vehicle-aim.js';
@@ -138,6 +139,14 @@ export function infantrySpritePose(u,gameTime=0,teamFaction,mapDepth=1140,includ
  if(!u||u.kind&&u.kind!=='human')return undefined;
  const factionName=u.faction||'Normal',faction=INFANTRY_MASK_ANIMATIONS[`${factionName}/Action`]?factionName:'Normal';
  const weapon=u.mounted?'PK':u.weapon||'AK',heavy=u.supportRole==='heavy',dead=u.hp<=0||u.state==='death';
+ if(u.supportRole==='runner'&&faction==='BrokenBanner'){
+  const key='BrokenBanner/Runner',anim=dead?'death':u.moving?'run':'idle';
+  const time=dead?u.animTime??u.deadTime??0:gameTime,progress=anim==='run'?u.gaitPhase:undefined;
+  const facing=u.moving&&u.gaitFacing||u.facing||1;
+  const dive=!dead&&u.pounce?runnerDiveFrame(u.pounce.progress):null;
+  return {key,anim,bodyAnim:anim,time,rate:1,progress,layered:false,scaleX:INFANTRY_SPRITE_SCALE,
+   scaleY:INFANTRY_SPRITE_SCALE,facing,footFacing:facing,dive,silhouette:dive?.mask??maskFrame(key,anim,time,1,progress)};
+ }
  const state=dead?'death':u.crouched&&!u.moving?'crouch':u.anim||u.state||'idle';
  const bodyAnim=state==='mounted'?'idle':state;
  const layered=!dead&&faction!=='Bandit'&&weapon!=='Blade'&&AIMED_ANIMATIONS.includes(bodyAnim);
@@ -147,7 +156,7 @@ export function infantrySpritePose(u,gameTime=0,teamFaction,mapDepth=1140,includ
  // Riflemen can aim over a shoulder. Single-piece blade poses turn as a whole.
  const facing=layered?aimFacing:footFacing;
  const anim=layered&&stepping&&footFacing!==facing?action+'Turn':action;
- const ownHeavy=`${faction}/HeavyBody`,teamHeavy=`${teamFaction}/HeavyBody`;
+ const ownHeavy=faction==='BrokenBanner'&&u.weapon==='HeavyFlamethrower'?'BrokenBanner/FlameBody':`${faction}/HeavyBody`,teamHeavy=`${teamFaction}/HeavyBody`;
  const heavyKey=heavy?(INFANTRY_MASK_ANIMATIONS[ownHeavy]?ownHeavy:INFANTRY_MASK_ANIMATIONS[teamHeavy]?teamHeavy:null):null;
  const key=heavy?heavyKey||'Normal/Body':layered?`${faction}/Body`:`${faction}/${faction==='Bandit'?'Blade':weapon}`;
  const maskKey=heavy||layered?key:`${faction}/Action`;
@@ -192,8 +201,8 @@ export function infantrySpritePose(u,gameTime=0,teamFaction,mapDepth=1140,includ
 
 function aimPlaneHeight(actor){
  const vehicle=actor.referenceVehicle,model=vehicle?.referenceGroundModel;
- if(model&&(vehicle.kind==='tank'||model==='BMPT')){
-  const mount=referenceGroundRoot(vehicle,model,referenceGunSlot(actor.weapon),actor.facing||1);
+ if(model&&(vehicle.kind==='tank'||model==='BMPT'||model==='Hyena')){
+  const mount=referenceGroundRoot(vehicle,model,referenceGunSlot(actor.weapon,vehicle),actor.facing||1);
   return (actor.h??0)+mount.h;
  }
  if(actor.weapon==='AbramsRemote'&&actor.tankBoreFaction==='wp')return (actor.h??0)+actor.muzzleHeight;

@@ -1,3 +1,4 @@
+import {mistCanSee,mistAim} from './banner-rules.js';
 import {bonuses,isAce} from './veterancy.js';
 import {clamp} from './catalog.js';
 import {detonateMissile} from './missile-support.js';
@@ -15,7 +16,7 @@ export function bradleyMissilePose(p,age=p.age){
 }
 
 function missileTarget(game,vehicle,origin){
- return (game.combatants?.()||game.units).filter(u=>u.team!==vehicle.team&&u.hp>0&&!u.invulnerable&&!['death','ride','wounded'].includes(u.state)&&u.h<=100&&u.x>=0&&u.x<=game.width&&u.z>=0&&u.z<=game.depth)
+ return (game.combatants?.()||game.units).filter(u=>u.team!==vehicle.team&&u.hp>0&&!u.invulnerable&&!['death','ride','wounded'].includes(u.state)&&u.h<=100&&u.x>=0&&u.x<=game.width&&u.z>=0&&u.z<=game.depth&&mistCanSee(game,vehicle,u))
   .sort((a,b)=>Math.hypot(a.x-origin.x,a.z-origin.z)-Math.hypot(b.x-origin.x,b.z-origin.z)||String(a.id).localeCompare(String(b.id)))[0];
 }
 
@@ -56,7 +57,8 @@ function launchMissile(game,event){
   return;
  }
  const facing=vehicle.cannon?.facing||vehicle.direction,originX=position.x-36*facing,originZ=position.z,originH=tube===0?105.2:90.8;
- const targetX=target.x,targetZ=target.z,flightSeconds=Math.max(.12,Math.hypot(targetX-originX,targetZ-originZ,originH)/rules.SPEED);
+ const aim=mistAim(game,vehicle,target);
+ const targetX=aim.x,targetZ=aim.z,flightSeconds=Math.max(.12,Math.hypot(targetX-originX,targetZ-originZ,originH)/rules.SPEED);
  const p={id:++game.id,kind:'bradleyMissile',volley,sourceId:vehicle.id,team:vehicle.team,ownerFaction:vehicle.ownerFaction,tube,originX,originZ,originH,targetX,targetZ,targetH:0,targetId:target.id,flightSeconds,age:0,damage:rules.DAMAGE*bonuses(vehicle).damage,ace:isAce(vehicle),radius:rules.BLAST_RADIUS,speed:rules.SPEED,impacted:false,launchedAt:game.time-frameDt+offset,launchAge:vehicle.age-frameDt+offset};
  Object.assign(p,bradleyMissilePose(p));game.supportMissiles.push(p);vehicle.missiles.push(p);vehicle[fields.shots]=tube+1;
  vehicle[fields.next]=volleyTime+rules.INTERVAL;

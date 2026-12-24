@@ -31,8 +31,8 @@ function events(game,kind){return game.events.filter(e=>e.type==='explosion'&&e.
 test('Russian support drops three thermobaric bombs in either direction and independently completes the final wave',()=>{
  for(const map of [1,2,3,4,5,6,7,8])for(const team of [0,1]){
   const game=scene(team,'Russia','Europe',map);
-  const outbound=airstrikeForwardPoint(game,team,{x:team?0:game.width,z:530},T.RADIUS);
-  const s=call(game,team,[{x:game.width*.35,z:530},{x:game.width*.58,z:530},outbound]);
+  const outbound=airstrikeForwardPoint(game,team,{x:team?0:game.width,z:608},T.RADIUS);
+  const s=call(game,team,[{x:game.width*.35,z:608},{x:game.width*.58,z:608},outbound]);
   assert.equal(s.attackPattern,'thermobaric');
   assert.equal(s.planes.length,3);
   assert.ok(s.planes.every((p,i)=>p.aircraft==='Su-34'&&p.h===425+i*24&&p.pitch===0&&p.bank===0));
@@ -41,7 +41,7 @@ test('Russian support drops three thermobaric bombs in either direction and inde
   assert.equal(game.state.support.readyAt[team].incendiary,I.COOLDOWN);
   const first=s.areas[0],last=s.areas.at(-1),exit=s.planes.at(-1).exitAt;
   assert.equal(last.x,outbound.x);
-  assert.ok(s.areas.every(a=>a.radius===520));
+  assert.ok(s.areas.every(a=>a.radius===598));
   advance(game,s,first.releaseAt+.02);
   assert.equal(s.bombs.length,1);assert.equal(s.bombs[0].kind,'thermobaric');
   assert.ok(s.bombs[0].h>0&&s.bombs[0].planeId===first.planeId);
@@ -107,7 +107,7 @@ test('thermobaric blast and wave deal bounded enemy damage with triple raw damag
   const unit=game.spawnUnit(team,{kind,x:center.x+offset,z:center.z});
   unit.hp=unit.maxHp=5000;unit.shield=false;return unit;
  };
- const atCenter=victim(0),tank=victim(0,1,'tank'),onWave=victim(420),edge=victim(520),monster=victim(-520,1,'monster'),outside=victim(521),ally=victim(0,0),air=victim(0),invulnerable=victim(0);
+ const atCenter=victim(0),tank=victim(0,1,'tank'),onWave=victim(420),edge=victim(598),monster=victim(-598,1,'monster'),outside=victim(599),ally=victim(0,0),air=victim(0),invulnerable=victim(0);
  const vehicle={id:++game.id,vehicleKind:'bradley',team:1,state:'idle',x:edge.x,z:edge.z,h:0,hp:5000};
  const combatants=game.combatants.bind(game);
  game.combatants=()=>[...combatants(),vehicle];
@@ -117,26 +117,26 @@ test('thermobaric blast and wave deal bounded enemy damage with triple raw damag
  assert.equal(atCenter.hp,5000);
  advance(game,s,impact+.01);
  near(5000-atCenter.hp,320);
- near(atCenter.disabledUntil,impact+3);
+ near(atCenter.disabledUntil,impact+4);
  near(5000-tank.hp,960*TANK_RULES.BLAST_MULTIPLIER);
- near(tank.disabledUntil,impact+3);
- assert.ok(vehicleThermobaricDisabled(tank,impact+2.99));
- assert.equal(vehicleThermobaricDisabled(tank,impact+3),false);
+ near(tank.disabledUntil,impact+4);
+ assert.ok(vehicleThermobaricDisabled(tank,impact+3.99));
+ assert.equal(vehicleThermobaricDisabled(tank,impact+4),false);
  assert.equal(vehicleThermobaricDisabled(vehicle,game.time),false);
  assert.equal(onWave.hp,5000);
  advance(game,s,impact+T.WAVE_DELAY_SECONDS+.10);
  assert.equal(onWave.hp,5000,'outer area waits until the ring reaches it');
  near(5000-atCenter.hp,1100);
- near(atCenter.disabledUntil,impact+T.WAVE_DELAY_SECONDS+3);
- near(tank.disabledUntil,impact+T.WAVE_DELAY_SECONDS+3);
+ near(atCenter.disabledUntil,impact+T.WAVE_DELAY_SECONDS+4);
+ near(tank.disabledUntil,impact+T.WAVE_DELAY_SECONDS+4);
  advance(game,s,impact+T.WAVE_DELAY_SECONDS+T.WAVE_SECONDS+.001);
- near(5000-onWave.hp,780*(1-(1-T.EDGE_DAMAGE_MULTIPLIER)*420/520));
+ near(5000-onWave.hp,780*(1-(1-T.EDGE_DAMAGE_MULTIPLIER)*420/598));
  near(5000-edge.hp,780*T.EDGE_DAMAGE_MULTIPLIER);
  near(5000-monster.hp,780*T.EDGE_DAMAGE_MULTIPLIER);
- near(monster.disabledUntil,impact+T.WAVE_DELAY_SECONDS+T.WAVE_SECONDS+3);
+ near(monster.disabledUntil,impact+T.WAVE_DELAY_SECONDS+T.WAVE_SECONDS+4);
  near(5000-tank.hp,3300*TANK_RULES.BLAST_MULTIPLIER);
  near(5000-vehicle.hp,2340*T.EDGE_DAMAGE_MULTIPLIER*BRADLEY_RULES.BLAST_MULTIPLIER);
- near(vehicle.disabledUntil,impact+T.WAVE_DELAY_SECONDS+T.WAVE_SECONDS+3);
+ near(vehicle.disabledUntil,impact+T.WAVE_DELAY_SECONDS+T.WAVE_SECONDS+4);
  assert.ok([outside,ally,air,invulnerable].every(unit=>unit.hp===5000&&unit.disabledUntil===undefined));
  assert.ok(game.effects.some(e=>e.kind==='thermobaric'&&e.strength===16&&e.duration===.62&&e.maxPixels===14));
  assert.ok(game.effects.some(e=>e.kind==='thermobaricWave'&&e.strength===11&&e.duration===.42&&e.maxPixels===14));
@@ -166,20 +166,21 @@ test('thermobaric knockback launches shielded, downed and fatally hit infantry',
  assert.equal(fatal.state,'death');assert.ok(fatal.velocity.z<0);
  assert.ok([shield,wounded,down,fatal].every(unit=>unit.h>0&&unit.velocity.h>0));
  for(const unit of [shield,wounded,down,fatal])near(Math.hypot(unit.velocity.x,unit.velocity.z),217.5);
- for(const unit of [shield,wounded,down])near(unit.disabledUntil,s.areas[0].impactAt+3);
+ for(const unit of [shield,wounded,down])near(unit.disabledUntil,s.areas[0].impactAt+4);
  assert.equal(fatal.disabledUntil,undefined);
 });
 
 test('Russian preview, purchase and automatic targeting use the wider payload border',()=>{
  const game=scene(),areas=[{x:0,z:0},{x:565,z:0},{x:2200,z:900}];
  const preview=normalizeIncendiaryTarget({areas:[areas[0]]},game,{partial:true,attackPattern:'thermobaric'});
- assert.deepEqual(preview.areas,[{x:530,z:530}]);
+ assert.deepEqual(preview.areas,[{x:608,z:608}]);
  assert.deepEqual(normalizeIncendiaryTarget({areas:[areas[0]]},game,{partial:true}).areas,[{x:incendiaryHorizontalReach()+10,z:I.RADIUS+10}]);
  assert.ok(normalizeIncendiaryTarget({areas},game));
  assert.equal(game.requestSupport(0,'incendiary',{areas}).ok,false);
  assert.equal(game.state.support.spent[0],0);
  game.spawnUnit(0,{x:1200,z:620});
- game.spawnUnit(1,{x:60,z:360});
+ // The larger circle is clamped farther from the corner. Keep this unit just inside its arc.
+ game.spawnUnit(1,{x:70,z:360});
  game.spawnUnit(1,{x:75,z:500});
  game.spawnUnit(1,airstrikeForwardPoint(game,0,{x:game.width-130,z:880},T.RADIUS));
  game.state.support.autoEnabled[0]={};
@@ -188,8 +189,8 @@ test('Russian preview, purchase and automatic targeting use the wider payload bo
  const support=game.supports.find(s=>s.attackPattern==='thermobaric');
  assert.ok(support&&support.areas.length===3);
  for(const a of support.areas){
-  assert.equal(a.radius,520);
-  assert.ok(a.x>=530&&a.x<=game.width-530&&a.z>=530&&a.z<=game.depth-530);
+  assert.equal(a.radius,598);
+  assert.ok(a.x>=608&&a.x<=game.width-608&&a.z>=608&&a.z<=game.depth-608);
   assert.ok(airstrikeRearClear(game,0,a,a.radius));
  }
  assert.ok(game.events.some(e=>e.type==='supportAutoCall'&&e.kind==='incendiary'&&e.targetCount===3));

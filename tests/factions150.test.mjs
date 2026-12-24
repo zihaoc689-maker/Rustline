@@ -8,8 +8,8 @@ const factions=Object.keys(FACTIONS);
 const close=(actual,expected)=>assert.ok(Math.abs(actual-expected)<1e-8,`${actual} != ${expected}`);
 
 test('canonical faction config migrates historic choices, ignores the old-mode flag in saves, and keeps explicit picks',()=>{
- assert.deepEqual(factions,['US','Russia','Europe','Pacific']);assert.equal(GAME_FACTIONS,FACTIONS);
- assert.deepEqual(factions.map(key=>FACTIONS[key].label),['美军','俄军','欧洲联军','西太平洋阵线']);
+ assert.deepEqual(factions,['US','Russia','Europe','Pacific','BrokenBanner']);assert.equal(GAME_FACTIONS,FACTIONS);
+ assert.deepEqual(factions.map(key=>FACTIONS[key].label),['美军','俄军','欧洲联军','西太平洋阵线','断旗']);
  assert.deepEqual(normalizeFactionConfig({leftFaction:'__proto__',rightFaction:'constructor'}),DEFAULT_FACTIONS);
  for(const [former,current] of [['Normal','US'],['Stalker','Russia'],['Communist','Russia'],['Bandit','Russia'],['Hanza','Europe'],['Fascist','Europe']]){
   const game=new Game({leftFaction:former,rightFaction:former,legacyFactions:true,playerTeam:-1,seed:1500});
@@ -25,15 +25,15 @@ test('Battle infantry and reinforcements inherit the faction chosen for either t
  for(const team of [0,1])for(const faction of factions){
   const side=team?'rightFaction':'leftFaction';
   const game=new Game({mode:'Battle',[side]:faction,playerTeam:team,seed:1501});
-  const infantry=game.units.filter(unit=>unit.team===team),infantryHP=faction==='Russia'?276:230;
+  const infantry=game.units.filter(unit=>unit.team===team),infantryHP=faction==='Russia'?276:faction==='BrokenBanner'?207:230;
   assert.ok(infantry.every(unit=>unit.faction===faction));
   assert.ok(infantry.every(unit=>unit.maxHp===infantryHP+(unit.player?200:0)));
   game.random=()=>.9;
   const ordinary=game.dispatchVehicle(team,4);
   assert.ok(ordinary.cargo.every(unit=>unit.faction===faction&&unit.maxHp===infantryHP&&unit.state==='ride'&&unit.invulnerable));
   const tank=game.spawnUnit(team,{kind:'tank'}),heavy=game.spawnUnit(team,{supportRole:'heavy'});
-  assert.deepEqual([tank.faction,tank.maxHp,tank.weapon],[faction,faction==='Pacific'?4250:5000,'AbramsCannon']);
-  assert.deepEqual([heavy.faction,heavy.maxHp,heavy.weapon,heavy.grenades,heavy.medkits],[faction,1200,'Gatling',0,1]);
+  assert.deepEqual([tank.faction,tank.maxHp,tank.weapon],[faction,faction==='Pacific'?4250:faction==='BrokenBanner'?3800:5000,'AbramsCannon']);
+  assert.deepEqual([heavy.faction,heavy.maxHp,heavy.weapon,heavy.grenades,heavy.medkits],[faction,faction==='BrokenBanner'?1000:1200,'Gatling',0,1]);
   heavy.ammo=0;assert.ok(game.requestReload(heavy));close(heavy.reloadDuration,WEAPONS.Gatling.reload/1.5);
  }
 });

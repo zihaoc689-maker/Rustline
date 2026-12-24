@@ -3,7 +3,7 @@ import {currentVehicleAim,tankBoreGeometry,tankBoreScreen,zblCanisterBore,ztz100
 import {aceTrace,aceFlash} from './veterancy-art.js';
 import {tracerLight,flashLight,sparkLight} from './battle-lighting.js';
 import {lightInk} from './light-settings.js';
-import {ABRAMS_PENETRATOR_TRAIL,EUROPEAN_CANNON_WAKES,LEOPARD_CRITICAL_TRAIL,ROOF_MG_TRACER,ZBL_FRAGMENT_TRAIL,bulletHeightAt,isVehicleGun} from './ballistics.js';
+import {ABRAMS_PENETRATOR_TRAIL,EUROPEAN_CANNON_WAKES,LEOPARD_CRITICAL_TRAIL,HYENA_TRACER,ROOF_MG_TRACER,ZBL_FRAGMENT_TRAIL,bulletHeightAt,isVehicleGun} from './ballistics.js';
 import {referenceWeaponPose} from './reference-vehicle-art.js';
 import {HEAVY_RPG_TRAIL} from './heavy-rpg.js';
 const TAU=Math.PI*2;
@@ -904,7 +904,7 @@ export function drawProjectile(r,b,muzzleOrigin,opacity=1,contact,live=true){
  const headWorld={x:b.x,z:b.z,h:b.h??48};
  const project=impactTraceProjection(r,projectileProjection(r,b,muzzleOrigin),headWorld,contact);
  const cannon=b.visual==='cannon'||b.blastRadius>0,hmg=b.visual==='hmg';
- const length=b.pellet?24:cannon?58:hmg?ROOF_MG_TRACER.LENGTH:34;
+ const length=b.pellet?24:cannon?58:b.tracerStyle==='hyenaHMG'?HYENA_TRACER.LENGTH:hmg?ROOF_MG_TRACER.LENGTH:34;
  const travel=Math.min(length,Math.max(1,b.distance||0)),head=project(headWorld),c=r.ctx;
  const tailWorld=isVehicleGun(b.weapon)?coaxPoint(b,Math.min(travel,Math.max(0,b.distance??0))):{x:b.x-b.dx*travel,z:b.z-b.dz*travel,h:b.h??48};
  const tail=project(tailWorld);

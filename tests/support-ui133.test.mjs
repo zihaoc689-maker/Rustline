@@ -5,8 +5,9 @@ import vm from 'node:vm';
 import {Game} from '../engine.js';
 import {breachCatalog,breachTargetError,breachBlock,INFANTRY_SUPPORT} from '../breakthrough-support.js';
 import {infantrySummary} from '../breakthrough-ui.js';
+import {BANNER,bannerMist,bannerWall} from '../banner-rules.js';
 import {ARMOR_CONFLICT_RULES,allowsTacticalSupport} from '../game-modes.js';
-import {ABRAMS_PENETRATOR_RULES,BULLET_SPEEDS,BURNING_ARMOR_SPREAD_MULTIPLIER} from '../ballistics.js';
+import {ABRAMS_PENETRATOR_RULES,TANK_TARGET_DAMAGE,BULLET_SPEEDS,BURNING_ARMOR_SPREAD_MULTIPLIER} from '../ballistics.js';
 import {WEAPONS} from '../arsenal.js';
 import {SUPPORTS,SUPPORT_POINT_VALUES,SUPPORT_KILL_POINT_VALUES,STEEL_FLOOD_RULES,MISSILE_RULES,BRADLEY_RULES,BRADLEY_MISSILE_RULES,NUCLEAR_RULES,INCENDIARY_RULES,airstrikeTargetRearClear,normalizeIncendiaryTarget,setAutomaticSupport,supportAccount,supportCooldownSeconds,tankSupportLimit,tankSupportCount,tankSupportCallSize,armorVehiclesPerCall,armorSupportLimit,armorSupportCount,armorSupportCallSize,heavySupportLimit,heavySupportCount} from '../tactical-support.js';
 import {AIRSTRIKE_REAR_NOTICE,airstrikeForwardPoint} from '../fortifications.js';
@@ -44,7 +45,7 @@ function scene(points,leftFaction='US',config={}){
  const game=new Game({mode:'Battle',playerTeam:0,seed:133,leftFaction,...config}),nodes=new Map(),calls=[],messages=[],events=[];
  game.state.support.points[supportAccount(game,0).slot]=points;game.state.paused=true;
  const original=game.requestSupport.bind(game);game.requestSupport=(...args)=>{calls.push(args);return original(...args);};
- const context={game,breachCatalog,breachTargetError,breachBlock,INFANTRY_SUPPORT,infantrySummary,lightGain,config:{...game.config},savePreferences(){context.saved=JSON.parse(JSON.stringify(context.config));},ARMOR_CONFLICT_RULES,allowsTacticalSupport,armorVehiclesPerCall,armorSupportLimit,armorSupportCount,armorSupportCallSize,SUPPORTS,SUPPORT_POINT_VALUES,SUPPORT_KILL_POINT_VALUES,STEEL_FLOOD_RULES,ABRAMS_PENETRATOR_RULES,BULLET_SPEEDS,WEAPONS,FACTIONS,MISSILE_RULES,BRADLEY_RULES,BRADLEY_MISSILE_RULES,NUCLEAR_RULES,INCENDIARY_RULES,normalizeIncendiaryTarget,A10_RULES,TYPHOON_RULES,RAFALE_RULES,THERMOBARIC_RULES,TANK_RULES,tankStationRepairRadius,nuclearFlashAlpha,heavySupportLimit,tankSupportLimit,tankSupportCount,tankSupportCallSize,supportCooldownSeconds,setAutomaticSupport,supportAccount,factionSupportDefinition,supportFaction,VEHICLE_PASSIVE_RULES,COALITION_ARMOR_ROUTE,
+ const context={game,BANNER,bannerMist,bannerWall,breachCatalog,breachTargetError,breachBlock,INFANTRY_SUPPORT,infantrySummary,lightGain,config:{...game.config},savePreferences(){context.saved=JSON.parse(JSON.stringify(context.config));},ARMOR_CONFLICT_RULES,allowsTacticalSupport,armorVehiclesPerCall,armorSupportLimit,armorSupportCount,armorSupportCallSize,SUPPORTS,SUPPORT_POINT_VALUES,SUPPORT_KILL_POINT_VALUES,STEEL_FLOOD_RULES,ABRAMS_PENETRATOR_RULES,TANK_TARGET_DAMAGE,BULLET_SPEEDS,WEAPONS,FACTIONS,MISSILE_RULES,BRADLEY_RULES,BRADLEY_MISSILE_RULES,NUCLEAR_RULES,INCENDIARY_RULES,normalizeIncendiaryTarget,A10_RULES,TYPHOON_RULES,RAFALE_RULES,THERMOBARIC_RULES,TANK_RULES,tankStationRepairRadius,nuclearFlashAlpha,heavySupportLimit,tankSupportLimit,tankSupportCount,tankSupportCallSize,supportCooldownSeconds,setAutomaticSupport,supportAccount,factionSupportDefinition,supportFaction,VEHICLE_PASSIVE_RULES,COALITION_ARMOR_ROUTE,
   BATTLE_RULES,heavySupportCount,supportTeam:()=>0,supportTarget:null,supportSelection:null,renderer:{supportTarget:null},lastSupportPoints:0,
   coalitionFaction:()=>game.coalition?game.config.playerFaction:undefined,label:item=>item?.label||item?.name||'',
   document:{createElement:tag=>new Element(tag)},$:selector=>{if(!nodes.has(selector))nodes.set(selector,new Element('div'));return nodes.get(selector);},supportIcon:()=>{},
@@ -376,18 +377,18 @@ test('the Russian card names the Su-34 thermobaric payload and uses all three se
  const {game,context,calls,nodes}=scene(1000,'Russia');context.drawSupport();
  const card=nodes.get('#support-cards').children.find(c=>c.dataset.kind==='incendiary');
  assert.match(descendant(card,'h3').textContent,/苏-34 温压弹/);
- assert.match(descendant(card,'small').textContent,/3 枚温压弹.*190.*520.*载具伤害 ×3/);
+ assert.match(descendant(card,'small').textContent,/3 枚温压弹.*218\.5.*598.*载具伤害 ×3/);
  assert.match(descendant(card,'button').textContent,/选择三片区域/);
  assert.match(nodes.get('.support-footnote p').textContent,/取消定位不扣分/);
  context.chooseSupport('incendiary');
  assert.equal(context.renderer.supportTarget.attackPattern,'thermobaric');
- assert.equal(context.renderer.supportTarget.radius,520);
+ assert.equal(context.renderer.supportTarget.radius,598);
  assert.match(nodes.get('#support-target-instructions').textContent,/内圈爆燃.*外圈冲击波/);
  const safeFar=airstrikeForwardPoint(game,0,{x:game.width},THERMOBARIC_RULES.RADIUS).x;
  for(const x of [0,1750,safeFar]){Object.assign(context.renderer.supportTarget,{x,z:0});context.confirmSupportTarget();}
  assert.equal(calls.length,1);assert.equal(game.state.support.spent[0],INCENDIARY_RULES.COST);
  assert.equal(game.supports[0].attackPattern,'thermobaric');
- assert.deepEqual(game.supports[0].areas.map(({x,z,radius})=>[x,z,radius]),[[530,530,520],[1750,530,520],[safeFar,530,520]]);
+ assert.deepEqual(game.supports[0].areas.map(({x,z,radius})=>[x,z,radius]),[[608,608,598],[1750,608,598],[safeFar,608,598]]);
 });
 
 test('a rear-overlapping preview stays open and unspent, then accepts a legal position',()=>{

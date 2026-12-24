@@ -4,7 +4,7 @@ import {clamp,distance} from './catalog.js';
 import {currentVehicleAim,initializeVehicleAim,slewVehicleAim,tankBoreGeometry,vehicleAimWithinArc,VEHICLE_AIM_RULES,ztz100RoofRoot} from './vehicle-aim.js';
 import {referenceGroundBore,registerReferenceWeapons} from './reference-vehicle-layout.js';
 import {infantryFiringPoint} from './infantry-silhouette.js';
-import {leopardCalibrationReady,leopardHighHealthRangeActive,supportFaction,t90CloseDefenseActive,t90FlexibleTrackingActive,t90TeamFireActive,t90VeteranStacks,tankCriticalHealthActive,VEHICLE_PASSIVE_RULES} from './faction-support.js';
+import {ironSteadyShotActive,ironSalvageEligible,leopardCalibrationReady,leopardHighHealthRangeActive,supportFaction,t90CloseDefenseActive,t90FlexibleTrackingActive,t90TeamFireActive,t90VeteranStacks,tankCriticalHealthActive,VEHICLE_PASSIVE_RULES} from './faction-support.js';
 import {advanceLeopardCannonRecovery,armoredFiringPoint,armoredVehiclePriority,weaponRange} from './ballistics.js';
 import {vehicleThermobaricDisabled} from './incendiary-support.js';
 import {nearestSupplyStation,unitBaseAnchor,stationRepairTime} from './fortifications.js';
@@ -17,6 +17,7 @@ import {ZTZ100_PASSIVES,initializeZtz100Defense,advanceZtz100Defense,ztz100HighH
 import {hasUpgrade} from './operations.js';
 import {VEHICLE_MOTION,stepVehicleMotion,stopVehicleMotion} from './vehicle-motion.js';
 
+import {BANNER} from './banner-rules.js';
 export const TANK_RULES=Object.freeze({MAX_PER_TEAM:1,HEALTH:5000,SPEED:115.5,BULLET_MULTIPLIER:.28,BLAST_MULTIPLIER:.5,DEPLOY_DELAY:3,REPAIR_RADIUS:420,REPAIR_HP_PER_SECOND:240,REPAIR_RETREAT_FRACTION:.30,REPAIR_FIRE_FRACTION:.30,FIELD_REPAIR_DELAY:5,FIELD_REPAIR_RATE_MULTIPLIER:.5,FIELD_REPAIR_CAP:.75});
 export const PACIFIC_FIELD_REPAIR_DELAY=3;
 export const TANK_MUZZLE_SMOKE_SECONDS=3;
@@ -59,6 +60,14 @@ export function initializeTank(game,tank,options={}){
  tank.coax=weaponActor(tank,'coax','AbramsCoax',150,66);
  tank.remote=weaponActor(tank,'remote','AbramsRemote',95,108);
  tank.supportFaction=options.supportFaction??supportFaction(game,tank.team,tank.ownerFaction);
+ if(tank.supportFaction===BANNER.KEY){
+  tank.name='铁棺';tank.maxHp=tank.hp=BANNER.IRON_HP;
+  tank.cannon.explosiveRadius=BANNER.IRON_BLAST;
+  tank.cannon.damageMultiplier=.90;
+  Object.defineProperty(tank.cannon,'shotSpreadMultiplier',{
+   get:()=>ironSteadyShotActive(tank)?.8:1,
+  });
+ }
  if(tank.supportFaction==='wp'){
   tank.maxHp=TANK_RULES.HEALTH*PACIFIC_TANK_RULES.HEALTH_MULTIPLIER;
   tank.hp=tank.maxHp;
@@ -536,7 +545,8 @@ export function updateTank(game,tank,dt,input=null){
   tank.repairing=tank.hp<tank.maxHp;
  }else if(!atRepairStation&&!emergencyActive){
   const cap=faction==='wp'?ZTZ100_PASSIVES.FIELD_REPAIR_CAP:TANK_RULES.FIELD_REPAIR_CAP;
-  repairArmorInField(game,tank,dt,repairMultiplier,cap);
+  const salvage=!game.usesLegacyFactions&&ironSalvageEligible(tank);
+  repairArmorInField(game,tank,dt,salvage?1.5:repairMultiplier,salvage?.30:cap);
  }
  const beforeStill=tank.stationaryTime;
  const parkedDt=Math.max(0,dt-tank.driveElapsed);
@@ -554,6 +564,7 @@ export function updateTank(game,tank,dt,input=null){
  tank.cannon.spreadCapMultiplier=tank.coax.spreadCapMultiplier=stabilized?VEHICLE_PASSIVE_RULES.leopardSpreadCapMultiplier:1;
  tank.cannon.armorTractionDebuff=faction==='ru';
  let rate=1;
+ if(faction===BANNER.KEY&&tank.hp>tank.maxHp*.60)rate=1.15;
  if(stabilized)rate=VEHICLE_PASSIVE_RULES.leopardStationaryMainRateMultiplier;
  if(faction==='ru'){
   rate+=t90VeteranStacks(tank)*VEHICLE_PASSIVE_RULES.t90VeteranStackRateBonus;

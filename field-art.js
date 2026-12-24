@@ -1,3 +1,4 @@
+import {mistCanSee,mistVisionProgress} from './banner-rules.js';
 import {skyFrame,easeSky} from './scene-weather.js';
 import {HORDE_STAGE_SECONDS} from './scene-plan.js';
 import {sharedSpotted} from './air-recon.js';
@@ -294,19 +295,39 @@ export function drawLooseParticles(r){
 }
 
 // Shared sight is a presentation filter, separate from per-unit AI acquisition.
-const scans=new WeakMap();
+const scans=new WeakMap(),mistViewers=new WeakMap();
+// Cache only the observer, never the sight radius. Moving across an edge or
+// switching units while paused must update targeting on the very same frame.
+function mistViewer(game){
+ if(!(game.state?.mistVisionUntil>game.time))return;
+ let current=mistViewers.get(game);
+ if(!current||current.at!==game.time||current.state!==game.state||current.id!==game.playerId){
+  current={state:game.state,at:game.time,id:game.playerId,unit:game.player};
+  mistViewers.set(game,current);
+ }
+ return current.unit;
+}
+export function playerMistBlind(game){
+ return game.winner==null&&mistVisionProgress(mistViewer(game),game.time)===0;
+}
 export function detectable(game,u){
  const team=Number(game.config?.playerTeam);
- if(!Number.isFinite(game.sightLimit)||!(team>=0)||u.team===team||game.winner!=null)return true;
+ if(!(team>=0)||u.team===team||game.winner!=null)return true;
+ // A controlled unit inside hostile gas cannot use shared reconnaissance
+ // or hit reports to see through the wall, even at point-blank range.
+ if(!mistCanSee(game,mistViewer(game),u))return false;
+ if(!Number.isFinite(game.sightLimit))return true;
  if(sharedSpotted(game,team,u))return true;
  let scan=scans.get(game);
- if(!scan||scan.state!==game.state||scan.next<=game.time||scan.at>game.time||scan.team!==team){
+ const activeMist=game.state?.mistVisionUntil>game.time;
+ if(!scan||scan.state!==game.state||scan.next<=game.time||scan.at>game.time||scan.team!==team||
+   scan.activeMist!==activeMist||activeMist&&scan.at!==game.time){
   const observers=game.combatants().filter(a=>a.team===team&&a.hp>0&&!['death','ride','wounded'].includes(a.state));
-  scan={state:game.state,team,observers,at:game.time,next:game.time+.16,visible:new Map()};scans.set(game,scan);
+  scan={state:game.state,team,observers,activeMist,at:game.time,next:game.time+.16,visible:new Map()};scans.set(game,scan);
  }
  if(!scan.visible.has(u)){
   const limit=game.sightLimit;
-  scan.visible.set(u,scan.observers.some(a=>Math.abs(a.x-u.x)<limit&&Math.abs(a.z-u.z)<limit&&(a.x-u.x)**2+(a.z-u.z)**2<=limit**2));
+  scan.visible.set(u,scan.observers.some(a=>Math.abs(a.x-u.x)<limit&&Math.abs(a.z-u.z)<limit&&(a.x-u.x)**2+(a.z-u.z)**2<=limit**2&&mistCanSee(game,a,u)));
  }
  return scan.visible.get(u);
 }
@@ -324,11 +345,14 @@ export function sightOpacity(game,u){
   sightHistory.set(game,view);
  }
  view.time=now;
+ // Do not let the normal weather fade reveal enemy silhouettes for 0.42 s.
+ const viewer=mistViewer(game);
+ if(!mistCanSee(game,viewer,u)){view.tracks.delete(u);return 0;}
  let track=view.tracks.get(u);
  const seen=detectable(game,u);
  if(!track){
   // Already deployed at scene load, or newly revealed e.g. on dismount.
-  const fadeIn=now>view.started&&Number.isFinite(game.sightLimit);
+  const fadeIn=now>view.started&&(Number.isFinite(game.sightLimit)||mistVisionProgress(viewer,now)<1);
   track={seen,level:seen&&!fadeIn?1:0,at:now};
   view.tracks.set(u,track);
  }

@@ -384,6 +384,8 @@
     "VAL.wav",
     "Varlet.wav",
     "WZ10_Rotor.wav",
+    "bannerRunnerBlast.wav",
+    "bannerTruckBlast.wav",
     "ceasefire.wav",
     "defeat.wav",
     "explosion.wav",
@@ -1478,6 +1480,34 @@
       "peak": 0.5425,
       "rms": 0.151,
       "sha256": "4587213e37e796dbfde4b5b56f2e6dc4be0d241d7b0413fee0ed36c8fa5bb635"
+    },
+    "bannerRunnerBlast": {
+      "file": "bannerRunnerBlast.wav",
+      "character": "Sharp report, compact rolling body and scattered fragments",
+      "source": {
+        "kind": "original-synthesis",
+        "generator": "tools/make-banner-audio.py",
+        "seed": 31201,
+        "method": "Filtered noise, sweeps and modal synthesis"
+      },
+      "duration": 1.45,
+      "peak": 0.88,
+      "rms": 0.1944,
+      "sha256": "7c86fc3c736d9f007ef2e87a5433c239f61077bfcb5d12d951ff365bf373bd7c"
+    },
+    "bannerTruckBlast": {
+      "file": "bannerTruckBlast.wav",
+      "character": "Layered bass impacts, a long rumble and bouncing metal panels",
+      "source": {
+        "kind": "original-synthesis",
+        "generator": "tools/make-banner-audio.py",
+        "seed": 31202,
+        "method": "Filtered noise, sweeps and modal synthesis"
+      },
+      "duration": 3.1,
+      "peak": 0.88,
+      "rms": 0.1647,
+      "sha256": "8e2f6409f65d0c8c72aa60846c932081f16b0c2fb18038905a59f8c78c9f0d2f"
     }
   },
   "silentEvents": [
@@ -2226,7 +2256,8 @@
     "tankCannon": "python tools/remake-abrams-cannon-v128.py",
     "wz10": "python tools/make-wz10-audio.py",
     "su25": "python tools/make-su25-audio.py",
-    "match": "python tools/make-match-audio.py"
+    "match": "python tools/make-match-audio.py",
+    "banner": "python tools/make-banner-audio.py"
   },
   "vehicleLoops": {
     "Bradley": {
@@ -2332,6 +2363,26 @@
         "generator": "tools/make-match-audio.py",
         "seed": 29304,
         "method": "Original motif, additive horn section, tuned percussion and seeded room impulse"
+      }
+    },
+    "bannerRunnerBlast": {
+      "file": "bannerRunnerBlast.wav",
+      "character": "Sharp report, compact rolling body and scattered fragments",
+      "source": {
+        "kind": "original-synthesis",
+        "generator": "tools/make-banner-audio.py",
+        "seed": 31201,
+        "method": "Filtered noise, sweeps and modal synthesis"
+      }
+    },
+    "bannerTruckBlast": {
+      "file": "bannerTruckBlast.wav",
+      "character": "Layered bass impacts, a long rumble and bouncing metal panels",
+      "source": {
+        "kind": "original-synthesis",
+        "generator": "tools/make-banner-audio.py",
+        "seed": 31202,
+        "method": "Filtered noise, sweeps and modal synthesis"
       }
     }
   }

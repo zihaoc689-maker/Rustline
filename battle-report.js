@@ -1,6 +1,7 @@
 const newSide=()=>({weapons:new Map(),support:new Map(),rescues:0,captures:0});
 
 export const SUPPORT_REPORT_LABELS=Object.freeze({
+ runnerBlast:'亡命冲锋',truckBlast:'死亡快车',bannerMist:'毒雾轰击',
  mortar:'迫击炮支援',a10:'A-10 扫射',su25:'苏-25 火箭弹',typhoon:'台风集束炸弹',incendiary:'F-4E 燃烧弹',thermobaric:'苏-34 温压弹',
  rafale:'阵风跟踪导弹',wz10:'WZ10 火力掩护',missile:'空对地导弹',bradleyMissile:'战车导弹',nuke:'战术核弹',
 });

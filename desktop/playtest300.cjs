@@ -124,7 +124,7 @@ async function inspectCombat(){
  }
  photos.trails=trails.toDataURL();
  check(new Set(Object.keys(combat.traces)).size===10,'incomplete rounds');
- check(/v3\.0[012345678]\b/.test(document.title),'title');
+ check(/v3\.(?:0[0123456789]|1[012345])\b/.test(document.title),'title');
  combat.ok=!!(!combat.errors.length&&!window.__errors?.length);
  return {photos,combat};
 }

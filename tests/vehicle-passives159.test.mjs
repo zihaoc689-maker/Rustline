@@ -101,7 +101,7 @@ test('ricochet rolls independently and a failed roll retains regular Abrams armo
  for(const roll of [.1499,.15,.02,.90]){
   const hp=target.hp;
   const projectile=fireAtArmor(g,shooter.cannon,target,()=>{rolls++;return roll;});
-  const damage=roll<.15?0:projectile.damage*TANK_RULES.BLAST_MULTIPLIER*.8;
+  const damage=roll<.15?0:projectile.damage*1.5*TANK_RULES.BLAST_MULTIPLIER*.8;
   near(hp-target.hp,damage);
  }
  assert.equal(rolls,4);
@@ -123,7 +123,7 @@ test('T-90M and Leopard 2 deflect main cannon impacts below a five percent roll'
   assert.equal(g.events.findLast(e=>e.type==='bulletImpact').ricochet,true);
   assert.equal(g.events.filter(e=>e.type==='explosion').length,0);
   const projectile=fireAtArmor(g,shooter.cannon,target,()=>{rolls++;return .05;});
-  near(2000-target.hp,projectile.damage*TANK_RULES.BLAST_MULTIPLIER);
+  near(2000-target.hp,projectile.damage*1.5*TANK_RULES.BLAST_MULTIPLIER);
   assert.equal(rolls,2);
   assert.equal(g.events.filter(e=>e.type==='armorRicochet').length,1);
   assert.equal(g.events.filter(e=>e.type==='explosion').length,1);
@@ -369,9 +369,9 @@ test('T-90M main cannon limits splash to 200 and deals 30 percent extra damage t
  const hullDistance=Math.hypot(Math.max(hull.minX-impact.x,0,impact.x-hull.maxX),Math.max(hull.minZ-impact.z,0,impact.z-hull.maxZ));
  assert.equal(impact.targetId,direct.id);
  assert.equal(g.events.find(e=>e.type==='explosion'&&e.weapon==='AbramsCannon').radius,radius);
- near(direct.maxHp-direct.hp,860*TANK_RULES.BLAST_MULTIPLIER*1.30);
- near(splash.maxHp-splash.hp,860*falloff(hullDistance)*BRADLEY_RULES.BLAST_MULTIPLIER*1.30);
- near(soldier.maxHp-soldier.hp,860*falloff(Math.hypot(soldier.x-impact.x,soldier.z-impact.z)));
+ near(direct.maxHp-direct.hp,860*1.5*TANK_RULES.BLAST_MULTIPLIER*1.30);
+ near(splash.maxHp-splash.hp,860*1.5*falloff(hullDistance)*BRADLEY_RULES.BLAST_MULTIPLIER*1.30);
+ near(soldier.maxHp-soldier.hp,860*.5*falloff(Math.hypot(soldier.x-impact.x,soldier.z-impact.z)));
  assert.equal(outside.hp,outside.maxHp);
  assert.equal(friendly.hp,friendly.maxHp);
  assert.equal(direct.tractionSlowUntil,5);

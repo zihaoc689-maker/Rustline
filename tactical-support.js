@@ -34,6 +34,8 @@ export {BRADLEY_MISSILE_RULES,bradleyMissilePose} from './bradley-missiles.js';
 export {NUCLEAR_RULES} from './nuclear-support.js';
 export {INCENDIARY_RULES,normalizeIncendiaryTarget} from './incendiary-support.js';
 
+import {BANNER,bannerAssault,bannerMist,bannerWall,hyenaSuppressionActive} from './banner-rules.js';
+import {deployBannerAssault,advanceBannerAssault,createBannerMist,advanceBannerMist,chooseBannerPoint} from './banner-support.js';
 export const SUPPORT_POINT_VALUES=Object.freeze({infantry:10,heavy:50,bradley:100,tank:200});
 const INFANTRY_KILL_MULTIPLIER=2;
 export const SUPPORT_KILL_POINT_VALUES=Object.freeze({...SUPPORT_POINT_VALUES,
@@ -113,26 +115,30 @@ export function armorVehiclesPerCall(game){
  return game.config?.mode==='ArmorConflict'?ARMOR_CONFLICT_RULES.ARMOR_PER_CALL:1;
 }
 
-export function armorSupportLimit(game){
- if(game.state?.breakthrough)return 1;
- if(game.coalition)return COALITION_ARMOR_CAP;
- return usesPersistentArmorSupport(game)?ARMOR_CONFLICT_RULES.ARMOR_CAP:Infinity;
+function extraVehicleSlot(game,team,ownerFaction){
+ return supportFaction(game,team,ownerFaction)===BANNER.KEY?1:0;
+}
+export function armorSupportLimit(game,team=Number(game.config?.playerTeam),ownerFaction){
+ const base=game.state?.breakthrough?1:game.coalition?COALITION_ARMOR_CAP:
+  usesPersistentArmorSupport(game)?ARMOR_CONFLICT_RULES.ARMOR_CAP:Infinity;
+ return base+extraVehicleSlot(game,team,ownerFaction);
 }
 
 export function armorSupportCount(game,team,ownerFaction){
  const faction=game.coalition?ownerFaction??game.config.playerFaction:undefined;
- return (game.supports??[]).filter(u=>u.kind==='armor'&&ownedBy(u,team,faction)&&active(u)&&!u.destroyed).length;
+ return (game.supports??[]).filter(u=>u.kind==='armor'&&!u.bannerTruck&&!u.steelFlood&&ownedBy(u,team,faction)&&active(u)&&!u.destroyed).length;
 }
 
 export function armorSupportCallSize(game,team,ownerFaction){
- const limit=armorSupportLimit(game),perCall=armorVehiclesPerCall(game);
+ const limit=armorSupportLimit(game,team,ownerFaction),perCall=armorVehiclesPerCall(game);
  return Number.isFinite(limit)?clamp(limit-armorSupportCount(game,team,ownerFaction),0,perCall):perCall;
 }
 
-export function tankSupportLimit(game,team=Number(game.config?.playerTeam)){
- if(game.state?.breakthrough)return team===1?0:1;
- if(game.coalition)return COALITION_TANK_CAP;
- return game.config?.mode==='ArmorConflict'?ARMOR_CONFLICT_RULES.TANK_CAP:TANK_LIMIT;
+export function tankSupportLimit(game,team=Number(game.config?.playerTeam),ownerFaction){
+ if(game.state?.breakthrough&&team===1)return 0;
+ const base=game.state?.breakthrough?1:game.coalition?COALITION_TANK_CAP:
+  game.config?.mode==='ArmorConflict'?ARMOR_CONFLICT_RULES.TANK_CAP:TANK_LIMIT;
+ return base+extraVehicleSlot(game,team,ownerFaction);
 }
 
 /** Battle keeps its two team slots. The coalition uses one slot per human faction. */
@@ -198,7 +204,7 @@ export function tankSupportCount(game,team,ownerFaction){
 
 export function tankSupportCallSize(game,team,ownerFaction){
  const perCall=game.config?.mode==='ArmorConflict'?ARMOR_CONFLICT_RULES.TANK_PER_CALL:1;
- return clamp(tankSupportLimit(game,team)-tankSupportCount(game,team,ownerFaction),0,perCall);
+ return clamp(tankSupportLimit(game,team,ownerFaction)-tankSupportCount(game,team,ownerFaction),0,perCall);
 }
 
 function awardCombatPoints(game,target,attacker,reason){
@@ -225,11 +231,13 @@ export function awardDownPoints(game,target,attacker=null){
 }
 
 function isAttackAirstrike(kind,spec){
+ if(bannerAssault(spec))return false;
  return kind==='a10'&&spec.effectKind!=='pacific-smoke'||kind==='incendiary'||kind==='missile'&&!spec.effectKind;
 }
 
 export function airstrikeTargetRearClear(game,team,kind,spec,target){
  if(!isAttackAirstrike(kind,spec))return true;
+ if(bannerMist(spec))return airstrikeRearClear(game,team,target,Math.min(game.width,BANNER.mist.width)/2);
  if(kind==='a10'||spec.effectKind==='wz10-cover')return airstrikeRearClear(game,team,target,target.width/2);
  if(kind==='missile')return airstrikeRearClear(game,team,target,MISSILE_RULES.BLAST_RADIUS);
  if(spec.attackPattern==='rafale-guided')return airstrikeRearClear(game,team,target,RAFALE_RULES.SEARCH_RADIUS);
@@ -258,31 +266,37 @@ export function requestTacticalSupport(game,team,kind,target={},ownerFaction){
  if(account.points<spec.cost)return {ok:false,reason:'积分不足。'};
  if(game.time<account.readyAt[kind])return {ok:false,reason:'此项支援正在冷却。'};
  const tankCount=kind==='tank'?tankSupportCallSize(game,team,owner):0;
- if(kind==='tank'&&!tankCount)return {ok:false,reason:`主战坦克已达所属阵营 ${tankSupportLimit(game)} 辆上限（含等待出场）。`};
+ if(kind==='tank'&&!tankCount)return {ok:false,reason:`主战坦克已达所属阵营 ${tankSupportLimit(game,team,owner)} 辆上限（含等待出场）。`};
  const armorCount=kind==='armor'?armorSupportCallSize(game,team,owner):0;
- if(kind==='armor'&&!armorCount)return {ok:false,reason:`装甲战车已达每${game.coalition?'阵营':'方'} ${armorSupportLimit(game)} 辆上限（含入场中的战车）。`};
- if(spec.targeted&&kind!=='incendiary'&&!isSmoke&&(!Number.isFinite(target?.x)||!Number.isFinite(target?.z)))return {ok:false,reason:'请在战场上指定支援位置。'};
+ if(kind==='armor'&&!armorCount)return {ok:false,reason:`装甲战车已达每${game.coalition?'阵营':'方'} ${armorSupportLimit(game,team,owner)} 辆上限（含入场中的战车）。`};
+ if(spec.targeted&&(kind!=='incendiary'||bannerMist(spec))&&!isSmoke&&(!Number.isFinite(target?.x)||!bannerMist(spec)&&!Number.isFinite(target?.z)))return {ok:false,reason:'请在战场上指定支援位置。'};
  const recipients=isForcefield?forcefieldUnits(game.combatants?.()||game.units,team,owner):
   isAllOutAttack?allOutAttackUnits(game,game.combatants?.()||game.units,team,owner):null;
  if(recipients&&!recipients.length)return {ok:false,reason:isForcefield?'当前没有可以施加护盾的单位。':'当前没有可以强化的在场单位。'};
  const faction=supportFaction(game,team,owner),rafale=faction==='eu'&&kind==='incendiary';
  const attackPattern=kind==='incendiary'?incendiaryAttackPattern(game,team,owner):undefined;
  const airstrikeRules=airstrikeTargetRules(spec.attackPattern);
- const airTarget=isSmoke?normalizePacificSmoke(target,game):isWz10?normalizeWz10Target(target,game):kind==='a10'?normalizeAirstrikeTarget(target,game,airstrikeRules):rafale?normalizeRafaleTarget(target,game):kind==='incendiary'?normalizeIncendiaryTarget(target,game,{attackPattern}):null;
+ const airTarget=bannerAssault(spec)?null:bannerMist(spec)?bannerWall(game,target.x):isSmoke?normalizePacificSmoke(target,game):isWz10?normalizeWz10Target(target,game):kind==='a10'?normalizeAirstrikeTarget(target,game,airstrikeRules):rafale?normalizeRafaleTarget(target,game):kind==='incendiary'?normalizeIncendiaryTarget(target,game,{attackPattern}):null;
  if(isSmoke&&!airTarget)return {ok:false,reason:'请指定两个不同的烟幕落点。'};
  if(isWz10&&!airTarget)return {ok:false,reason:'请框选有效的火力掩护区域。'};
- if(kind==='a10'&&!airTarget)return {ok:false,reason:'请指定有效的矩形空袭区域。'};
+ if(kind==='a10'&&!airTarget&&!bannerAssault(spec))return {ok:false,reason:'请指定有效的矩形空袭区域。'};
  if(kind==='incendiary'&&!airTarget)return {ok:false,reason:rafale?'请指定导弹搜索中心。':attackPattern==='thermobaric'?'请选择三个中心分开的温压弹打击区域。':'请选择三个中心分开的燃烧区域。'};
  const flank=isTransport?normalizePacificTransport(target,game,team):null;
  if(isTransport&&!flank)return {ok:false,reason:'请在己方半场选一处可通行的侧翼落点。'};
  const transport=isTransport?game.dispatchVehicle(team,PACIFIC_SUPPORT_RULES.TRANSPORT_CAPACITY,owner,{flank}):null;
  if(isTransport&&!transport)return {ok:false,reason:'上一辆侧翼运输车尚未返回。'};
- const fixedPoint=flank??(kind==='nuke'?nuclearStrikePoint(game):kind==='steelFlood'?{x:game.width/2,z:game.depth/2}:null);
+ const fixedPoint=bannerAssault(spec)?game.coalitionBase(owner)??{x:team?game.width-245:245,z:game.depth/2}:flank??(kind==='nuke'?nuclearStrikePoint(game):kind==='steelFlood'?{x:game.width/2,z:game.depth/2}:null);
  const x=fixedPoint?.x??clamp(airTarget?.x??target?.x??(team?game.width-250:250),25,game.width-25),z=fixedPoint?.z??clamp(airTarget?.z??target?.z??game.depth/2,25,game.depth-25);
  if(!airstrikeTargetRearClear(game,team,kind,spec,airTarget??{x,z}))return {ok:false,reason:AIRSTRIKE_REAR_NOTICE};
  s.points[slot]-=spec.cost;s.spent[slot]+=spec.cost;s.readyAt[slot][kind]=game.time+supportCooldownSeconds(game,kind,team,owner);
  let support,deployment={};
- if(isTransport){
+ if(bannerAssault(spec)){
+  const group=deployBannerAssault(game,team,owner,kind==='a10');
+  support=group[0];
+  deployment={supportCount:group.length,supportIds:group.map(v=>v.id)};
+ }else if(bannerMist(spec)){
+  support=createBannerMist(game,{x,z},team,owner);
+ }else if(isTransport){
   support=transport;deployment={passengers:transport.cargo.length};
  }else if(isSmoke){
   support=createPacificSmoke(game,team,airTarget,++game.id,owner);game.supports.push(support);
@@ -312,8 +326,14 @@ export function requestTacticalSupport(game,team,kind,target={},ownerFaction){
  }else if(kind==='steelFlood'){
   support={id:++game.id,kind,team,x:tankEntryX(game,team),z};
   const lanes=game.map?.steelFloodLanes??supportLanes(game,z,STEEL_FLOOD_RULES.COUNT);
-  const tanks=lanes.map(lane=>deployTank(game,{kind,team,x,z:lane,supportFaction:faction,...ownership}));
-  deployment={supportCount:tanks.length,supportIds:tanks.map(tank=>tank.id)};
+  const scrap=faction===BANNER.KEY;
+  const group=(scrap?[lanes[0],lanes[2],lanes[4]]:lanes).map(lane=>deployTank(game,{kind,team,x,z:lane,supportFaction:faction,...ownership}));
+  if(scrap)for(const lane of lanes){
+   const pickup=createArmoredSupport(game,team,x,lane,faction,ownership);
+   pickup.steelFlood=true;
+   game.supports.push(pickup);group.push(pickup);
+  }
+  deployment={supportCount:group.length,supportIds:group.map(v=>v.id)};
  }else if(kind==='missile'){
   support=createMissileSupport(game,team,{x,z},++game.id);game.supports.push(support);
  }else if(kind==='a10'){
@@ -355,6 +375,7 @@ function armorTarget(enemies){
  return {x:best.reduce((sum,u)=>sum+u.x,0)/best.length,z:best.reduce((sum,u)=>sum+u.z,0)/best.length,count:best.length};
 }
 const TOWER_TANK_POSTS={
+ BrokenBanner:{front:'east',fixed:[565,160],reserve:{east:[660,-130],north:[315,-635],south:[485,690]}},
  US:{front:'east',fixed:[780,-60],reserve:{east:[780,190],north:[450,-780],south:[690,780]}},
  Pacific:{front:'east',fixed:[710,0],reserve:{east:[800,-245],north:[430,-750],south:[660,750]}},
  Russia:{front:'north',fixed:[220,-780],reserve:{east:[780,-310],north:[-5,-780],south:[-430,640]}},
@@ -469,7 +490,7 @@ export function updateSupportCommander(game){
   }
   if(!priority&&!planReady)continue;
   const combatants=game.combatants?.()||game.units;
-  const own=combatants.some(u=>(u.kind!=='armor'||u.persistentArmor&&u.deploymentComplete)&&ownedBy(u,team,owner)&&healthy(u)),
+  const own=combatants.some(u=>u.supportRole!=='runner'&&(u.kind!=='armor'||u.persistentArmor&&u.deploymentComplete)&&ownedBy(u,team,owner)&&healthy(u)),
    enemies=combatants.filter(u=>u.team!==team&&healthy(u)&&u.h<=100);
   const event=playerTeam?'supportAutoCall':'supportAI';
   const ownership=owner===undefined?{}:{ownerFaction:owner};
@@ -517,7 +538,14 @@ export function updateSupportCommander(game){
   const transportAvailable=missileSupport.effectKind!=='pacific-transport'||!game.vehicles.some(v=>v.team===team&&v.flankRoute&&(!game.coalition||v.ownerFaction===owner));
   const airEnemies=enemies.filter(u=>airstrikeRearClear(game,team,u));
   const specFor=kind=>kind==='missile'?missileSupport:kind==='a10'?smokeSupport:factionSupportDefinition(game,team,kind,SUPPORTS[kind],owner);
-  const available=kind=>t>=readyAt[kind]&&(kind!=='tank'||tankSupportCallSize(game,team,owner)>0)
+  const bannerTargets=new Map();
+  function hasBannerTarget(kind){
+   const spec=specFor(kind);
+   if(!bannerMist(spec))return true;
+   if(!bannerTargets.has(kind))bannerTargets.set(kind,chooseBannerPoint(game,team,airEnemies));
+   return !!bannerTargets.get(kind);
+  }
+  const available=kind=>t>=readyAt[kind]&&hasBannerTarget(kind)&&(kind!=='tank'||tankSupportCallSize(game,team,owner)>0)
    &&(kind!=='armor'||armorSupportCallSize(game,team,owner)>0)
    &&(kind!=='a10'||!pacificSmoke||retreatSmoke)
    &&(airEnemies.length||!isAttackAirstrike(kind,specFor(kind)))
@@ -528,22 +556,23 @@ export function updateSupportCommander(game){
   if(selected<0)continue;index=selected;
   const kind=plan[index],spec=specFor(kind);
   if(points<spec.cost)continue;
-  const instant=kind==='missile'&&!spec.targeted;
+  const instant=bannerAssault(spec)||kind==='missile'&&!spec.targeted;
   const airstrikeRules=airstrikeTargetRules(spec.attackPattern);
   const towerPost=kind==='tank'?coalitionTankDefensePoint(game,team,owner,enemies.length):null;
   const pacificTarget=spec.effectKind==='pacific-transport'?pacificTransportTarget(game,team,enemies):spec.effectKind==='pacific-smoke'?retreatSmoke:null;
   const foes=isAttackAirstrike(kind,spec)?airEnemies:enemies;
-  const point=instant?null:pacificTarget??towerPost??(kind==='missile'?missileTarget(foes):kind==='armor'||kind==='tank'?armorTarget(foes):spec.effectKind==='wz10-cover'?airstrikeTarget(foes,WZ10_RULES):kind==='a10'?airstrikeTarget(foes,airstrikeRules):spec.attackPattern==='rafale-guided'?chooseRafaleTarget(foes,game,team):chooseIncendiaryTarget(foes,game,{attackPattern:spec.attackPattern,team}));
+  const bannerTarget=bannerTargets.get(kind);
+  const point=instant?null:bannerTarget??pacificTarget??towerPost??(kind==='missile'?missileTarget(foes):kind==='armor'||kind==='tank'?armorTarget(foes):spec.effectKind==='wz10-cover'?airstrikeTarget(foes,WZ10_RULES):kind==='a10'?airstrikeTarget(foes,airstrikeRules):spec.attackPattern==='rafale-guided'?chooseRafaleTarget(foes,game,team):chooseIncendiaryTarget(foes,game,{attackPattern:spec.attackPattern,team}));
   if(!instant&&!point)continue;
-  const rectangleRules=spec.effectKind==='wz10-cover'?WZ10_RULES:kind==='a10'&&!pacificSmoke?airstrikeRules:null;
+  const rectangleRules=spec.effectKind==='wz10-cover'?WZ10_RULES:kind==='a10'&&!instant&&!pacificSmoke&&!bannerTarget?airstrikeRules:null;
   const center=point&&rectangleRules?airstrikeForwardPoint(game,team,point,rectangleRules.DEFAULT_WIDTH/2):point;
   const fieldPoint=point&&{x:clamp(point.x,25,game.width-25),z:clamp(point.z,25,game.depth-25)};
   const aimedPoint=kind==='missile'&&!instant&&!spec.effectKind?airstrikeForwardPoint(game,team,fieldPoint,MISSILE_RULES.BLAST_RADIUS):fieldPoint;
-  const target=instant?undefined:pacificTarget??(rectangleRules?normalizeAirstrikeTarget(center,game,rectangleRules):kind==='incendiary'?point:aimedPoint);
+  const target=instant?undefined:bannerTarget??pacificTarget??(rectangleRules?normalizeAirstrikeTarget(center,game,rectangleRules):kind==='incendiary'?point:aimedPoint);
   const result=requestTacticalSupport(game,team,kind,target,owner);
   if(!result.ok)continue;
   ai.plan[slot]=(index+1)%plan.length;ai.nextCall[slot]=t+SUPPORT_AI_RULES.CALL_GAP;
-  const effect=instant?{effectKind:result.effectKind,targetCount:result.affectedUnits}:{x:target.x,z:target.z,targetCount:point.count};
+  const effect=instant?{effectKind:result.effectKind,targetCount:result.affectedUnits??result.supportCount}:{x:target.x,z:target.z,targetCount:point.count};
   ai.lastCall={team,...ownership,kind,cost:spec.cost,time:t,reason:pacificTarget?.reason??'planned',...effect};
   game.emit(event,{...ai.lastCall});
  }
@@ -561,11 +590,11 @@ const PACIFIC_IFV_RULES=Object.freeze({HEALTH_MULTIPLIER:.85,SPEED_MULTIPLIER:1.
 
 export function createArmoredSupport(game,team,x,z,faction,ownership){
  const direction=team===0?1:-1;
- const pacific=faction==='wp',permanent=usesPersistentArmorSupport(game);
- const entryX=team===0?-180:game.width+180,travelSpeed=BRADLEY_RULES.SPEED*(pacific?PACIFIC_IFV_RULES.SPEED_MULTIPLIER:1);
+ const hyena=faction===BANNER.KEY,pacific=faction==='wp',permanent=usesPersistentArmorSupport(game);
+ const entryX=team===0?-180:game.width+180,travelSpeed=BRADLEY_RULES.SPEED*(hyena?BANNER.HYENA_SPEED:pacific?PACIFIC_IFV_RULES.SPEED_MULTIPLIER:1);
  const centerX=game.width*(game.coalition?COALITION_ARMOR_ROUTE.forwardFraction:.5);
  const stopRemaining=game.coalition?COALITION_ARMOR_ROUTE.stopSeconds:BRADLEY_RULES.STOP_SECONDS;
- const hp=BRADLEY_RULES.HEALTH*(pacific?PACIFIC_IFV_RULES.HEALTH_MULTIPLIER:1);
+ const hp=hyena?BANNER.HYENA_HP:BRADLEY_RULES.HEALTH*(pacific?PACIFIC_IFV_RULES.HEALTH_MULTIPLIER:1);
  const life=2*Math.abs(centerX-entryX)/travelSpeed+stopRemaining;
  const support={id:++game.id,kind:'armor',supportFaction:faction,vehicleKind:'bradley',state:'idle',h:0,hp,maxHp:hp,radius:75,team,...ownership,x:entryX,z,life,age:0,direction,facing:direction,phase:'advancing',entryX,centerX,travelSpeed,stopRemaining,movementDirection:direction,trackDistance:0,aimX:x,aimZ:z,cannonAimX:x,cannonAimZ:z,mgAimX:x,mgAimZ:z,cannonShots:0,mgShots:0,missileShots:0,entryMissileShots:0,missiles:[],retreatTime:0,nextRetreatMissileAt:0,lastCannonShotAt:-Infinity,lastMGShotAt:-Infinity};
  enrollVeteran(game,support);
@@ -581,6 +610,13 @@ export function createArmoredSupport(game,team,x,z,faction,ownership){
   support.cannon=support.autocannons[0];
   support.nextAutocannon=0;
   support.autocannonCooldown=1/WEAPONS[support.cannon.weapon].rate;
+ }else if(hyena){
+  support.name='鬣狗';
+  support.cannon=vehicleWeapon(support,'cannon','BradleyHMG',40,94,.05);
+  support.cannon.weaponRangeMultiplier=BANNER.HYENA_RANGE/WEAPONS.BradleyHMG.range;
+  support.cannon.damageMultiplier=BANNER.HYENA_DAMAGE;
+  support.cannon.projectileSpeedMultiplier=BANNER.HYENA_PROJECTILE_SPEED_MULTIPLIER;
+  support.cannon.tracerStyle='hyenaHMG';
  }else if(pacific){
   support.cannon=vehicleWeapon(support,'cannon','ZBLCanister',240,90,.1);
   support.cannon.hullFacing=direction;
@@ -616,7 +652,7 @@ function vehicleWeapon(vehicle,slot,weapon,muzzleForward,muzzleHeight,cooldown,z
 
 function armorTargetPriority(vehicle,a,b,marked){
  const markedPriority=Number(marked?.has(b.id)??false)-Number(marked?.has(a.id)??false);
- if(vehicle.supportFaction==='wp'){
+ if(vehicle.supportFaction==='wp'||vehicle.supportFaction===BANNER.KEY){
   const infantryPriority=Number(b.kind==='human')-Number(a.kind==='human');
   return infantryPriority||markedPriority||armoredVehiclePriority(b,a);
  }
@@ -654,12 +690,13 @@ function updateVehicleWeapon(game,vehicle,actor,target,dt,slot,rateMultiplier=1,
  if(!trigger||!aim.fireable||(!manual&&!aim.aligned)||!game.fire(actor,aim))return;
  if(residual>0)actor.cooldown=Math.max(0,actor.cooldown-residual);
  const muzzle=game.bullets.at(-1)||{x:actor.x,z:actor.z,h:actor.muzzleHeight};
- game.effect(slot==='cannon'?'cannonMuzzle':'hmgMuzzle',muzzle,{life:slot==='cannon'?.11:.065,unitId:actor.id,sourceId:vehicle.id,team:vehicle.team,weapon:actor.weapon,
+ const large=slot==='cannon'&&vehicle.supportFaction!==BANNER.KEY;
+ game.effect(large?'cannonMuzzle':'hmgMuzzle',muzzle,{life:large?.11:.065,unitId:actor.id,sourceId:vehicle.id,team:vehicle.team,weapon:actor.weapon,
   dx:muzzle.dx??actor.facing,dz:muzzle.dz??0,...(muzzle.tankBore?{tankBore:muzzle.tankBore}:{})});
  if(slot==='cannon'){
   if(muzzle.tankBore?.referenceVehicle)vehicle.cannonRecoilAtShot=muzzle.tankBore.recoil;
   vehicle.lastCannonShotAt=game.time;vehicle.cannonShots++;
-  game.effect('cameraShake',actor,{life:.22,duration:.22,strength:4,startedAt:game.time,sourceId:vehicle.id});
+  if(large)game.effect('cameraShake',actor,{life:.22,duration:.22,strength:4,startedAt:game.time,sourceId:vehicle.id});
  }else{vehicle.lastMGShotAt=game.time;vehicle.mgShots++;}
 }
 
@@ -1098,7 +1135,7 @@ function updateBradley(game,vehicle,dt,controls){
  }
  // Launches use offsets relative to the whole tick, including disabled or paused time.
  for(const segment of segments)segment.offset+=dt-driveDt;
- const launches=pacific?[]:scheduleBradleyMissiles(game,vehicle,segments,dt);if(vehicle.phase==='finished')return launches;
+ const launches=pacific||vehicle.supportFaction===BANNER.KEY?[]:scheduleBradleyMissiles(game,vehicle,segments,dt);if(vehicle.phase==='finished')return launches;
  const cannon=vehicle.cannon;
  if(pacific)cannon.hullFacing=vehicle.direction;
  const faction=game.usesLegacyFactions?null:vehicle.supportFaction;
@@ -1125,6 +1162,11 @@ function updateBradley(game,vehicle,dt,controls){
   return launches;
  }
 
+ if(faction===BANNER.KEY){
+  const target=manual?.aim??cannonTargets.find(enemy=>!game.lineBlocked(cannon,enemy));
+  updateVehicleWeapon(game,vehicle,cannon,target,dt,'cannon',hyenaSuppressionActive(vehicle,game.time)?BANNER.HYENA_RATE:1,dt,{manual:!!manual,trigger:manual?.fire??true});
+  return launches;
+ }
  if(pacific){
   const target=manual?.aim??cannonTargets.find(enemy=>!game.lineBlocked(cannon,enemy));
   updateVehicleWeapon(game,vehicle,cannon,target,dt,'cannon',1,dt,{manual:!!manual,trigger:manual?.fire??true});
@@ -1176,8 +1218,8 @@ export function deployPendingSupport(game){
   const call=s.pending[i];
   if(call.kind!=='tank'){s.pending.splice(i,1);continue;}
   if(game.time<call.readyAt)continue;
-  if(deployedTankCount(game,call.team,call.ownerFaction)>=tankSupportLimit(game,call.team))continue;
-  if(!game.state.breakthrough&&!game.coalition&&game.config.mode!=='ArmorConflict'&&game.units.filter(u=>u.team===call.team&&!u.steelFlood&&active(u)).length>=BATTLE_RULES.BATTLE_CAP)continue;
+  if(deployedTankCount(game,call.team,call.ownerFaction)>=tankSupportLimit(game,call.team,call.ownerFaction))continue;
+  if(!game.state.breakthrough&&!game.coalition&&game.config.mode!=='ArmorConflict'&&game.units.filter(u=>u.team===call.team&&!u.steelFlood&&u.supportRole!=='runner'&&active(u)).length>=BATTLE_RULES.BATTLE_CAP)continue;
   const u=deployTank(game,call);
   // Paired arrivals share the purchase ID so their radio report plays once.
   const identity=call.supportCallId===undefined?{supportId:call.id}:{supportId:call.supportCallId,deploymentId:call.id};
@@ -1209,7 +1251,11 @@ export function updateTacticalSupport(game,dt,input){
    if(s.wreckLife<=0)game.supports.splice(i,1);continue;
   }
   if(s.kind!=='armor')s.life-=dt;
-  if(s.kind==='missile'){
+  if(s.kind==='banner-mist'){
+   advanceBannerMist(game,s);
+  }else if(s.bannerTruck){
+   advanceBannerAssault(game,s,dt,input);
+  }else if(s.kind==='missile'){
    updateMissileSupport(game,s,dt);
   }else if(s.kind==='armor'){
    if(!s.trainingParked||s.id===game.playerId)launches.push(...updateBradley(game,s,dt,input));

@@ -1,3 +1,4 @@
+import {mistCanSee} from './banner-rules.js';
 import {TOWER_FORTIFICATION} from './fortifications.js';
 
 export const SIEGE_RULES=Object.freeze({
@@ -75,7 +76,7 @@ function beginThrow(game,u,tower){
  const s=game.state.horde.siege,now=game.time,chief=boss(u),front=u.hordeFront??'east';
  const attempts=u.siegeAttempts??0;
  if(attempts>=(chief&&u.hp<=u.maxHp*.5?2:1)||u.bossStrike||u.h>0||
-    (chief&&now+EPS<(u.lastSiegeAt??-Infinity)+SIEGE_RULES.BOSS_GAP)||dist(u,tower)>SIEGE_RULES.RANGE)return false;
+    (chief&&now+EPS<(u.lastSiegeAt??-Infinity)+SIEGE_RULES.BOSS_GAP)||!mistCanSee(game,u,tower)||dist(u,tower)>SIEGE_RULES.RANGE)return false;
  // An occupied lane waits just inside range. It never starts a third timer or
  // loses its throw to a brief simultaneous entry from the opposite direction.
  if(s.casts.length>=SIEGE_RULES.MAX_CASTS||s.casts.some(c=>c.front===front)||now+EPS<(s.notBefore[front]??0)){
@@ -215,7 +216,7 @@ function prepareRaid(game,u,profile,tower,dt){
   game.emit('siegeRush',{unitId:u.id,x:u.x,z:u.z,front:u.hordeFront});
  }
  face(u,tower);u.hordeTarget=tower;
- if(inner<=profile.meleeRange+tower.radius&&!game.lineBlocked(u,tower)){
+ if(inner<=profile.meleeRange+tower.radius&&mistCanSee(game,u,tower,inner)&&!game.lineBlocked(u,tower)){
   game.melee(u);return;
  }
  // Navigate normally, keeping both swept terrain contact and unit separation.

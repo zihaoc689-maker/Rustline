@@ -1,3 +1,5 @@
+import {drawTruckChassis} from './truck-debris.js';
+import {makeHyenaMount,drawHyenaMount,hyenaWreckMount} from './hyena-mount.js';
 import {currentVehicleAim,tankBoreScreen,VEHICLE_AIM_RULES} from './vehicle-aim.js';
 import {REFERENCE_GROUND_SPRITES,referenceGroundBore,referenceTurretOffset} from './reference-vehicle-layout.js';
 
@@ -5,7 +7,25 @@ const fineContours=new WeakMap();
 const CONTOUR_TRIM=1.45;
 const CONTOUR_INK_LIMIT=44;
 
-export function fineGroundVehicleImage(source,scale){
+// The right-facing 断旗 originals have a finer exterior than the other sprites.
+// Expand only into transparent pixels, once per source before separating layers.
+function inkBannerRim(pixels,scale){
+ const {width:w,height:h,data}=pixels;
+ const radius=Math.max(1,Math.round(1.45/scale)),far=radius+1,d=new Uint8Array(w*h);
+ for(let y=0,i=0;y<h;y++)for(let x=0;x<w;x++,i++){
+  if(data[4*i+3]>=128)continue;
+  d[i]=Math.min(far,1+Math.min(x?d[i-1]:far,y?d[i-w]:far));
+ }
+ for(let y=h-1,i=d.length-1;y>=0;y--)for(let x=w-1;x>=0;x--,i--){
+  if(!d[i])continue;
+  d[i]=Math.min(d[i],1+Math.min(x<w-1?d[i+1]:far,y<h-1?d[i+w]:far));
+  if(d[i]>radius)continue;
+  const p=4*i;
+  data[p]=19;data[p+1]=19;data[p+2]=18;data[p+3]=242;
+ }
+}
+
+export function fineGroundVehicleImage(source,scale,banner=false){
  if(fineContours.has(source))return fineContours.get(source);
  if(typeof OffscreenCanvas==='undefined')return source;
  const width=source.naturalWidth??source.width,height=source.naturalHeight??source.height;
@@ -15,6 +35,10 @@ export function fineGroundVehicleImage(source,scale){
  c.drawImage(source,0,0);
  const pixels=c.getImageData(0,0,width,height);
  if(!pixels?.data)return source;
+ if(banner){
+  inkBannerRim(pixels,scale);c.putImageData(pixels,0,0);
+  fineContours.set(source,canvas);return canvas;
+ }
  const {data}=pixels,depth=new Uint8Array(width*height);
  const rim=Math.max(1,Math.round(CONTOUR_TRIM/scale));
 
@@ -39,9 +63,15 @@ export function fineGroundVehicleImage(source,scale){
 
 export async function loadReferenceGroundSources(readImage,baseUrl){
  const entries=Object.entries(REFERENCE_GROUND_SPRITES);
- return Object.fromEntries(await Promise.all(entries.map(async ([model,{file,scale}])=>{
-  const source=await readImage(new URL(file,baseUrl));
-  fineGroundVehicleImage(source,scale);
+ return Object.fromEntries(await Promise.all(entries.map(async ([model,{file,scale,rightFacingWidth}])=>{
+  let source=await readImage(new URL(file,baseUrl));
+  if(rightFacingWidth&&typeof OffscreenCanvas!=='undefined'){
+   const canvas=new OffscreenCanvas(rightFacingWidth,source.naturalHeight??source.height);
+   const c=canvas.getContext('2d');
+   c.translate(rightFacingWidth,0);c.scale(-1,1);c.drawImage(source,0,0);
+   source=canvas.transferToImageBitmap();
+  }
+  fineGroundVehicleImage(source,scale,!!rightFacingWidth);
   return [model,source];
  })));
 }
@@ -97,11 +127,12 @@ function layersFor(image,sprite){
  top.globalCompositeOperation='destination-out';
  erase(top,sprite.gunMask,sprite.gunLayer);
  if(sprite.roof?.layer)erase(top,sprite.roof.mask,sprite.roof.layer);
- const layers={hull,turret,cannon:gunImage(image,sprite.gunLayer),
+ const layers={hull,turret,cannon:gunImage(image,sprite.gunLayer,sprite.rightFacingWidth?sprite.gunMask:null),
   roof:sprite.roof?.layer&&gunImage(image,sprite.roof.layer,sprite.roof.mask)};
  for(const key of ['hull','turret','cannon','roof']){
   if(layers[key]?.transferToImageBitmap)layers[key]=layers[key].transferToImageBitmap();
  }
+ if(sprite.articulatedGun)layers.mount=makeHyenaMount(image,sprite);
  layerCache.set(image,layers);
  return layers;
 }
@@ -116,6 +147,10 @@ function char(source,plates=[]){
  return canvas;
 }
 function wreckLayers(layers,damage){
+ if(layers.mount)return layers.wreck??={
+  hull:char(layers.hull,damage?.hull?.slice(-1)),
+  wreckMount:char(hyenaWreckMount(layers.mount,layers.hull.width))
+ };
  return layers.wreck??=Object.fromEntries(['hull','turret','cannon','roof'].map(key=>[key,layers[key]&&char(layers[key],damage?.[key]?.slice(-1))]));
 }
 function inSource(c,anchor,sprite,facing,zoom,paint){
@@ -247,14 +282,69 @@ function barrelReport(pose){
  return {root,muzzle,physicalMuzzle:pose.muzzle,angle:Math.atan2(muzzle.y-origin.y,muzzle.x-origin.x),connected:true,visible:true};
 }
 
+const convoySprite={origin:[887,870],scale:.17,wheels:{centers:[[341,730],[624,730],[1500,730]],radius:139,core:114}};
+export function drawBannerConvoy(r,v){
+ const original=r.assets?.bannerArt?.convoy;
+ if(!original)return false;
+ const source=fineGroundVehicleImage(original,convoySprite.scale,true);
+ const p=r.project(v.x,v.z),c=r.ctx,s=p.scale*convoySprite.scale;
+ if(p.x+887*s<0||p.x-887*s>r.width||p.y<0||p.y-940*s>r.height)return true;
+ const facing=v.team?-1:1;
+ inSource(c,p,convoySprite,-facing,s,()=>{
+  c.drawImage(source,0,0);
+  if(v.trackDistance)roll(c,source,convoySprite,-v.trackDistance,p.scale);
+  if(v.state==='unloading'&&Math.floor((r.game?.time??0)*4)%2===0){
+   c.fillStyle='#ffd979';c.fillRect(63,490,32,21);
+  }
+ });
+ const count=v.cargo?.length??0;
+ if(count){
+  const color=v.team?'#ffa574':'#77d8ec',k=p.scale;
+  r.rect(p.x-(4*count+2)*k,p.y-870*s-11*k,(8*count+4)*k,10*k,'#182326');
+  for(let i=0;i<count;i++)r.rect(p.x+(8*i-4*count)*k,p.y-870*s-9*k,6*k,6*k,color);
+ }
+ return true;
+}
+
+const truckWrecks=new WeakMap();
+export function drawRedTruck(r,v,dead,health){
+ const sprite=REFERENCE_GROUND_SPRITES.RedTruck,c=r.ctx;
+ const image=fineGroundVehicleImage(r.assets.referenceGroundSources.RedTruck,sprite.scale,true);
+ const p=r.project(v.x,v.z),zoom=p.scale*sprite.scale,facing=v.direction||(v.team?-1:1);
+ const [l,t,right,b]=sprite.bounds;
+ r.groundVehicleShadow?.(v,(right-l)*sprite.scale,42,'wheeled');
+ const stage=dead?'destroyed':health<.35?'critical':health<.65?'damaged':'healthy';
+ const damageVisual={stage,scuffs:0,breaches:0,detachedPlates:0,brokenGuns:0};
+ if(dead&&v.spentCharge){
+  const bounds=drawTruckChassis(c,p,facing);
+  return {referenceModel:'RedTruck',damageVisual,visualBounds:bounds};
+ }
+ if(dead&&!truckWrecks.has(image))truckWrecks.set(image,char(image,sprite.damage.hull));
+ inSource(c,p,sprite,facing,zoom,()=>{
+  c.drawImage(dead?truckWrecks.get(image):image,0,0);
+  if(!dead){
+   if(v.trackDistance)roll(c,image,sprite,v.trackDistance,p.scale);
+   const blink=Math.floor((r.game?.time??0)*7)%2;
+   const beacon=blink?475:302;
+   c.fillStyle='#ffb22333';c.fillRect(beacon-65,23,130,84);
+   c.fillStyle='#ffcb4f99';c.fillRect(beacon-41,44,82,38);
+   c.fillStyle='#fffdd4';c.fillRect(beacon-28,52,56,19);
+  }
+  if(stage!=='healthy')scars(c,sprite.damage.hull,damageVisual);
+ });
+ return {originalAsset:true,referenceModel:'RedTruck',damageVisual,
+  visualBounds:{x:p.x+(facing>0?sprite.origin[0]-right:l-sprite.origin[0])*zoom,
+  y:p.y+(t-sprite.origin[1])*zoom,w:(right-l)*zoom,h:(b-t)*zoom}};
+}
+
 export function drawReferenceGroundArtwork(r,v,model,cannon,coax,roof,dead,health){
  const sprite=REFERENCE_GROUND_SPRITES[model],source=r.assets.referenceGroundSources[model],c=r.ctx;
- const image=fineGroundVehicleImage(source,sprite.scale);
+ const image=fineGroundVehicleImage(source,sprite.scale,!!sprite.rightFacingWidth);
  const ground=r.project(v.x,v.z),zoom=ground.scale*sprite.scale;
  const hullFacing=v.direction||(v.team?-1:1),turretFacing=cannon.facing;
  const offset=referenceTurretOffset(sprite,hullFacing,turretFacing);
  const turretAnchor={x:ground.x+offset*ground.scale,y:ground.y};
- const neutral=!dead&&hullFacing===turretFacing&&Math.abs(cannon.aimAngle)<1e-8&&!cannon.recoil&&
+ const neutral=!sprite.articulatedGun&&!dead&&hullFacing===turretFacing&&Math.abs(cannon.aimAngle)<1e-8&&!cannon.recoil&&
   (!roof||!sprite.roof?.layer||roof.facing===turretFacing&&Math.abs(roof.aimAngle)<1e-8);
  const layers=neutral?null:layersFor(image,sprite),art=layers&&dead?wreckLayers(layers,sprite.damage):layers;
  const travel=dead?0:v.trackDistance??0,rolling=Math.abs(travel)>1e-7;
@@ -263,16 +353,24 @@ export function drawReferenceGroundArtwork(r,v,model,cannon,coax,roof,dead,healt
  const damaged=stage!=='healthy';
  const [left,top,right,bottom]=sprite.bounds;
  const shadowWidth=(right-left)*sprite.scale;
- r.groundVehicleShadow?.(v,shadowWidth,46);
+ r.groundVehicleShadow?.(v,shadowWidth,46,model==='Hyena'?'wheeled':'tracked');
  const tilt=!dead&&v.bodyMotion?.tilt;
  if(tilt){c.save();c.translate(ground.x,ground.y-46*ground.scale);c.rotate(tilt);c.translate(-ground.x,46*ground.scale-ground.y);}
  inSource(c,ground,sprite,hullFacing,zoom,()=>{
-  c.drawImage(art?.hull??image,0,0);
+  if(dead&&sprite.articulatedGun&&!art&&c.clip){
+   // A canvas without offscreen layers still must not draw the gunner.
+   c.save();polygon(c,sprite.turret);c.rect(0,0,image.width,image.height);
+   c.clip('evenodd');c.drawImage(image,0,0);c.restore();
+  }else c.drawImage(art?.hull??image,0,0);
+  if(art?.wreckMount){c.drawImage(art.wreckMount,0,0);damageVisual.brokenGuns++;}
   if(rolling)roll(c,image,sprite,travel,ground.scale);
   if(damaged)scars(c,sprite.damage?.hull,damageVisual);
  });
  if(tilt)c.restore();
- if(art){
+ if(art?.mount){
+  drawHyenaMount(c,art.mount,cannon,zoom);
+  if(damaged)inSource(c,turretAnchor,sprite,turretFacing,zoom,()=>scars(c,sprite.damage?.turret,damageVisual));
+ }else if(art&&!art.wreckMount){
   barrel(c,art.cannon,{layer:sprite.gunLayer,pivot:sprite.pivot},cannon,zoom,dead);
   if(dead)damageVisual.brokenGuns++;
   inSource(c,turretAnchor,sprite,turretFacing,zoom,()=>{
@@ -280,7 +378,7 @@ export function drawReferenceGroundArtwork(r,v,model,cannon,coax,roof,dead,healt
    if(art.roof&&!roof)c.drawImage(art.roof,sprite.roof.layer[0],sprite.roof.layer[1]);
    if(damaged)scars(c,sprite.damage?.turret,damageVisual);
   });
- }else if(damaged){
+ }else if(damaged&&!sprite.articulatedGun){
   inSource(c,turretAnchor,sprite,turretFacing,zoom,()=>scars(c,sprite.damage?.turret,damageVisual));
  }
  if(roof&&!sprite.roof.layer&&!dead&&(Math.abs(roof.aimAngle)>1e-8||roof.facing!==turretFacing||(r.game?.time??0)-(v.lastMGShotAt??-Infinity)<.25)){
@@ -295,7 +393,7 @@ export function drawReferenceGroundArtwork(r,v,model,cannon,coax,roof,dead,healt
  const visibleCannonActor=model==='BMPT'&&v.cannonShots>0?1-(v.nextAutocannon??0):0;
  return {originalAsset:true,referenceModel:model,visualBounds,damageVisual,roadWheelAngle:-travel/(sprite.wheels.radius*sprite.scale),
   mainBarrel,mainBarrelConnected:true,visibleCoaxialBarrel:!!coax&&!dead,coaxialBarrel,roofBarrel,
-  visibleCannonBarrels:1,visibleCannonRecoil:cannon.recoil,visibleCannonActor,visibleCannonRoot:mainBarrel.root,
+  visibleCannonBarrels:dead&&sprite.articulatedGun?0:1,visibleCannonRecoil:cannon.recoil,visibleCannonActor,visibleCannonRoot:mainBarrel.root,
   visibleCannonTip:{...mainBarrel.muzzle,angle:mainBarrel.angle},
   ...(roofBarrel?{visibleMachineGunMount:roofSeat,visibleMachineGunPivot:roofBarrel.root,visibleMachineGunTip:{...roofBarrel.muzzle,angle:roofBarrel.angle}}:{})};
 }

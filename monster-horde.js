@@ -1,3 +1,4 @@
+import {mistCanSee,mistSight} from './banner-rules.js';
 import {clamp,distance} from './catalog.js';
 import {segmentClear} from './terrain-navigation.js';
 import {monsterApproachFront} from './tactics.js';
@@ -315,7 +316,7 @@ function beginBossAttack(game,boss,tower,barricade,separation){
  for(let offset=0;offset<ATTACKS.length;offset++){
   const index=(cursor+offset)%ATTACKS.length,{kind,label,phases}=ATTACKS[index];
   const phase=phases[boss.bossPhase-1],{reach,radius,windup}=phase;
-  const towerInReach=separation<=reach+(kind==='slam'?tower.radius:0)&&(kind==='barrage'||!towerBlocked);
+  const towerInReach=mistCanSee(game,boss,tower,separation)&&separation<=reach+(kind==='slam'?tower.radius:0)&&(kind==='barrage'||!towerBlocked);
   const target=towerInReach?tower:kind==='slam'&&barricade?barricade:game.nearestEnemy(boss,reach);
   if(!target||kind!=='barrage'&&target!==barricade&&game.lineBlocked(boss,target))continue;
   const d=distance(boss,target),dx=d?(target.x-boss.x)/d:boss.facing,dz=d?(target.z-boss.z)/d:0;
@@ -354,13 +355,17 @@ export function updateHordeBoss(game,boss,dt){
   impactBossStrike(game,boss,strike,tower);
   return;
  }
+ if(!mistSight(game,boss)){
+  boss.targetId=null;
+  game.navigate(boss,tower,dt,true);return;
+ }
  const range=HORDE_BOSS_RULES.ATTACKS[0].phases[boss.bossPhase-1].reach,separation=distance(boss,tower);
  const fortified=game.covers.filter(cover=>cover.towerBarricade&&game.blocksCoverFor(cover,boss.team));
  const barricade=fortified.reduce((nearest,cover)=>{
   const gap=game.coverDistance(boss,cover);
-  return gap<=range&&(!nearest||gap<game.coverDistance(boss,nearest))?cover:nearest;
+  return gap<=range&&mistCanSee(game,boss,cover,gap)&&(!nearest||gap<game.coverDistance(boss,nearest))?cover:nearest;
  },null);
- const towerInReach=separation<=range+tower.radius&&!game.lineBlocked(boss,tower);
+ const towerInReach=mistCanSee(game,boss,tower,separation)&&separation<=range+tower.radius&&!game.lineBlocked(boss,tower);
  if(boss.cooldown<=0&&beginBossAttack(game,boss,tower,barricade,separation))return;
  if(barricade||towerInReach)return;
  // The boss is too wide to path through the standing ring. Approach the outside first,

@@ -5,6 +5,8 @@ import {initFieldEffects,tickFieldEffects,recordArmorMark,recordFieldEvent,recor
 import {assignDuty,coalitionProtection,hasAmmunitionSupport,medicGoal,safeCrawlPoint,updateDuties} from './squad-roles.js';
 import {containmentPost} from './frontline-control.js';
 import {applyVitality,facilityGoal,hasUpgrade,initializeOperations,offerGrowth,updateArmorBattle} from './operations.js';
+import {BANNER,isBannerAssaultUnit,bannerGasSpeed,bannerVulnerable,bannerInMist,mistSight,mistCanSee,mistAim} from './banner-rules.js';
+import {advanceBannerAssault,detonateBannerAssault,resetAssaultControl} from './banner-support.js';
 import {WORLD,FACTIONS as LEGACY_FACTIONS,CATALOGS,clamp,distance} from './catalog.js';
 import {initializeCanalRelay,updateCanalRelay,canalRelayGoal,canalRelayStop,planCanalConvoy,fallBackCanalConvoy,recheckCanalConvoy} from './canal-relay.js';
 import {FACTIONS,DEFAULT_FACTIONS,defaultCoalitionFactions,normalizeFaction,normalizeFactionConfig} from './factions.js';
@@ -186,11 +188,11 @@ export class Game {
  }
  faction(team){return team===0?(this.coalition?this.config.playerFaction:this.config.leftFaction):this.config.rightFaction;}
  coalitionBase(faction){return this.coalition?this.map.coalitionBases[this.coalitionFactions.indexOf(faction)]:undefined;}
- coalitionCount(faction){return this.units.filter(u=>u.team===0&&u.kind==='human'&&u.ownerFaction===faction&&u.hp>0).length;}
+ coalitionCount(faction){return this.units.filter(u=>u.team===0&&u.kind==='human'&&u.supportRole!=='runner'&&u.ownerFaction===faction&&u.hp>0).length;}
  monsterCount(){return monsterCount(this);}
  armorConflictInfantryCount(team){
   let count=0;
-  for(const u of this.units)if(u.team===team&&u.kind==='human'&&u.hp>0&&u.state!=='death')count++;
+  for(const u of this.units)if(u.team===team&&u.kind==='human'&&u.supportRole!=='runner'&&u.hp>0&&u.state!=='death')count++;
   return count;
  }
  randomWeapon(faction){
@@ -217,7 +219,7 @@ export class Game {
   const monsterVariant=this.coalition&&kind==='monster'?(Object.hasOwn(MONSTER_VARIANTS,options.monsterVariant)?options.monsterVariant:'walker'):null;
   const variant=MONSTER_VARIANTS[monsterVariant];
   const monsterHealth=variant&&!variant.boss?monsterHealthMultiplier(this.time):1;
-  const maxHp=tank?TANK_RULES.HEALTH:heavy?1200:variant?variant.hp*monsterHealth:
+  const maxHp=tank?TANK_RULES.HEALTH:heavy?(faction===BANNER.FACTION?BANNER.HEAVY_HP:1200):variant?variant.hp*monsterHealth:
    kind==='human'?infantryMaxHealth(faction,this.#legacyFactions):(kind==='monster'?500:f.hp)*BATTLE_RULES.HEALTH_MULTIPLIER;
   const u={id:++this.id,x:options.x??(team?this.width-100:100),z:options.z??this.rand(100,this.depth-100),h:0,facing:team?-1:1,kind,faction,weapon,hp:maxHp,maxHp,team,state:'idle',anim:'idle',animTime:0,ammo:0,magSize:0,cooldown:this.rand(.1,.65),reloadTime:0,downTime:0,bleedTime:0,grenades:kind==='monster'||faction==='Bandit'?0:faction==='Stalker'?3:1,medkits:kind==='monster'?0:faction==='Communist'?Infinity:2,action:null,actionTime:0,velocity:{x:0,z:0,h:0},radius:kind==='monster'?25:18,targetId:null,think:0,strafe:this.rand(-1,1),grenadeCooldown:this.rand(4,12),rushCooldown:0,rushTime:0,shield:weapon==='RiotSMG',mounted:null,invulnerable:false,player:false,deadTime:0,crouched:false,aimX:(options.x??(team?this.width-100:100))+(team?-300:300),aimZ:options.z??this.depth/2,moving:false,body:this.pick([0,1,2]),variation:Math.floor(this.random()*4)};
   if(heavy){u.supportRole='heavy';u.armor=.6;u.grenades=0;u.medkits=1;}
@@ -252,16 +254,18 @@ export class Game {
  relinquishUnit(u){
   if(!u)return;
   u.player=false;
+  if(isBannerAssaultUnit(u))resetAssaultControl(u);
   if(u.kind==='tank')resetTankRally(this,u);
   if(u.persistentArmor){u.order=null;u.roamPlan=null;u.deployTarget=null;}
  }
  isDeployedArmor(u){return u?.vehicleKind==='bradley'&&u.persistentArmor===true&&u.deploymentComplete===true;}
- findControllable(id){if(id==null)return undefined;return this.units.find(u=>u.id===id)??this.supports.find(u=>u.id===id&&this.isDeployedArmor(u));}
+ findControllable(id){if(id==null)return undefined;return this.units.find(u=>u.id===id)??this.supports.find(u=>u.id===id&&(u.bannerTruck||this.isDeployedArmor(u)));}
  control(u){
-  if(!u||!healthy(u)||!['human','tank'].includes(u.kind)&&!this.canControl(u))return false;
+  if(!u||!healthy(u)||(isBannerAssaultUnit(u)||!['human','tank'].includes(u.kind))&&!this.canControl(u))return false;
   const old=this.player;if(old!==u)this.relinquishUnit(old);
   if(old?.state==='player')old.state='idle';
   u.player=true;this.playerId=u.id;this.spectating=false;
+  if(isBannerAssaultUnit(u)){if(old!==u)resetAssaultControl(u);return true;}
   if(u.kind==='tank')u.deploymentComplete=true;
   if(this.isDeployedArmor(u)){u.order=null;u.roamPlan=null;u.deployTarget=null;return true;}
   if(u.kind==='human'&&!u.supportRole&&u.faction!=='Bandit'&&!u.playerHealthBoosted&&(u.growthApplied||u.maxHp===infantryMaxHealth(u.faction,this.#legacyFactions))){
@@ -269,7 +273,9 @@ export class Game {
   }
   return true;
  }
- canControl(u){return !!u&&(['human','tank'].includes(u.kind)||this.isDeployedArmor(u)&&this.supports.includes(u))&&healthy(u)&&
+ canControl(u){return !!u&&healthy(u)&&(isBannerAssaultUnit(u)
+  ?!u.spentCharge&&!u.destroyed&&!u.pounce&&this.findControllable(u.id)===u
+  :['human','tank'].includes(u.kind)||this.isDeployedArmor(u)&&this.supports.includes(u))&&
   (this.coalition?u.team===0&&u.ownerFaction===this.config.playerFaction:Number(this.config.playerTeam)<0||u.team===Number(this.config.playerTeam));}
  takeControl(id){const u=typeof id==='object'?id:this.findControllable(id);if(!this.canControl(u))return false;if(Number(this.config.playerTeam)<0){this.config.playerTeam=u.team;joinLogistics(this,u.team);}return this.control(u);}
  spectate(){this.relinquishUnit(this.player);this.playerId=null;this.spectating=true;}
@@ -295,6 +301,7 @@ export class Game {
  combatants(){return this.units.concat(this.supports.filter(s=>s.vehicleKind==='bradley'&&living(s)));}
  /** Restrict automatic acquisition of a unit within its friendly smoke cloud. */
  aiCanAcquire(observer,target,range=Infinity,separation=distance(observer,target)){
+  if(observer.bannerGas&&!mistCanSee(this,observer,target,separation))return false;
   if(separation>range||observer.kind!=='monster'&&separation>this.sightLimit&&!sharedSpotted(this,observer.team,target))return false;
   if(this.state.breakthrough&&separation>165&&this.abramsSmokeZones.some(zone=>zone.infantry&&zone.team===target.team&&zone.team!==observer.team&&this.time<zone.endsAt&&distance(zone,target)<=zone.radius))return false;
   if(!this.abramsSmokeZones.length||!this.abramsSmokeZones.some(zone=>zone.team===target.team&&zone.team!==observer.team
@@ -316,6 +323,7 @@ export class Game {
   return lookup.query(u,range);
  }
  nearestEnemy(u,max=Infinity){
+  if(u.bannerGas)max=Math.min(max,mistSight(this,u));
   const recon=u.kind!=='monster'&&max>this.sightLimit&&hasSharedSight(this,u.team);
   if(!recon&&u.kind!=='monster')max=Math.min(max,this.sightLimit);
   if(!(max>0))return null;
@@ -380,18 +388,21 @@ export class Game {
    &&rayBox(a.x,a.z,dx/d,dz/d,c)<d-22&&this.blocksBulletFor(c,a.team)&&!this.canFireOver(a,c,b));
  }
  moveSpeed(u,run=false){
-  const offenseBoost=allOutAttackMovementMultiplier(u,this.time);
-  if(u.kind==='monster')return (monsterProfile(u)?.speed??78)*TUNING.MOVEMENT_MULTIPLIER*(u.bossEnraged?HORDE_BOSS_RULES.ENRAGE_SPEED:1)*(this.time<(u.rushUntil??0)?SIEGE_RULES.RUSH_SPEED:1)*soilSpeed(this,u);
+  const gas=bannerGasSpeed(u,this.time);
+  if(u.supportRole==='runner')return BANNER.runners.speed*gas*soilSpeed(this,u);
+  const offenseBoost=allOutAttackMovementMultiplier(u,this.time)*gas;
+  if(u.kind==='monster')return (monsterProfile(u)?.speed??78)*TUNING.MOVEMENT_MULTIPLIER*(u.bossEnraged?HORDE_BOSS_RULES.ENRAGE_SPEED:1)*(this.time<(u.rushUntil??0)?SIEGE_RULES.RUSH_SPEED:1)*soilSpeed(this,u)*gas;
   const smokeBoost=pacificSmokeMovementMultiplier(this,u)*soilSpeed(this,u)*bonuses(u).speed;
   if(u.kind==='tank'){
    let criticalBoost=!this.usesLegacyFactions&&u.supportFaction==='us'&&tankCriticalHealthActive(u)
     ?VEHICLE_PASSIVE_RULES.abramsCriticalMoveSpeedMultiplier:1;
    if(!this.usesLegacyFactions&&ztz100ImpactSpeedActive(u,this.time))criticalBoost*=ZTZ100_PASSIVES.IMPACT_SPEED_MULTIPLIER;
+   if(u.supportFaction===BANNER.KEY&&tankCriticalHealthActive(u))criticalBoost*=1.15;
    const burning=mitigateLeopardSlow(this,u,burningArmorSpeedMultiplier(u));
    const traction=mitigateLeopardSlow(this,u,vehicleSnareSpeedMultiplier(u,this.time));
    return TANK_RULES.SPEED*(u.speedMultiplier??1)*criticalBoost*burning*traction*offenseBoost*smokeBoost;
   }
-  return ((u.crouched?9:20)+(factionProfile(u.faction)?.move||0))*9*TUNING.MOVEMENT_MULTIPLIER*(u.supportRole==='heavy'?.75:1)*offenseBoost*smokeBoost;
+  return ((u.crouched?9:20)+(u.faction===BANNER.FACTION&&(u.crouched||u.supportRole)?0:factionProfile(u.faction)?.move||0))*9*TUNING.MOVEMENT_MULTIPLIER*(u.supportRole==='heavy'?.75:1)*offenseBoost*smokeBoost;
  }
  resolveCover(u,dx,dz,turningHull=false){
   const footprint=groundVehicleClearance(u);
@@ -581,6 +592,7 @@ export class Game {
   u.crouched=true;u.moving=false;this.setAnim(u,'crouch');this.emit('cover',{unitId:u.id,coverId:c.id});return true;
  }
  downUnit(target,attacker=null,fromLethalHit=false,{allowTank=false}={}){
+  if(target.supportRole==='runner'){this.killUnit(target,attacker);return true;}
   if(target.kind==='tank'&&!allowTank||target.vehicleKind==='bradley'||!healthy(target)&&!(fromLethalHit&&target.hp===0&&!['death','wounded','ride'].includes(target.state)))return false;
   target.hp=Math.max(1,Math.min(15,target.hp));target.state='wounded';target.downTime=0;target.bleedTime=this.state.breakthrough?BREACH_RULES.BLEED:18.75;target.action=null;target.reloadTime=0;target.velocity={x:0,z:0,h:0};target.h=0;target.lastAttackerTeam=attacker?.team??(1-target.team);this.dismount(target);this.releaseCover(target);this.setAnim(target,'wounded');
   target.crouched=false;target.running=false;target.moving=false;
@@ -620,14 +632,17 @@ export class Game {
   if(armored(target)){
    target.destroyed=true;target.moving=false;target.movementDirection=0;target.repairing=false;target.fieldRepairing=false;
    target.wreckVisualAge=0;this.armorWrecks.push(target);
-   this.emit('explosion',{x:target.x,z:target.z,team:target.team,unitId:target.id,support:true,weapon:target.kind==='tank'?'AbramsCannon':'BradleyCannon'});
-   const strength=target.kind==='tank'?10:8,duration=.42;
-   this.effect('cameraShake',target,{life:duration,duration,strength,maxPixels:strength,sourceId:target.id,allowAfterVictory:true});
+   if(!target.bannerTruck){
+    this.emit('explosion',{x:target.x,z:target.z,team:target.team,unitId:target.id,support:true,weapon:target.kind==='tank'?'AbramsCannon':'BradleyCannon'});
+    const strength=target.kind==='tank'?10:8,duration=.42;
+    this.effect('cameraShake',target,{life:duration,duration,strength,maxPixels:strength,sourceId:target.id,allowAfterVictory:true});
+   }
    if(target.vehicleKind==='bradley'){
     target.wreckLife=BRADLEY_RULES.WRECK_SECONDS;target.life=target.wreckLife;
     this.emit('vehicleDestroyed',{unitId:target.id,team:target.team,vehicleKind:'bradley',x:target.x,z:target.z});
    }
   }
+  if(target.bannerTruck||target.supportRole==='runner')detonateBannerAssault(this,target);
  }
  interruptLeopardCalibration(target,attackerTeam){
   if(this.usesLegacyFactions||target.kind!=='tank'||target.supportFaction!=='eu'||attackerTeam==null||attackerTeam===target.team)return;
@@ -635,6 +650,7 @@ export class Game {
   target.leopardCalibrationInterruptedAt=this.time;
  }
  hit(target,amount,{attacker=null,kind='bullet',knockback=0,forceKnockback=false,knockbackScale=1,impactPoint}={}){
+  if(attacker?.hostileOnly&&target?.team===attacker.team)return 0;
   if(target&&target===this.state.signalTower)return damageSignalTower(this,amount,attacker,kind);
   if(!living(target)||target.invulnerable||!Number.isFinite(amount)||amount<=0)return 0;
   if(kind!=='blast'&&attacker&&attacker.team===target.team)return 0;
@@ -656,6 +672,7 @@ export class Game {
   }
   if(armored(target)){
    if(kind==='melee')return 0;
+   if(bannerVulnerable(target,this.time)&&attacker?.team!==target.team)amount*=BANNER.mist.vulnerability;
    this.interruptLeopardCalibration(target,attacker?.team);
    const armor=target.vehicleKind==='bradley'?BRADLEY_RULES:TANK_RULES,old=target.hp;
    amount*=kind==='blast'||kind==='burn'?armor.BLAST_MULTIPLIER:armor.BULLET_MULTIPLIER;
@@ -695,7 +712,7 @@ export class Game {
     &&distance(tank,target)<=ABRAMS_PERK_RULES.ESCORT_RADIUS))amount*=ABRAMS_PERK_RULES.ESCORT_DAMAGE_MULTIPLIER;
   if(kind==='melee'&&target.faction==='Bandit'&&target.kind!=='monster')amount*=.7;
   const shield=target.shield&&target.weapon==='RiotSMG';
-  if(kind!=='burn'){
+  if(kind!=='burn'&&kind!=='mist'){
    if(shield&&attacker&&(attacker.x-target.x)*target.facing>=0)amount*=.4;
    if(target.mounted&&attacker&&(attacker.x-target.x)*target.facing>=0)amount*=.5;
   }
@@ -703,7 +720,7 @@ export class Game {
   const wounded=target.state==='wounded';
   amount=absorbForcefield(this,target,amount);
   if(amount<=0&&!forceKnockback)return 0;
-  if(amount>0&&kind!=='burn')this.effect('blood',impactPoint??target,{amount,...(impactPoint?.ace?{aceImpact:true}:{})});
+  if(amount>0&&kind!=='burn'&&kind!=='mist')this.effect('blood',impactPoint??target,{amount,...(impactPoint?.ace?{aceImpact:true}:{})});
   // Fire can finish a casualty. Other follow-up damage shortens the rescue window.
   const old=target.hp;
   if(amount>0&&wounded&&kind!=='burn'){
@@ -717,9 +734,13 @@ export class Game {
     this.downUnit(target,attacker);
    }
   }
-  if(!isHordeBoss(target)&&(forceKnockback||(!wounded&&healthy(target)&&!shield&&knockback>0&&this.random()<(kind==='melee'&&target.faction==='Bandit'?.2:knockback)))){
+  // Explosions still deal damage and can apply suppression. Even forced
+  // thermobaric launch must not cancel a runner's own airborne dive.
+  const blastBraced=target.supportRole==='runner'&&kind==='blast';
+  if(!blastBraced&&!isHordeBoss(target)&&(forceKnockback||(!wounded&&healthy(target)&&!shield&&knockback>0&&this.random()<(kind==='melee'&&target.faction==='Bandit'?.2:knockback)))){
    const direction=attacker?normalize(target.x-attacker.x,target.z-attacker.z):{x:target.facing,z:0};
    const n=forceKnockback&&!direction.x&&!direction.z?{x:target.facing||1,z:0}:direction,speed=145*knockbackScale*bonuses(target).launch;
+   if(target.pounce)delete target.pounce;
    target.velocity={x:n.x*speed,z:n.z*speed,h:260};target.h=Math.max(1,target.h);target.action=null;this.dismount(target);this.releaseCover(target);
    if(forceKnockback&&target.state==='death')target.thermobaricLaunch=true;
   }
@@ -732,6 +753,7 @@ export class Game {
  throwGrenade(u,aim){
   if(u.kind==='tank')return false;
   if(!healthy(u)||u.action||u.reloadTime>0||u.grenades<=0||u.faction==='Bandit'||u.cooldown>0)return false;
+  aim=mistAim(this,u,aim);
   const dx=aim.x-u.x,dz=aim.z-u.z,d=Math.hypot(dx,dz),duration=1.15,n=normalize(dx,dz),range=Math.min(d,720);u.grenades--;u.cooldown=u.faction==='Stalker'?.48:.75;u.actionAnimStarted=this.time;u.actionAnimDuration=.35;u.fireTime=.35;this.setAnim(u,'grenade');
   this.grenades.push({id:++this.id,x:u.x,z:u.z,h:65,vx:n.x*range/duration,vz:n.z*range/duration,vh:WORLD.gravity*duration/2,team:u.team,ownerFaction:u.ownerFaction,creator:u.id,damageMultiplier:bonuses(u).damage,ace:isAce(u),ttl:2.6,bounces:0});
   attachGrenadePose(u,this.grenades.at(-1),this.time,dx);
@@ -866,7 +888,7 @@ export class Game {
   if(!withdrawing&&updateFieldCoverAI(this,u,dt,enemy))return;
   const tower=this.state.signalTower;
   if(!enemy){
-   if(this.sightLimit<Infinity&&!tower&&u.kind==='human'&&!u.mounted&&this.config.mode!=='Capture'){
+   if((this.sightLimit<Infinity||bannerInMist(u,this.time))&&!tower&&u.kind==='human'&&!u.mounted&&this.config.mode!=='Capture'){
     // Restricted sight removes the usual enemy target at the start. Approach
     // the open side of the defending line until contact, never its sealed rear.
     const rear={team:1-u.team,x:u.team?240:this.width-240,z:u.laneZ??u.z};
@@ -969,6 +991,14 @@ export class Game {
  updateHordeAI(u,dt){
   const profile=monsterProfile(u),prior=u.hordeTarget,tower=this.state.signalTower;
   if(profile.boss){updateHordeBoss(this,u,dt);return;}
+  // Keep heading for the objective, but drop cached contacts and do not
+  // start a melee attack against the tower while blinded.
+  if(!mistSight(this,u)&&!u.siegeCast){
+   u.targetId=null;u.hordeTarget=null;u.hordeTargetUntil=0;
+   delete u.breachWindup;delete u.rushWindup;
+   if(tower?.hp>0)this.navigate(u,tower,dt,true);
+   return;
+  }
   if(u.siegeVia){
    if(this.time<u.siegeVia.until&&distance(u,u.siegeVia)>30&&distance(u,tower)>SIEGE_RULES.RANGE){
     this.navigate(u,u.siegeVia,dt,true);return;
@@ -993,6 +1023,7 @@ export class Game {
   const aim=barricade??target;
   u.targetId=target.id;u.aimX=aim.x;u.aimZ=aim.z;
   if(Math.abs(aim.x-u.x)>3)u.facing=Math.sign(aim.x-u.x);
+  if(u.bannerGas&&!mistCanSee(this,u,aim)){this.navigate(u,target,dt,true);return;}
   if(barricade)this.melee(u,barricade);
   else if(separation<=profile.meleeRange+(target===tower?tower.radius:0)&&!this.lineBlocked(u,target))this.melee(u);
   else this.navigate(u,target,dt,true);
@@ -1118,7 +1149,7 @@ export class Game {
    if(u.parachute){
     u.h=Math.max(0,u.h-133*dt);
     if(u.h<=0||u.state==='death'||u.state==='wounded'){u.h=0;u.parachute=false;this.resolveCover(u,0,0);}
-   }else if((u.state!=='death'||u.thermobaricLaunch)&&(u.h>0||u.velocity.h>0)){
+   }else if(!u.pounce&&(u.state!=='death'||u.thermobaricLaunch)&&(u.h>0||u.velocity.h>0)){
     u.h+=u.velocity.h*dt;u.velocity.h-=WORLD.gravity*dt;this.resolveCover(u,u.velocity.x*dt,u.velocity.z*dt);
     if(u.h<=0){u.h=0;u.velocity={x:0,z:0,h:0};if(u.thermobaricLaunch)u.thermobaricLaunch=false;}
    }
@@ -1145,7 +1176,8 @@ export class Game {
      if(u.actionTime<=0){t.hp=t.maxHp;if(t.state==='wounded'){t.state='idle';delete t.casualty;t.downTime=0;t.bleedTime=0;this.setAnim(t,'idle');if(t!==u&&u.kind==='human'){this.roundStats.recordRescue(u.team,u.ownerFaction??this.faction(u.team));if(this.state.breakthrough){grantExperience(this,u,8);this.state.breakthrough.byTeam[u.team].rescues++;}}}if(Number.isFinite(u.medkits))u.medkits--;u.action=null;u.state='idle';this.effect('heal',t);this.emit('heal',{unitId:u.id,targetId:t.id});}}
    }
    if(this.state.winner!==null){if(healthy(u)&&u.h<=0&&!u.action&&!u.reloadTime){this.dismount(u);this.setAnim(u,'victory');}continue;}
-   if(u.h>0)continue;
+   if(u.h>0&&!u.pounce)continue;
+   if(u.supportRole==='runner'){advanceBannerAssault(this,u,dt,input);continue;}
    if(u.id===this.playerId)this.updatePlayer(u,dt,input);else this.updateAI(u,dt);
    if(!u.moving&&!u.action&&!u.reloadTime&&u.fireTime<=0&&healthy(u))this.setAnim(u,'idle');
   }
@@ -1173,7 +1205,7 @@ export class Game {
   let overflow=this.effects.length-180;
   if(overflow>0)this.effects=this.effects.filter(effect=>{
    const armorSparks=effect.type==='a10CannonImpact'&&effect.armorContact&&effect.life>effect.duration-GAU8_ARMOR_SPARK_SECONDS;
-   if(overflow===0||effect.type==='nuclearExplosion'||effect.type==='tankMuzzleSmoke'||effect.type==='siegeBreak'||effect.type==='siegeImpact'||armorSparks)return true;
+   if(overflow===0||effect.kind==='banner'||effect.kind==='bannerMist'||effect.type==='nuclearExplosion'||effect.type==='tankMuzzleSmoke'||effect.type==='siegeBreak'||effect.type==='siegeImpact'||armorSparks)return true;
    overflow--;
    return false;
   });
@@ -1210,14 +1242,14 @@ export class Game {
   for(const u of this.units){
    if(u.state!=='death'||u.kind==='tank')continue;
    if(u.deathAt!==this.time)u.deadTime=(u.deadTime??0)+dt;
-   if(u.deadTime+1e-9>=corpseDuration(u)){expired=true;continue;}
+   if(u.spentCharge||u.deadTime+1e-9>=corpseDuration(u)){expired=true;continue;}
    if(!largeBattle||u.deadTime<1||!(u.animTime>=1)||u.thermobaricLaunch||u.burning||isHordeBoss(u))continue;
    retired.push(u);(moved??=new Set()).add(u);
   }
   if(moved)this.remainsRevision++;
   if(moved||expired){
    this.units=this.units.filter(u=>u.state!=='death'||!(u.kind==='tank'
-    ?u.wreckVisualAge+1e-9>=ARMOR_WRECK_DURATION:moved?.has(u)||u.deadTime+1e-9>=corpseDuration(u)));
+    ?u.wreckVisualAge+1e-9>=ARMOR_WRECK_DURATION:u.spentCharge||moved?.has(u)||u.deadTime+1e-9>=corpseDuration(u)));
   }
  }
  separateUnits(){
@@ -1327,7 +1359,7 @@ export class Game {
    updateArmorBattle(this,dt);
    this.#dispatchArmorReinforcements(0);this.#dispatchArmorReinforcements(1);
   }else if(isReinforcementMode(mode)||mode==='Attack'){
-   for(let t=0;t<2;t++){const active=this.units.filter(u=>u.team===t&&u.hp>0&&!u.steelFlood).length;if(active<BATTLE_RULES.BATTLE_CAP&&s.reserves[t]>0&&s.time>=s.nextVehicle[t]&&!this.vehicles.some(v=>v.team===t&&!v.flankRoute&&!v.expedited)){const n=Math.min(this.reinforcementBatch(),BATTLE_RULES.BATTLE_CAP-active,s.reserves[t]);this.dispatchVehicle(t,n);if(Number.isFinite(s.reserves[t]))s.reserves[t]-=n;s.nextVehicle[t]=s.time+8;}}
+   for(let t=0;t<2;t++){const active=this.units.filter(u=>u.team===t&&u.hp>0&&!u.steelFlood&&u.supportRole!=='runner').length;if(active<BATTLE_RULES.BATTLE_CAP&&s.reserves[t]>0&&s.time>=s.nextVehicle[t]&&!this.vehicles.some(v=>v.team===t&&!v.flankRoute&&!v.expedited)){const n=Math.min(this.reinforcementBatch(),BATTLE_RULES.BATTLE_CAP-active,s.reserves[t]);this.dispatchVehicle(t,n);if(Number.isFinite(s.reserves[t]))s.reserves[t]-=n;s.nextVehicle[t]=s.time+8;}}
   }else if(mode==='Capture'){
    const near=[0,0];for(const u of this.units)if(healthy(u)&&distance(u,this.objective)<=this.objective.r)near[u.team]++;
    if(near[0]&&!near[1])s.capture=clamp(s.capture-dt/4,-1,1);else if(near[1]&&!near[0])s.capture=clamp(s.capture+dt/4,-1,1);
@@ -1346,7 +1378,7 @@ export class Game {
    else if(closeMonsterSpawn(this)&&this.monsterCount()===0&&!this.state.horde?.siege?.stones.length)this.finish(this.state.humanTeam,'守塔成功，怪物已清除');
    return;
   }
-  const counts=[0,0];for(const u of this.units)if(living(u))counts[u.team]++;
+  const counts=[0,0];for(const u of this.units)if(living(u)&&u.supportRole!=='runner')counts[u.team]++;
   for(const u of this.supports)if(this.isDeployedArmor(u)&&living(u))counts[u.team]++;
   if(counts[0]===0&&counts[1]===0)this.finish('draw','双方全灭');else if(counts[0]===0)this.finish(1,'敌方全灭');else if(counts[1]===0)this.finish(0,'敌方全灭');
  }
@@ -1357,9 +1389,10 @@ export class Game {
   this.state.message=message;
   for(const u of this.units){
    delete u.abramsSmokeUntil;
+   if(u.pounce){delete u.pounce;u.h=0;u.moving=false;}
    if(healthy(u)&&!u.action&&!u.reloadTime){this.dismount(u);this.setAnim(u,'victory');}
   }
   this.emit('victory',{winner});
  }
- autoControl(){if(this.spectating||Number(this.config.playerTeam)!==0&&Number(this.config.playerTeam)!==1)return;if(this.player&&this.player.hp>0)return;const unit=this.units.find(u=>this.canControl(u))??this.supports.find(u=>this.canControl(u));if(unit)this.control(unit);}
+ autoControl(){if(this.spectating||Number(this.config.playerTeam)!==0&&Number(this.config.playerTeam)!==1)return;if(this.player&&this.player.hp>0)return;const unit=this.units.find(u=>!isBannerAssaultUnit(u)&&this.canControl(u))??this.supports.find(u=>!isBannerAssaultUnit(u)&&this.canControl(u));if(unit)this.control(unit);}
 }

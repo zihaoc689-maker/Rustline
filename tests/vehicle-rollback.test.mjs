@@ -24,29 +24,34 @@ test('runtime loads troop atlases and all supplied aircraft and vehicle images',
  try{
   globalThis.fetch=async url=>{
    requests.push(String(url));
-   const image=String(url).endsWith('pacific-infantry.json')?'pacific-infantry.png':'pixel-atlas.png';
+   const image=String(url).endsWith('banner-infantry.json')?'banner-infantry.png':String(url).endsWith('pacific-infantry.json')?'pacific-infantry.png':'pixel-atlas.png';
    return {ok:true,json:async()=>({image,frames:{}})};
   };
   globalThis.Image=class {set src(value){images.push(value);queueMicrotask(()=>this.onload());}};
   const assets=await loadAssets(new URL('https://example.test/game/assets/pixel-atlas.json'));
-  assert.deepEqual(requests,['https://example.test/game/assets/pixel-atlas.json','https://example.test/game/assets/pacific-infantry.json']);
+  assert.deepEqual(requests,['https://example.test/game/assets/pixel-atlas.json','https://example.test/game/assets/pacific-infantry.json','https://example.test/game/assets/banner-infantry.json']);
   assert.deepEqual(images.map(url=>new URL(url).pathname),[
    '/game/assets/pixel-atlas.png','/game/assets/monster-v175.png','/game/assets/pacific-infantry.png',
    '/game/assets/reference-vehicles/ztz100-detailed.png','/game/assets/reference-vehicles/zbl-detailed.png','/game/assets/pacific-wz10.png',
    '/game/assets/reference-vehicles/t90m-render.png','/game/assets/reference-vehicles/abrams.png','/game/assets/reference-vehicles/leopard2-detailed.png',
    '/game/assets/reference-vehicles/bmpt.png','/game/assets/reference-vehicles/bradley.png','/game/assets/reference-vehicles/cv90.png',
+   '/game/assets/banner/iron.png','/game/assets/banner/hyena.png','/game/assets/banner/truck.png',
    '/game/assets/reference-aircraft/a10.png','/game/assets/reference-aircraft/f4e.png','/game/assets/reference-aircraft/su25.png',
    '/game/assets/reference-aircraft/su34.png','/game/assets/reference-aircraft/typhoon.png','/game/assets/reference-aircraft/rafale.png',
+   ...['rifle','heavy','rocket','flame','pk','runner','convoy','mist'].map(name=>'/game/assets/banner/'+name+'.png'),
+   '/game/assets/banner-infantry.png',
   ]);
   assert.ok(assets.atlas instanceof globalThis.Image);assert.equal('vehicleSprites' in assets,false);
   assert.ok(assets.monsterAtlas instanceof globalThis.Image);
   assert.ok(assets.pacificAtlas instanceof globalThis.Image);
   assert.deepEqual(Object.keys(assets.pacificVehicleSources),['ZTZ100','ZBL','WZ10']);
   assert.ok(Object.values(assets.pacificVehicleSources).every(image=>image instanceof globalThis.Image));
-  assert.equal(Object.values(assets.referenceGroundSources).length,6);
+  assert.equal(Object.values(assets.referenceGroundSources).length,9);
   assert.ok(Object.values(assets.referenceGroundSources).every(image=>image instanceof globalThis.Image));
   assert.deepEqual(Object.keys(assets.referenceAircraftSources),['a10','f4e','su25','su34','typhoon','rafale']);
   assert.ok(Object.values(assets.referenceAircraftSources).every(image=>image instanceof globalThis.Image));
+  assert.equal(assets.bannerManifest.image,'banner-infantry.png');
+  assert.ok(assets.bannerAtlas instanceof globalThis.Image);
   assert.equal(assets.pacificManifest.image,'pacific-infantry.png');
  }finally{globalThis.fetch=oldFetch;if(oldImage===undefined)delete globalThis.Image;else globalThis.Image=oldImage;}
 });

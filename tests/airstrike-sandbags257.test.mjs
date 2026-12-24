@@ -9,7 +9,7 @@ import {WZ10_RULES} from '../wz10-support.js';
 
 const center={x:2050,z:750};
 // Keep each drop in front of the rear defense even with the wider thermobaric wave.
-const strikeAreas={areas:[center,{x:2900,z:560},{x:3400,z:1040}]};
+const strikeAreas={areas:[center,{x:2900,z:560},{x:3200,z:1040}]};
 const bag=(id,team,point=center)=>({id,team,...point,type:'sandbag',rearDefense:true,w:92,d:48,h:52,hp:4500,maxHp:4500});
 const close=(actual,expected)=>assert.ok(Math.abs(actual-expected)<1e-6,`${actual} != ${expected}`);
 

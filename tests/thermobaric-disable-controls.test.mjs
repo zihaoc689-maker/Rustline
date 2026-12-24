@@ -27,14 +27,14 @@ function hitWithSu34(g,vehicle){
  g.state.time=strike.age=impact+.01;
  updateIncendiarySupport(g,strike,strike.age);
  assert.ok(vehicle.hp>0&&vehicle.hp<vehicle.maxHp);
- near(vehicle.disabledUntil,impact+3);
+ near(vehicle.disabledUntil,impact+4);
  // Isolate the direct hit deadline. The subsequent wave can extend it.
  g.supports.pop();
- return impact+3;
+ return impact+4;
 }
 
 for(const manual of [false,true]){
- test(`a Su-34 hit disables ${manual?'manual':'AI'} tank driving and all mounts for three seconds`,()=>{
+ test(`a Su-34 hit disables ${manual?'manual':'AI'} tank driving and all mounts for four seconds`,()=>{
   const g=field(),x=g.width/2,z=g.depth/2;
   const tank=g.spawnUnit(0,{kind:'tank',x,z,targetX:x+350,targetZ:z});
   const aim=g.spawnUnit(1,{x:x+650,z});

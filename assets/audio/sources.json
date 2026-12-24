@@ -1195,6 +1195,26 @@
         "seed": 29304,
         "method": "Original motif, additive horn section, tuned percussion and seeded room impulse"
       }
+    },
+    "bannerRunnerBlast": {
+      "file": "bannerRunnerBlast.wav",
+      "character": "Sharp report, compact rolling body and scattered fragments",
+      "source": {
+        "kind": "original-synthesis",
+        "generator": "tools/make-banner-audio.py",
+        "seed": 31201,
+        "method": "Filtered noise, sweeps and modal synthesis"
+      }
+    },
+    "bannerTruckBlast": {
+      "file": "bannerTruckBlast.wav",
+      "character": "Layered bass impacts, a long rumble and bouncing metal panels",
+      "source": {
+        "kind": "original-synthesis",
+        "generator": "tools/make-banner-audio.py",
+        "seed": 31202,
+        "method": "Filtered noise, sweeps and modal synthesis"
+      }
     }
   }
 }

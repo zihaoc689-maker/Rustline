@@ -29,9 +29,9 @@ export const RAFALE_RULES=Object.freeze({
 });
 
 export const THERMOBARIC_RULES=Object.freeze({
- RADIUS:520,BURST_RADIUS:190,BURST_INFANTRY_DAMAGE:320,WAVE_INFANTRY_DAMAGE:780,
- VEHICLE_DAMAGE_MULTIPLIER:3,VEHICLE_DISABLE_SECONDS:3,
- INFANTRY_DISABLE_SECONDS:3,INFANTRY_KNOCKBACK_MULTIPLIER:1.5,
+ RADIUS:598,BURST_RADIUS:218.5,BURST_INFANTRY_DAMAGE:320,WAVE_INFANTRY_DAMAGE:780,
+ VEHICLE_DAMAGE_MULTIPLIER:3,VEHICLE_DISABLE_SECONDS:4,
+ INFANTRY_DISABLE_SECONDS:4,INFANTRY_KNOCKBACK_MULTIPLIER:1.5,
  WAVE_DELAY_SECONDS:.18,WAVE_SECONDS:.46,EDGE_DAMAGE_MULTIPLIER:.15,
  VISUAL_SECONDS:1.85,BURST_SHAKE_SECONDS:.62,BURST_SHAKE_STRENGTH:16,WAVE_SHAKE_SECONDS:.42,WAVE_SHAKE_STRENGTH:11,SHAKE_MAX_PIXELS:14,
 });
@@ -346,6 +346,18 @@ function updateRafaleSupport(game,s,dt){
  if(s.age>=s.planes.at(-1).exitAt&&!s.missiles.length)s.life=0;
 }
 
+// The vehicle or runner has already delivered its blast. Start just the flame
+// field here, with no aircraft, second flash, ignition damage, or second report.
+export function igniteAssaultGround(game,source,rules){
+ const {x,z,team,ownerFaction,id:sourceId,bannerTruck}=source;
+ const duration=rules.fireSeconds*(1-.2*skyFrame(game).rain);
+ const zone={id:++game.id,sourceId,team,ownerFaction,x,z,radius:rules.radius,age:0,life:duration,duration,
+  groundAssault:true,reportSupport:bannerTruck?'truckBlast':'runnerBlast'};
+ game.incendiaryZones.push(zone);
+ recordFieldEvent(game,'burn',zone,zone);
+ return zone;
+}
+
 function ignite(game,s,area,plane,dt){
  const rules=INCENDIARY_RULES;
  area.impacted=true;s.impacts++;
@@ -520,7 +532,7 @@ export function updateIncendiaryFire(game,dt){
  for(const cover of game.covers??[]){
   let end=0,seconds=0,source;
   for(const {zone,start,end:until} of windows){
-   if(until<=end||!isHostileSandbag(cover,zone.team)||!airstrikeRearClear(game,zone.team,cover)||game.coverDistance(zone,cover)>zone.radius)continue;
+   if(zone.groundAssault||until<=end||!isHostileSandbag(cover,zone.team)||!airstrikeRearClear(game,zone.team,cover)||game.coverDistance(zone,cover)>zone.radius)continue;
    seconds+=until-Math.max(start,end);end=until;source=zone;
   }
   if(source)game.damageCover(cover,rules.INFANTRY_GROUND_DPS*seconds,source,'burn');
@@ -533,7 +545,11 @@ export function updateIncendiaryFire(game,dt){
   let end=0;
   if((u.h??0)<=95)for(const window of windows){
    const {zone,start,end:until}=window;
-   if(u.hp<=0||until<=end||zone.team===u.team||!airstrikeRearClear(game,zone.team,u)||distance(zone,u)>zone.radius+(u.radius??0))continue;
+   if(u.hp<=0||until<=end||zone.team===u.team)continue;
+   // A land detonation follows its own exact blast footprint even at a base.
+   // Only air-delivered fire has a protected rear and a hull-radius allowance.
+   if(zone.groundAssault?distance(zone,u)>zone.radius:
+      !airstrikeRearClear(game,zone.team,u)||distance(zone,u)>zone.radius+(u.radius??0))continue;
    continueBurn(game,u,Math.max(0,start-end),stickyRate);if(u.hp<=0)break;
    const burning=attachIncendiaryBurn(game,u,zone);
    if(!burning)break;

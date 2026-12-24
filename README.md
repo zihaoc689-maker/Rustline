@@ -4,7 +4,15 @@
 
 **[下载最新版 · Windows x64](https://github.com/zihaoc689-maker/Rustline/releases/latest/download/Rustline-Windows-x64.zip)**　｜　[版本与校验信息](https://github.com/zihaoc689-maker/Rustline/releases/latest)　｜　[游戏指南](docs/GUIDE.md)　｜　[更新记录](CHANGELOG.md)
 
-[![工业维修厂上空的阵风与地面的装甲部队](docs/screens/rafale.png)](docs/screens/rafale.png)
+[![装甲冲突中断旗的铁棺与鬣狗分路推进](docs/screens/banner.png)](docs/screens/banner.png)
+
+## v3.15 · 第五阵营「断旗」
+
+在「作战部署」选择**断旗**，进入**装甲冲突**。按 **B** 呼叫毒雾轰击遮断敌方视野，用鬣狗的车载重机枪掩护步兵。攒够 1500 分后，一次呼叫「废铁洪流」就能让 3 辆铁棺与 5 辆鬣狗分路出动。
+
+点击亡命冲锋的突击手或死亡快车即可接管。按住左键 0.6 秒引爆，提前松开取消。突击手还可以按空格向鼠标方向飞扑。轻按 Tab 交还 AI。
+
+[查看六项专属支援、各模式限制和本次平衡调整](https://github.com/zihaoc689-maker/Rustline/releases/tag/v3.15)
 
 ## 第一次出击
 
@@ -21,6 +29,14 @@
 | 怪物守塔 | 配置上中下三路联军，保卫信号塔，迎战裂城巨兽。 |
 
 ## 实机截图
+
+| 断旗 · 战地手册 | 断旗 · 突击车队 |
+| --- | --- |
+| [![断旗图鉴](docs/screens/banner-guide.png)](docs/screens/banner-guide.png) | [![铁棺、鬣狗与死亡快车](docs/screens/banner-column.png)](docs/screens/banner-column.png) |
+
+**工业维修厂 · 阵风空袭**
+
+[![工业维修厂上空的阵风与地面的装甲部队](docs/screens/rafale.png)](docs/screens/rafale.png)
 
 **北桥中继点 · WZ10 双机夜袭**
 

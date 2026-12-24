@@ -6,7 +6,7 @@ Run: python tools/draw-assets.py
 from pathlib import Path
 from PIL import Image, ImageDraw
 from pixel_finishes import finish_sprite
-from field_infantry import (draw_field, rifle_arms, heavy_arms, HEAVY_WEAPONS, CASUALTY_FRAMES,
+from field_infantry import (draw_field, banner_runner, rifle_arms, heavy_arms, HEAVY_WEAPONS, CASUALTY_FRAMES,
                             FIELD_ACTIONS, THROW_RELEASE, THROW_PATH)
 from infantry_gait import FRAMES, GROUND, TRAVEL, hip_bob, leg_pose
 import json, math, hashlib
@@ -37,12 +37,15 @@ PALETTES = {
  'Europe': {'coat':'#677c70','shade':'#3d5250','lit':'#a4b2a0','gear':'#465a5e','helmet':'#617a71','mark':'#a4c2bf','pants':'#53695f'},
  'Pacific': {'coat':PACIFIC_EARTH,'shade':'#756d56','lit':PACIFIC_SAND,'gear':'#534f3b','helmet':PACIFIC_KHAKI,'mark':'#a94c3b','pants':'#a99b7e'},
 }
-MODERN_ARMIES = ('US','Russia','Europe','Pacific')
+PALETTES['BrokenBanner']={'coat':'#4a4142','shade':'#332d31','lit':'#98755b','gear':'#574437',
+                          'helmet':'#393336','mark':'#b14130','pants':'#856550'}
+MODERN_ARMIES = ('US','Russia','Europe','Pacific','BrokenBanner')
 PACIFIC_RIFLEMAN = {
     'coat':'#c1b18c','shade':'#8a8066','lit':PACIFIC_SAND,'gear':'#5a5542',
     'helmet':'#c7b793','mark':'#bc493c','pants':PACIFIC_KHAKI,
 }
 MODERN_CAMO = {
+    'BrokenBanner': ('#957760','#7a6450','#332931','#70594c'),
     'US': ('#b9a77c','#77774f','#5c6046','#8b6f51'),
     'Russia': ('#9caa6b','#515d38','#363e2e','#7b7954'),
     'Europe': ('#9aa997','#4e6455','#344743','#81715c'),
@@ -759,15 +762,16 @@ def add_layered_poses(faction):
         for gait in TRAVEL:
             for direction in ('','Turn'):
                 poses['stride'+gait.title()+direction]=FRAMES
+    bodies=[('Body','AK',False)]
+    if faction in MODERN_ARMIES:bodies.append(('HeavyBody','AK',True))
+    if faction=='BrokenBanner':bodies.append(('FlameBody','HeavyFlamethrower',True))
     for anim,count in poses.items():
-        add(f'{faction}/Body',anim,[draw_human(faction,'AK',anim,i,count,body_only=True) for i in range(count)])
-        if faction in MODERN_ARMIES:
-            add(f'{faction}/HeavyBody',anim,[draw_human(faction,'AK',anim,i,count,body_only=True,heavy=True) for i in range(count)])
+        for body,gear,heavy in bodies:
+            add(f'{faction}/{body}',anim,[draw_human(faction,gear,anim,i,count,body_only=True,heavy=heavy) for i in range(count)])
     for anim in TRAVEL:
-        for heavy in ([False,True] if faction in MODERN_ARMIES else [False]):
-            body='HeavyBody' if heavy else 'Body'
+        for body,gear,heavy in bodies:
             add(f'{faction}/{body}',anim+'Turn',[
-                draw_human(faction,'AK',anim,i,FRAMES,body_only=True,heavy=heavy,turn=True)
+                draw_human(faction,gear,anim,i,FRAMES,body_only=True,heavy=heavy,turn=True)
                 for i in range(FRAMES)])
     if faction in MODERN_ARMIES:
         for weapon in HEAVY_WEAPONS:
@@ -823,12 +827,26 @@ def build_pacific_atlas():
     (OUT/'pacific-infantry.json').write_text(json.dumps(manifest,separators=(',',':')),encoding='utf8')
     print(json.dumps({'image':image,'frames':len(entries),'uniqueTiles':tiles,'width':atlas.width,'height':atlas.height}))
 
+def build_banner_atlas():
+    entries.clear();animations.clear()
+    add_weapon_poses('BrokenBanner')
+    add_layered_poses('BrokenBanner')
+    for anim in ('idle','walk','run','death'):
+        count=ANIMS[anim]
+        add('BrokenBanner/Runner',anim,[banner_runner(anim,i,count) for i in range(count)])
+    atlas,frames,tiles=pack_tiles(40)
+    image='banner-infantry.png'
+    manifest={'image':image,'artRevision':'309','uniqueTiles':tiles,'frames':frames,'animations':animations}
+    atlas.save(OUT/image,optimize=True)
+    (OUT/'banner-infantry.json').write_text(json.dumps(manifest,separators=(',',':')),encoding='utf8')
+    print(json.dumps({'image':image,'frames':len(entries),'uniqueTiles':tiles,'width':atlas.width,'height':atlas.height}))
+
 def build(atlas_only=False):
     ANIMATION_FPS.update(fall=28,rise=40,crawl=16,proneDeath=24,bandage=16,rescue=16,toss=40,tossMove=40)
     for gait in TRAVEL:
         for direction in ('','Turn'):
             ANIMATION_FPS['stride'+gait.title()+direction]=ANIMATION_FPS[gait]
-    standard_factions=[faction for faction in PALETTES if faction!='Pacific']
+    standard_factions=[faction for faction in PALETTES if faction not in ('Pacific','BrokenBanner')]
     for faction in standard_factions:
         add_weapon_poses(faction)
     for faction in standard_factions:
@@ -899,6 +917,8 @@ if __name__=='__main__':
     modes=parser.add_mutually_exclusive_group()
     modes.add_argument('--atlas-only',action='store_true',help='update runtime atlases without preview sheets')
     modes.add_argument('--pacific-only',action='store_true',help='update the Pacific infantry atlas without rebuilding the main atlas')
+    modes.add_argument('--banner-only',action='store_true',help='build the Broken Banner animation bank only')
     args=parser.parse_args()
-    if not args.pacific_only:build(atlas_only=args.atlas_only)
-    build_pacific_atlas()
+    if not args.pacific_only and not args.banner_only:build(atlas_only=args.atlas_only)
+    if not args.banner_only:build_pacific_atlas()
+    if not args.pacific_only:build_banner_atlas()

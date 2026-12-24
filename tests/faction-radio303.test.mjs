@@ -7,7 +7,7 @@ import {GameAudio} from '../audio.js';
 import {FACTION_RADIO,RADIO_AUDIO} from '../radio.js';
 import {deployPendingSupport} from '../tactical-support.js';
 
-const factions={Russia:'ru',Europe:'eu',Pacific:'wp',US:'us'};
+const factions={Russia:'ru',Europe:'eu',Pacific:'wp',BrokenBanner:'bb',US:'us'};
 const kinds=['tank','armor','a10','incendiary','missile','steelFlood'];
 function probe(g){
  const a=new GameAudio();
@@ -18,9 +18,9 @@ function probe(g){
  a.radio.sync(g);
  return a;
 }
-test('18 approved radio MP3s, distinct clips, calibrated to the US voice bus',()=>{
+test('24 approved radio MP3s, distinct clips, calibrated to the US voice bus',()=>{
  const data=JSON.parse(readFileSync(new URL('../assets/support-radio/manifest.json',import.meta.url)));
- assert.equal(data.files.length,18);assert.equal(new Set(data.files.map(f=>f.sha256)).size,18);
+ assert.equal(data.files.length,24);assert.equal(new Set(data.files.map(f=>f.sha256)).size,24);
  const target=JSON.parse(readFileSync(new URL('../assets/radio/manifest.json',import.meta.url))).loudnessCalibration.targetActiveRMS;
  for(const f of data.files){
   const clip=FACTION_RADIO[f.id];

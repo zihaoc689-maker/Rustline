@@ -14,7 +14,7 @@ export function initializeFrontline(game){
 }
 
 const rearThreshold=count=>Math.max(FRONTLINE_RULES.MIN_REAR,Math.ceil(count*FRONTLINE_RULES.REAR_SHARE));
-const fit=u=>u.kind==='human'&&u.hp>0&&u.hp>=u.maxHp*FRONTLINE_RULES.MIN_FIT_HP&&
+const fit=u=>u.kind==='human'&&u.supportRole!=='runner'&&u.hp>0&&u.hp>=u.maxHp*FRONTLINE_RULES.MIN_FIT_HP&&
  !u.garrisonRole&&!u.mounted&&!u.parachute&&!(u.h>1)&&u.state!=='wounded'&&u.state!=='ride'&&u.state!=='death';
 
 function surroundedTeam(game,line){

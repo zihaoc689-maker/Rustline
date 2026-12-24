@@ -56,6 +56,7 @@ function infantryDangerZones(game,team){
   const zones=(game.incendiaryZones??[]).filter(zone=>zone.life>0);
   for(const support of game.supports){
    const {kind,age,areas,planes,projectiles,impacted,fireEnd}=support;
+   if(kind==='banner-mist'&&age<support.endsAt){addWarningZone(zones,support,support.team);continue;}
    if(kind==='missile'&&!impacted){addWarningZone(zones,support,support.team);continue;}
    if(kind==='a10'&&(age<(planes?.at(-1)?.attackEnd??0)||projectiles?.length||
       planes?.some(plane=>plane.clusterDrops<plane.clusterTargets?.length))||
@@ -244,7 +245,7 @@ function fixedTowerPost(game,u,tower){
 }
 
 function availableTowerDefender(u){
- return u.kind==='human'&&u.towerDefenseSlot!=null&&!u.player&&!u.garrisonRole&&!u.mounted&&!u.order&&ready(u);
+ return u.kind==='human'&&u.supportRole!=='runner'&&u.towerDefenseSlot!=null&&!u.player&&!u.garrisonRole&&!u.mounted&&!u.order&&ready(u);
 }
 
 export function monsterApproachFront(monster,tower){

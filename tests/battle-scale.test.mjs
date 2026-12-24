@@ -41,7 +41,7 @@ test('Monster deploys three full factions against the opening horde',()=>{
 test('ordinary infantry receive the modern health boost and the player receives the same bonus once',()=>{
  for(const faction of Object.keys(FACTIONS)){
   const game=make({leftFaction:faction});
-  const unit=game.units.find(u=>u.team===0),initial=faction==='Russia'?276:230;
+  const unit=game.units.find(u=>u.team===0),initial=faction==='Russia'?276:faction==='BrokenBanner'?207:230;
   assert.equal(unit.maxHp,initial);assert.equal(unit.hp,initial);
   assert.equal(game.control(unit),true);
   const playerHp=initial+BATTLE_RULES.PLAYER_HEALTH_BONUS;

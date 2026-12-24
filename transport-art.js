@@ -332,7 +332,9 @@ function layer(c,cache,key,w,h,x,y,paint){
  c.drawImage(tile,x,y);
 }
 
+import {drawBannerConvoy} from './reference-vehicle-art.js';
 export function drawFactionTransport(r,v){
+ if(v.supportFaction==='bb')return drawBannerConvoy(r,v);
  const faction=v.supportFaction;
  const profile=TRANSPORT_LAYOUT[faction];
  if(!profile?.wheels)return false;

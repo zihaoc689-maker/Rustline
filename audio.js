@@ -56,6 +56,11 @@ export function reloadSequence(event){
  return parts.map(([length,cueFrame])=>{const phase=(offset+cueFrame)/frames;offset+=length;return {sample:'legacy_reload_w1300',cue:'w1300',phase};});
 }
 // Death, healing and Hanza self-revival intentionally have no audio cue.
+export const BANNER_BLAST_AUDIO=Object.freeze({
+ runnerBlast:Object.freeze({sample:'bannerRunnerBlast',gain:2.38,audibleRange:2350}),
+ truckBlast:Object.freeze({sample:'bannerTruckBlast',gain:5.65,audibleRange:3300}),
+});
+const blastStagger=[0,.011,.027,.004,.019,.053,.034,.008];
 const EFFECT_AUDIO=Object.freeze({explosion:'explosion',melee:'melee',grenade:'grenade',vehicle:'vehicle',down:'hit'});
 export const MATCH_CUES=Object.freeze(['menu','victory','defeat','ceasefire']);
 // Keep the player's allegiance through spectating, death and camera changes.
@@ -393,7 +398,7 @@ export class GameAudio{
    for(let i=0;i<curve.length;i++){const x=i/(curve.length-1)*2-1;curve[i]=.96*Math.tanh(1.1*x)/Math.tanh(1.1);}
    safety.curve=curve;safety.oversample='2x';
    this.output.connect(limit);limit.connect(safety);safety.connect(this.context.destination);
-   this.ready=Promise.all([...new Set([...MATCH_CUES,...Object.values(WEAPON_AUDIO).map(p=>p.sample),...Object.values(EFFECT_AUDIO),SU25_ROCKET_IMPACT,JET_FLYBY_AUDIO.sample,...Object.values(RELOAD_AUDIO).flatMap(p=>[...p.sequence,...p.coverSequence||[]].map(c=>c.sample)),...Object.values(TRACKS_AUDIO).map(p=>p.sample)])].map(name=>this.buffer(name)));
+   this.ready=Promise.all([...new Set([...MATCH_CUES,...Object.values(WEAPON_AUDIO).map(p=>p.sample),...Object.values(EFFECT_AUDIO),...Object.values(BANNER_BLAST_AUDIO).map(c=>c.sample),SU25_ROCKET_IMPACT,JET_FLYBY_AUDIO.sample,...Object.values(RELOAD_AUDIO).flatMap(p=>[...p.sequence,...p.coverSequence||[]].map(c=>c.sample)),...Object.values(TRACKS_AUDIO).map(p=>p.sample)])].map(name=>this.buffer(name)));
    this.radioReady=this.radio.preload(true);
   }
   this.resuming=this.context.resume();
@@ -694,7 +699,7 @@ export class GameAudio{
  handle(events,listener){
   const voices=[];
   for(const e of events){
-   if(e.type==='start'){this.warning.reset();this.radio.reset();this.stopVehicleLoops();this.distantReportAt.clear();for(const unitId of this.reloadEpoch.keys())this.cancelReload(unitId);}
+   if(e.type==='start'){this.runnerVolley=null;this.warning.reset();this.radio.reset();this.stopVehicleLoops();this.distantReportAt.clear();for(const unitId of this.reloadEpoch.keys())this.cancelReload(unitId);}
    if(e.type==='start'||e.type==='victory'){
     this.stopMatchCue();
     const cue=e.type==='start'?'menu':resultCue(e.winner,e.playerTeam??this.playerTeam);
@@ -764,6 +769,31 @@ export class GameAudio{
    }
    if(e.type==='forcefieldBreak'){voices.push(this.play(e.type,e.x,e.z,listener,false,FORCEFIELD_BREAK_AUDIO));continue;}
    if(e.type===LEOPARD_CRITICAL_IMPACT_AUDIO.sample){voices.push(this.play(e.type,e.x,e.z,listener,false,LEOPARD_CRITICAL_IMPACT_AUDIO));continue;}
+   if(e.type==='explosion'&&Object.hasOwn(BANNER_BLAST_AUDIO,e.kind)){
+    const {sample,gain,audibleRange}=BANNER_BLAST_AUDIO[e.kind];
+    const mix={gain,audibleRange};
+    if(e.kind==='runnerBlast'){
+     // One spatial source per runner. Avoid eight phase-locked transients
+     // on the same tick and leave room for the truck's separate bass tail.
+     const now=e.time??this.context?.currentTime??0;
+     if(!this.runnerVolley||now<this.runnerVolley.at||now-this.runnerVolley.at>.22)
+      this.runnerVolley={at:now,count:0};
+     const n=this.runnerVolley.count++;
+     mix.gain=gain/Math.sqrt(1+n*1.42);
+     mix.rate=.96+(((e.unitId??n)*5)%9)*.01;
+     mix.delay=blastStagger[n%blastStagger.length];
+    }
+    voices.push(this.play(sample,e.x,e.z,listener,false,mix));
+    continue;
+   }
+   if(e.type==='bannerMortarLaunch'||e.type==='bannerMortarImpact'){
+    const launch=e.type==='bannerMortarLaunch';
+    // Group nearby tubes so a deep map doesn't stack a dozen identical voices.
+    if(e.index%(launch?2:3)===0)voices.push(this.play('explosion',e.x,e.z,listener,false,{
+     gain:launch?.36:.46,rate:(launch?.8:1.09)+(e.index%5)*.027,delay:launch?0:e.index*.009,blastTone:launch?false:'light'
+    }));
+    continue;
+   }
    if(e.type==='pacificSmokeLaunch'||e.type==='pacificSmokeImpact'){
     const launch=e.type==='pacificSmokeLaunch';
     voices.push(this.play('explosion',e.x,e.z,listener,false,{gain:launch?.64:.35,rate:launch?.84:1.18,blastTone:launch?false:'light'}));continue;

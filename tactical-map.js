@@ -1,3 +1,4 @@
+import {mistVisionStatus} from './banner-rules.js';
 import {drawSiegeMap} from './horde-siege-art.js';
 import {atmosphere} from './scene-state.js';
 import {chartSurface} from './scene-chart.js';
@@ -44,6 +45,10 @@ export function activeSupports(game){
  const ring=(team,p,radius)=>areas.push({team,x:p.x,z:p.z,radius});
  for(const a of game.supports){
   if(a.persistentArmor||a.vehicleKind==='bradley')continue;
+  if(a.kind==='banner-mist'){
+   if(a.phase!=='fading'){areas.push(a);label(a.team,'毒雾轰击');}
+   continue;
+  }
   if(a.kind==='pacific-smoke'){
    for(const shell of a.shells)if(!shell.landed)ring(a.team,shell.point,PACIFIC_SUPPORT_RULES.SMOKE_RADIUS);
    label(a.team,'双线烟幕');continue;
@@ -72,7 +77,9 @@ export function activeSupports(game){
   if(!living(u)||!detectable(game,u))continue;
   if(u.allOutAttackUntil>game.time)label(u.team,'全军强攻');
   if(u.forcefield?.hp>0)label(u.team,'力场护盾');
-  if(u.steelFlood&&!u.deploymentComplete)label(u.team,'钢铁洪流');
+  if(u.steelFlood&&!u.deploymentComplete)label(u.team,u.supportFaction==='bb'?'废铁洪流':'钢铁洪流');
+  if(u.bannerTruck)label(u.team,'死亡快车');
+  if(u.supportRole==='runner')label(u.team,'亡命冲锋');
  }
  const n=game.state.nuclearStrike;
  if(n?.phase==='armed')label(n.team,'战术核弹 '+Math.ceil(n.remaining)+' 秒');
@@ -113,7 +120,7 @@ export function tacticalMap(game,issue){
   next=stamp+115;
   const location=$('#strategic-location'),label=game.map.label+'  /  '+atmosphere(game);
   if(location.textContent!==label)location.textContent=label;
-  const sightStatus=$('#tac-status'),sightNote=hasRecon(game)?'空中侦察 · 绿色区域共享视野':Number.isFinite(game.sightLimit)?'共享视野 · 仅显示已发现的目标':'实时态势 · 战斗持续进行';
+  const sightStatus=$('#tac-status'),sightNote=mistVisionStatus(game.player,game.time)||(hasRecon(game)?'空中侦察 · 绿色区域共享视野':Number.isFinite(game.sightLimit)?'共享视野 · 仅显示已发现的目标':'实时态势 · 战斗持续进行');
   if(sightStatus.textContent!==sightNote)sightStatus.textContent=sightNote;
   const {lanes,units,armor}=tacticalSummary(game),s=game.state;
   if(s.breakthrough||chartRevision!==game.scene?.revision){drawChartBase(base,game.map,false,game);chartRevision=game.scene?.revision;}

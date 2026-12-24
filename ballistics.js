@@ -1,3 +1,4 @@
+import {BANNER,bannerInMist} from './banner-rules.js';
 import {bonuses,isAce} from './veterancy.js';
 import {WEAPONS} from './arsenal.js';
 import {reportProjectileContact} from './battle-report.js';
@@ -24,6 +25,13 @@ export const BULLET_SPEEDS=Object.freeze({
 const defaultBulletSpeed=1900*BULLET_SPEED_MULTIPLIER;
 export const isVehicleGun=weapon=>Object.hasOwn(VEHICLE_TRAVERSE_SPEEDS,weapon);
 const isArmoredVehicle=unit=>unit.kind==='tank'||unit.vehicleKind==='bradley';
+// All five tank guns use the same shell. Apply the target modifier once, at
+// contact or splash resolution, so cover and monster damage stay unchanged.
+export const TANK_TARGET_DAMAGE=Object.freeze({vehicle:1.5,infantry:.5});
+function shellTargetScale(b,u){
+ if(b.weapon!=='AbramsCannon')return 1;
+ return isArmoredVehicle(u)?TANK_TARGET_DAMAGE.vehicle:u.kind==='human'?TANK_TARGET_DAMAGE.infantry:1;
+}
 export const armoredVehiclePriority=(a,b)=>Number(isArmoredVehicle(b))-Number(isArmoredVehicle(a));
 const armorVolumesByPose=new WeakMap();
 
@@ -62,6 +70,7 @@ const MAIN_CANNONS=new Set(['AbramsCannon','BradleyCannon','BMPTAutocannon']);
 const MUZZLE_PIXELS={Uboyneg:61,DoubleBarrel:58,AK:62,Abakan:62,VAL:62,Toz:58,Varlet:57,M7:61,M240:62,RiotSMG:55,USAS12:61,PK:85,Gatling:85,HeavyRPG:HEAVY_RPG_MUZZLE_X,HeavyFlamethrower:71};
 export const HEAVY_FLAME_WAKE=Object.freeze({LENGTH:200,FADE_SECONDS:.42});
 const IMPACT_TRACER_LENGTH={AbramsCoax:110,AbramsCannon:110,BMPTAutocannon:105,HeavyRPG:HEAVY_RPG_TRAIL.LENGTH,HeavyFlamethrower:HEAVY_FLAME_WAKE.LENGTH};
+export const HYENA_TRACER=Object.freeze({LENGTH:110,FADE_SECONDS:.075});
 export const ROOF_MG_TRACER=Object.freeze({LENGTH:45,FADE_SECONDS:.09});
 export const ZBL_FRAGMENT_TRAIL=Object.freeze({LENGTH:180,FADE_SECONDS:.12});
 export const ABRAMS_PENETRATOR_RULES=Object.freeze({INTERVAL:4,DAMAGE_MULTIPLIER:1.80,SPEED_MULTIPLIER:1.5,RANGE_MULTIPLIER:2,COLLISION_PADDING:18});
@@ -149,7 +158,8 @@ export function weaponSpread(unit,weapon,time){
  const multiplier=sustainedSpreadMultiplier(unit,weapon,time);
  const spread=weapon.spread*(unit.player?.55:1.35)*(unit.crouched?.58:1);
  const burnSpread=unit.weaponVehicle?.burning?.remaining>0?BURNING_ARMOR_SPREAD_MULTIPLIER:1;
- const shotMultiplier=(unit.shotSpreadMultiplier??1)*burnSpread*bonuses(unit).spread;
+ const mistSpread=bannerInMist(unit.weaponVehicle??unit,time)?BANNER.mist.spread:1;
+ const shotMultiplier=(unit.shotSpreadMultiplier??1)*burnSpread*mistSpread*bonuses(unit).spread;
  if(weapon.name!=='AbramsCannon')return spread*multiplier*shotMultiplier;
 
  // Use the same next-shot cone for the cannon projectile and its reticle.
@@ -560,7 +570,7 @@ export function spawnBullets(game,u,key,aim,angle,spread){
  const canister=key==='ZBLCanister';
  const pacificRoof=key==='AbramsRemote'&&u.tankBoreFaction==='wp';
  const reference=u.referenceVehicle,registered=reference&&reference.referenceGroundModel;
- const referenceSlot=registered?referenceGunSlot(key):null;
+ const referenceSlot=registered?referenceGunSlot(key,reference):null;
  const boreSlot=registered?(referenceSlot==='coax'?'coax':'cannon'):
   canister||pacificRoof?'cannon':u.tankBoreFaction!=null?tankBoreSlot(key):null;
  const axis=boreSlot?(Number.isFinite(aim.heading)?aim:constrainedVehicleAim(u,aim)):null;
@@ -570,7 +580,7 @@ export function spawnBullets(game,u,key,aim,angle,spread){
  const muzzle=bore?.[boreSlot],centerAngle=axis?Math.atan2(axis.dz,axis.dx):0;
  const h=(u.h||0)+(muzzle?.h??muzzleHeight);
  const manualCannon=!!(reference?.player??u.player)&&MAIN_CANNONS.has(key);
- const straightBore=!!bore&&(key==='AbramsRemote'&&(registered||pacificRoof)||key==='BMPTAutocannon'&&registered==='BMPT');
+ const straightBore=!!bore&&(key==='AbramsRemote'&&(registered||pacificRoof)||key==='BMPTAutocannon'&&registered==='BMPT'||key==='BradleyHMG'&&registered==='Hyena');
  const steadyHeight=manualCannon||straightBore||(registered?reference.kind==='tank'&&referenceSlot!=='roof':bore&&!canister&&!pacificRoof);
  const victim=aim.target??aim;
  // Deliberately selected armor has a target height inside its armor plate.
@@ -710,7 +720,7 @@ function detonateCannon(game,b,attacker,directHit,visibleArmorContact,infantryIm
   const antiArmor=armored?(b.armoredDamageMultiplier??1)*(b.armorTractionDebuff?VEHICLE_PASSIVE_RULES.t90VehicleDamageMultiplier:1):1;
   const priorShield=u.forcefield?.hp??0;
   const directBonus=direct?(b.directDamageMultiplier??1)*(armored?b.armoredDirectDamageMultiplier??1:1):1;
-  const dealt=game.hit(u,b.damage*scale*bonus*antiArmor*directBonus,{attacker,kind:'blast',knockback:bmpt?0:.5,impactPoint:direct?impactPoint:undefined});
+  const dealt=game.hit(u,b.damage*scale*bonus*antiArmor*directBonus*shellTargetScale(b,u),{attacker,kind:'blast',knockback:bmpt?0:.5,impactPoint:direct?impactPoint:undefined});
   damageDealt+=dealt;
   if(direct&&dealt>0&&MAIN_CANNONS.has(b.weapon))triggerZtz100ImpactSpeed(game,u,b);
   const confirmed=dealt>0||(u.forcefield?.hp??0)<priorShield;
@@ -783,10 +793,10 @@ function projectileAttacker(game,b){
 
 function addImpactTrace(game,b,traceLength,travel,visibleArmorContact){
  // Save the actual path after the projectile has been removed.
- const roofArmorHit=b.weapon==='AbramsRemote'&&visibleArmorContact;
- if(roofArmorHit)traceLength=ROOF_MG_TRACER.LENGTH;
+ const mgTrace=b.tracerStyle==='hyenaHMG'?HYENA_TRACER:b.weapon==='AbramsRemote'&&visibleArmorContact?ROOF_MG_TRACER:null;
+ if(mgTrace)traceLength=mgTrace.LENGTH;
  const back=traceLength?Math.min(traceLength,b.distance):Math.min(35,travel),tailH=traceLength||isVehicleGun(b.weapon)?bulletHeightAt(b,b.distance-back):b.h;
- const fadeSeconds=roofArmorHit?ROOF_MG_TRACER.FADE_SECONDS:b.canisterFragment?ZBL_FRAGMENT_TRAIL.FADE_SECONDS:
+ const fadeSeconds=mgTrace?mgTrace.FADE_SECONDS:b.canisterFragment?ZBL_FRAGMENT_TRAIL.FADE_SECONDS:
   b.penetrating?ABRAMS_PENETRATOR_TRAIL.FADE_SECONDS:b.leopardCriticalShot?LEOPARD_CRITICAL_TRAIL.FADE_SECONDS:
   b.weapon==='HeavyRPG'?HEAVY_RPG_TRAIL.FADE_SECONDS:b.weapon==='HeavyFlamethrower'?HEAVY_FLAME_WAKE.FADE_SECONDS:EUROPEAN_CANNON_WAKES[b.tracerStyle]?.FADE_SECONDS??0;
  const life=fadeSeconds||(traceLength?.075:.045);
@@ -838,7 +848,7 @@ function sweepPenetrator(game,b,combatants,volumes,length,traceLength){
    b.hitUnitIds.push(u.id);
     spotProjectileHit(game,b.team,u);
    // Apply the heavy-shell mitigation to this one target, without a blast radius.
-   const dealt=game.hit(u,b.damage*(b.directDamageMultiplier??1),{attacker,kind:'blast',impactPoint:armored?{...point,visibleArmorContact}:boxes?.infantry?point:undefined});
+   const dealt=game.hit(u,b.damage*(b.directDamageMultiplier??1)*shellTargetScale(b,u),{attacker,kind:'blast',impactPoint:armored?{...point,visibleArmorContact}:boxes?.infantry?point:undefined});
    if(dealt>0&&b.weapon==='AbramsCannon')triggerZtz100ImpactSpeed(game,u,b);
   }
   const duration=armored?.28:.16;

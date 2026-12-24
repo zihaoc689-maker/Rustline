@@ -1,10 +1,14 @@
 import {drawBreachGround,drawBreachOverlay,drawBreachStructure,drawBreachParachute} from './breakthrough-art.js';
+import {bannerMist,isBannerAssaultUnit,detonationProgress} from './banner-rules.js';
+import {manualDivePoint} from './banner-support.js';
+import {drawRunnerDive} from './runner-dive.js';
+import {loadBannerArt,drawBannerTarget,drawMistGround,drawBannerMist,drawMistVision,drawBannerCoating,drawBannerBlast,drawMistImpact} from './banner-art.js';
 import {drawVeteranBadge,drawRankPass,aceTrace,aceImpact,aceFlash} from './veterancy-art.js';
 import {skyFrame,shadeAlpha} from './scene-weather.js';
 import {beginBattleLights,drawBattleLights,vehicleLight,tracerLight,flashLight,sparkLight,gunImpactGlints} from './battle-lighting.js';
 import {lightInk} from './light-settings.js';
 import {drawGrenadeBlast} from './grenade-art.js';
-import {cachedGround,drawClimate,drawFieldGround,drawImpactWear,drawLooseParticles,drawSpecialist,drawStandingOrder,drawVehicleDetails,detectable,sightOpacity} from './field-art.js';
+import {cachedGround,drawClimate,drawFieldGround,drawImpactWear,drawLooseParticles,drawSpecialist,drawStandingOrder,drawVehicleDetails,detectable,sightOpacity,playerMistBlind} from './field-art.js';
 import {drawSceneGround,drawFittings,towerStage,curatedScenery,animateSite} from './scene-life.js';
 import {depotArt,movingFlag} from './scene-bases.js';
 import {prepareBattleSheet,frameTexture,drawCoverBody,collectRemains,drawRemains} from './battle-render-cache.js';
@@ -24,7 +28,7 @@ import {drawBurningUnit,drawBurningZone} from './incendiary-art.js';
 import {drawFactionBradley,drawFactionTank,drawFactionA10,drawFactionA10Shadow,drawFactionIncendiaryAirstrike,drawFactionIncendiaryShadow,drawFactionTransport,drawArmorDamageSmoke} from './faction-support-art.js';
 import {trackWheelAngle} from './tank-side-art.js';
 import {drawGroundVehicleShadow} from './ground-vehicle-shadow.js';
-import {drawVehiclePassiveFeedback,drawZtz100Intercept} from './vehicle-passive-art.js';
+import {drawVehiclePassiveFeedback,drawDriverBadges,drawZtz100Intercept} from './vehicle-passive-art.js';
 import {RAFALE_RULES,THERMOBARIC_RULES,vehicleThermobaricDisabled,incendiaryBombCenters} from './incendiary-support.js';
 import {TYPHOON_RULES} from './typhoon-cluster.js';
 import {TANK_RULES} from './tank-support.js';
@@ -113,6 +117,7 @@ const SKY=['#17282e','#232c2d','#202b32','#192b31','#2a292e','#242d2c','#292b31'
 
 export {monsterSpriteFrame};
 
+
 async function loadAtlasImage(url){
  const image=new Image();
  await new Promise((resolve,reject)=>{image.onload=resolve;image.onerror=()=>reject(new Error('像素图集图像加载失败'));image.src=url;});
@@ -120,16 +125,17 @@ async function loadAtlasImage(url){
 }
 
 export async function loadAssets(url=new URL('./assets/pixel-atlas.json',import.meta.url)){
- const [response,pacificResponse]=await Promise.all([fetch(url),fetch(new URL('pacific-infantry.json',url))]);
+ const [response,pacificResponse,bannerResponse]=await Promise.all([fetch(url),fetch(new URL('pacific-infantry.json',url)),fetch(new URL('banner-infantry.json',url))]);
  if(!response.ok)throw new Error('像素图集清单加载失败');
  if(!pacificResponse.ok)throw new Error('西太平洋阵线步兵图集清单加载失败');
- const [data,pacific]=await Promise.all([response.json(),pacificResponse.json()]);
- const [image,monsterAtlas,pacificAtlas,pacificVehicleSources,referenceGroundSources,referenceAircraftSources]=await Promise.all([
+ if(!bannerResponse.ok)throw new Error('断旗步兵图集清单加载失败');
+ const [data,pacific,bannerManifest]=await Promise.all([response.json(),pacificResponse.json(),bannerResponse.json()]);
+ const [image,monsterAtlas,pacificAtlas,pacificVehicleSources,referenceGroundSources,referenceAircraftSources,bannerArt,bannerAtlas]=await Promise.all([
   loadAtlasImage(new URL(data.image,url)),loadAtlasImage(new URL('monster-v175.png',url)),loadAtlasImage(new URL(pacific.image,url)),
-  loadPacificVehicleSources(loadAtlasImage,url),loadReferenceGroundSources(loadAtlasImage,url),loadReferenceAircraftSources(loadAtlasImage,url),
+  loadPacificVehicleSources(loadAtlasImage,url),loadReferenceGroundSources(loadAtlasImage,url),loadReferenceAircraftSources(loadAtlasImage,url),loadBannerArt(loadAtlasImage,url),loadAtlasImage(new URL(bannerManifest.image,url)),
  ]);
  await prepareBattleSheet(image);
- return {...data,atlas:image,monsterAtlas,pacificAtlas,pacificManifest:pacific,pacificVehicleSources,referenceGroundSources,referenceAircraftSources};
+ return {...data,atlas:image,monsterAtlas,pacificAtlas,pacificManifest:pacific,pacificVehicleSources,referenceGroundSources,referenceAircraftSources,bannerArt,bannerAtlas,bannerManifest};
 }
 
 function drawAimReticle(renderer,{x,y,gap,reticleStyle,reticleColor,reticleVariant}){
@@ -299,6 +305,7 @@ export class Renderer{
  pickUnit(x,y,{enemiesOnly=false,playerTeam=this.game.player?.team}={}){for(let i=this.boxes.length-1;i>=0;i--){const b=this.boxes[i],u=b.unit;if(u.hp<=0||u.state==='death'||u.state==='ride'||enemiesOnly&&u.team===playerTeam||!detectable(this.game,u))continue;if(x>=b.x&&x<=b.x+b.w&&y>=b.y&&y<=b.y+b.h)return u;}return null;}
  aimWorldAt(x,y){
   const player=this.game.player;
+  if(isBannerAssaultUnit(player))return this.screenToWorld(x,y);
   if(player?.cannon&&(player.kind==='tank'||this.game.isDeployedArmor?.(player))){
    return this.vehicleAimAt(player,x,y);
   }
@@ -380,7 +387,7 @@ export class Renderer{
   }
   c.closePath();if(fill){c.fillStyle=fill;c.fill();}if(stroke){c.strokeStyle=stroke;c.lineWidth=Math.max(weight,this.pixelStep);c.stroke();}}
  groundRect(x,z,w,d,fill,stroke){this.poly([this.project(x-w/2,z-d/2),this.project(x+w/2,z-d/2),this.project(x+w/2,z+d/2),this.project(x-w/2,z+d/2)],fill,stroke);}
- spriteManifest(key){return key.startsWith('Pacific/')?this.assets?.pacificManifest:this.assets;}
+ spriteManifest(key){return key.startsWith('BrokenBanner/')?this.assets?.bannerManifest:key.startsWith('Pacific/')?this.assets?.pacificManifest:this.assets;}
  frame(key,anim='idle',time=0,rate=1,progress){
   const data=this.spriteManifest(key),actions=data?.animations?.[key],sequence=actions?.[anim]||actions?.idle;if(!sequence?.length)return null;
   const fps=this.assets?.animationFPS?.[anim]||({idle:8,walk:24,run:30,fire:32,reload:24,melee:24,wounded:12,death:24,heal:16,victory:18,ride:8,grenade:24,crouch:8})[anim]||12;
@@ -388,7 +395,7 @@ export class Renderer{
   if(!Number.isFinite(progress))index=anim==='death'?Math.min(sequence.length-1,index):index%sequence.length;return data.frames[sequence[index]];
  }
  spriteTexture(key,frame){
-  return frameTexture(key.startsWith('Pacific/')?this.assets.pacificAtlas:this.assets.atlas,frame);
+  return frameTexture(key.startsWith('BrokenBanner/')?this.assets.bannerAtlas:key.startsWith('Pacific/')?this.assets.pacificAtlas:this.assets.atlas,frame);
  }
  sprite(key,anim,time,x,z,h=0,size=2,facing=1,alpha=1,rate=1,progress,heightSize=size){
   const frame=this.frame(key,anim,time,rate,progress);if(!frame)return null;
@@ -736,6 +743,7 @@ export class Renderer{
   const alpha=dead?.75*opacity:1;
   const box=this.outlinedUnitArt(u,surface=>{
    if(boss)return drawMonsterBoss(surface,u,origin,{...monsterBossAnimation(u,this.game.time??0),alpha});
+   if(bodyPose?.dive)return drawRunnerDive(surface,u,bodyPose);
    if(bodyPose?.stride){
     const {anim,progress}=bodyPose.stride;
     surface.sprite(key,anim,animationTime,u.x,u.z,u.h||0,bodyWidth,bodyPose.facing,alpha,1,progress,bodyHeight);
@@ -749,7 +757,7 @@ export class Renderer{
   if(opacity<1)c.restore();
   if(!box)return;
   const narrow={x:box.x+box.w*.14,y:box.y+box.h*.12,w:box.w*.73,h:box.h*.83,unit:u};
-   if(bodyPose?.silhouette&&(u.state==='wounded'||bodyAnim==='rescue'||bodyAnim==='bandage')){
+  if(bodyPose?.silhouette&&(bodyPose.dive||u.state==='wounded'||bodyAnim==='rescue'||bodyAnim==='bandage')){
    const p=this.project(u.x,u.z,u.h||0),mask=bodyPose.silhouette;
    narrow.x=p.x+(bodyPose.facing===1?mask.left:-mask.right)*bodyWidth*p.scale;
    narrow.w=(mask.right-mask.left)*bodyWidth*p.scale;
@@ -774,8 +782,8 @@ export class Renderer{
   }
  }
  vehicle(v){
-  this.groundVehicleShadow(v,256,43,'wheeled');
   const faction=supportFaction(this.game,v.team,v.ownerFaction);
+  this.groundVehicleShadow(v,faction==='bb'?290:256,43,'wheeled');
   vehicleLight(this,v,faction);
   const transport=drawFactionTransport(this,{...v,supportFaction:faction});
   if(!transport){
@@ -929,7 +937,7 @@ export class Renderer{
   });
   const p=this.project(v.x,v.z,155*result.sizeFactor),s=p.scale,color=TEAM[v.team]||TEAM[0],fraction=clamp(v.hp/v.maxHp,0,1);
   if(result.referenceModel)p.y=Math.min(p.y,result.visualBounds.y-5*s);
-  const selectable=this.game.isDeployedArmor?.(v),selected=selectable&&v===this.game.player;
+  const selectable=v.bannerTruck||this.game.isDeployedArmor?.(v),selected=selectable&&v===this.game.player;
   if(selectable&&result.visualBounds)this.boxes.push({...result.visualBounds,unit:v});
   if(v.forcefield?.hp>0){
    const foot=this.project(v.x,v.z),size=foot.scale*result.sizeFactor;
@@ -1107,7 +1115,7 @@ export class Renderer{
   return radius;
  }
  abramsSmoke(zone){return drawSmokeScreen(this,zone);}
- aircraftTrails(){return drawAircraftTrails(this,this.aircraftTrailHistory);}
+ aircraftTrails(visibleTeam){return drawAircraftTrails(this,this.aircraftTrailHistory,visibleTeam);}
  nuclearCraters(){return (this.game.nuclearCraters||[]).map(crater=>drawNuclearCrater(this,crater));}
  wz10Ground(v,selecting=false){
   for(const plane of v.planes??[])drawWz10Shadow(this,plane);
@@ -1181,6 +1189,7 @@ export class Renderer{
  }
  targeting(){
   const target=this.supportTarget;if(!target)return;const {x,z}=target;
+  if(bannerMist(target))return drawBannerTarget(this,target);
   if(target.rearBlocked&&!target.areas){
    if(target.shape==='rectangle')this.groundRect(x,z,target.width,target.depth,'#d2504825','#ef756a');
    else this.groundRing(x,z,target.attackPattern==='rafale-guided'?RAFALE_RULES.SEARCH_RADIUS:target.radius,'#ef756a','#d2504825');
@@ -1273,8 +1282,8 @@ export class Renderer{
    paint(this,t.projectile,this.shotMuzzle(t.projectile),clamp(t.life/.075,0,1)*.8,t.visibleArmorContact,false);
    return;
   }
-  if(t.weapon==='BradleyCannon'&&t.projectile){
-   // Retain the same gun axis, travelled length and shell light channel.
+  if(t.projectile&&(t.weapon==='BradleyCannon'||style==='hyenaHMG')){
+   // Fade the same travelled length and light channel used in flight.
    const fade=clamp(t.life/(t.duration??.045),0,1);
    return drawProjectile(this,t.projectile,this.shotMuzzle(t.projectile),fade*.65,t.visibleArmorContact,false);
   }
@@ -1354,6 +1363,8 @@ export class Renderer{
    return;
   }
   if(e.type==='cameraShake')return;
+  if(e.type==='explosion'&&e.kind==='banner')return drawBannerBlast(this,e);
+  if(e.type==='explosion'&&e.kind==='bannerMist')return drawMistImpact(this,e);
   if(e.type==='explosion'&&e.kind==='grenade')return drawGrenadeBlast(this,e);
   if(e.type==='armorDamageSmoke')return drawArmorDamageSmoke(this,e);
   if(e.type==='bossShockwave')return drawMonsterBossShockwave(this,e);
@@ -1417,6 +1428,12 @@ export class Renderer{
   if(this.aimControlsBlocked||this.supportTarget||this.drag||x<0||y<0||x>this.width||y>this.height||this.game.state?.winner!=null)return null;
   const unit=this.game.player;
   if(!unit||unit.hp<=0||['wounded','death','ride'].includes(unit.state))return null;
+  if(isBannerAssaultUnit(unit)){
+   const jump=unit.pounce,disabled=this.game.time<(unit.disabledUntil??0);
+   const landing=unit.bannerTruck||disabled?null:jump?{x:jump.x+jump.dx,z:jump.z+jump.dz}
+    :manualDivePoint(this.game,unit,this.aimWorldAt(x,y));
+   return {x,y,lines:[],reticleStyle:'assault',hold:detonationProgress(unit),disabled,landing,unit};
+  }
   const tankAim=unit.kind==='tank',armorAim=this.game.isDeployedArmor?.(unit)&&!!unit.cannon;
   const aim=this.aimWorldAt(x,y),weapon=armorAim?unit.cannon.weapon:unit.mounted?'PK':unit.weapon,w=WEAPONS[weapon];
   const lines=[];
@@ -1472,10 +1489,37 @@ export class Renderer{
   const gap=tankAim?5+dispersion/(1+dispersion/TANK_RETICLE_MAX_DISPERSION):clamp(5+dispersion,5,54);
   return {x,y,weapon,spread,gap,lines,target,reticleStyle,reticleColor:target?RETICLE_ON_TARGET:color,reticleVariant};
  }
+ assaultCursor({x,y,unit,hold,disabled,landing}){
+  const ink='#0c151bea',gold='#ffe19a',tint=disabled?'#9daeb4':hold?'#ff8752':gold;
+  const marker=(x,y,r,color)=>{
+   const points=[{x,y:y-r},{x:x+r,y},{x,y:y+r},{x:x-r,y}];
+   this.poly(points,'#191e2685',ink,4);this.poly(points,'#00000000',color,1.5);
+  };
+  if(landing&&!hold){
+   const a=this.project(unit.x,unit.z),b=this.project(landing.x,landing.z);
+   const dx=b.x-a.x,dy=b.y-a.y,len=Math.hypot(dx,dy);
+   for(let d=12;d<len-9;d+=13){
+    const p={x:a.x+dx*d/len,y:a.y+dy*d/len},q={x:a.x+dx*(d+6)/len,y:a.y+dy*(d+6)/len};
+    this.line(p,q,'#17202aa8',3);this.line(p,q,'#ffe3a4db',1.5);
+   }
+   if(Math.hypot(b.x-x,b.y-y)>12)marker(b.x,b.y,7,gold);
+  }
+  marker(x,y,5,tint);
+  // The progress ring fills clockwise. Keep the landing point legible at low zoom.
+  const steps=24;
+  for(let j=0;j<steps;j++){
+   if(!hold&&j%6)continue;
+   const a=(j/steps-.25)*Math.PI*2,l=hold?16:15;
+   const p={x:x+10*Math.cos(a),y:y+10*Math.sin(a)},q={x:x+l*Math.cos(a),y:y+l*Math.sin(a)};
+   this.line(p,q,ink,4);
+   this.line(p,q,!hold?tint:j<hold*steps?(hold>.75?'#ff7e49':'#ffce69'):'#a5b3b765',2);
+  }
+ }
  cursor(){
   const indicator=this.aimIndicator();
   if(this.canvas.style){const cursor=indicator?'none':'';if(this.canvas.style.cursor!==cursor)this.canvas.style.cursor=cursor;}
   if(!indicator)return;
+  if(indicator.reticleStyle==='assault'){this.assaultCursor(indicator);return;}
   const {lines}=indicator,training=this.game.training?.diagnostics;
   for(const line of lines){
    const points=aimGuidePoints(this,line);
@@ -1501,6 +1545,7 @@ export class Renderer{
   else if(o.kind===5)this.armoredVehicle(o.item);
   else if(o.settled)drawRemains(this,o.item,remainsOpacity(o.item.deadTime,corpseDuration(o.item)));
   else this.unit(o.item);
+  if(o.item.bannerGas)drawBannerCoating(this,o.item);
   if(o.item.burning)drawBurningUnit(this,o.item);
   if(this.lights)this.lights.opacity=1;
  }
@@ -1566,7 +1611,8 @@ export class Renderer{
    this.scenery=curatedScenery(this.game,createScenery(this.game));
   }
   for(const support of this.game.supports||[]){
-   if(support.kind==='missile')this.missileGround(support);
+   if(support.kind==='banner-mist')drawMistGround(this,support);
+   else if(support.kind==='missile')this.missileGround(support);
    else if(support.kind==='a10')this.airstrikeGround(support);
    else if(support.attackPattern===WZ10_PATTERN)this.wz10Ground(support);
    else if(support.kind==='incendiary')drawFactionIncendiaryShadow(this,support);
@@ -1621,6 +1667,7 @@ export class Renderer{
   objects.sort((a,b)=>a.z-b.z||a.kind-b.kind||String(a.item.id).localeCompare(String(b.item.id)));
   prepareOcclusion(this,objects);
   this.rankPass=[];
+  this.driverBadges=this.game.state?.mistVisionUntil>this.game.time&&this.game.playerId!=null?[]:null;
   for(let i=0;i<objects.length;i++){
    const o=objects[i];
    if(o.opacity<1){
@@ -1642,14 +1689,17 @@ export class Renderer{
   drawFittings(this,true);
   drawCollapseEffects(this);
   for(const zone of this.game.abramsSmokeZones||[])this.abramsSmoke(zone);
+  for(const zone of this.game.supports||[])if(zone.kind==='banner-mist')drawBannerMist(this,zone);
   drawLooseParticles(this);
   this.missileSmoke();
   for(const g of this.game.grenades||[])this.grenade(g);for(const b of this.game.bullets||[])this.bullet(b);for(const t of this.game.traces||[])this.trace(t);for(const e of this.game.effects||[]){
    this.effect(e);
    if(e.aceImpact)aceImpact(this,e,projectileContactScreen(this,e));
   }
-  this.aircraftTrails();
+  const visibleTeam=playerMistBlind(this.game)?Number(this.game.config.playerTeam):undefined;
+  this.aircraftTrails(visibleTeam);
   for(const support of this.game.supports||[]){
+   if(visibleTeam!==undefined&&support.team!==visibleTeam)continue;
    if(support.kind==='a10'||support.attackPattern===WZ10_PATTERN)this.airstrike(support);
    else if(support.kind==='missile')this.missile(support);
    else if(support.kind==='incendiary')drawFactionIncendiaryAirstrike(this,support);
@@ -1659,6 +1709,8 @@ export class Renderer{
   this.rect(0,0,this.width,10,'#0c202944');this.rect(0,10,this.width,9,'#0c202922');this.rect(0,this.height-12,this.width,12,'#0c202933');
   drawClimate(this);
   drawBattleLights(this);
+  drawMistVision(this);
+  drawDriverBadges(this);
   // Rank insignia remain legible at night but keep the sprite's exact fog fade.
   drawRankPass(this);
   drawBreachOverlay(this);

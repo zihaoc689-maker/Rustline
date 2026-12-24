@@ -1,8 +1,9 @@
-import {fireLight,flashLight,sparkLight,exhaustLight,overlappingEffect,distantDetail} from './battle-lighting.js';
+import {fireLight,exhaustLight,overlappingEffect,distantDetail} from './battle-lighting.js';
 import {lightInk} from './light-settings.js';
 import {HEAVY_INFANTRY_WIDTH_SCALE,HEAVY_INFANTRY_HEIGHT_SCALE} from './battle-rules.js';
 import {WORLD} from './catalog.js';
 import {groundVehicleHull} from './ground-vehicle-collision.js';
+import {drawThermobaricBurst,prepareThermobaricArt} from './thermobaric-art.js';
 import {THERMOBARIC_RULES} from './incendiary-support.js';
 import {drawReferenceAircraft,drawReferenceAircraftShadow} from './reference-aircraft-art.js';
 import {FIXED_WING_SIZE_MULTIPLIER} from './reference-aircraft-layout.js';
@@ -28,8 +29,6 @@ const HOT_ROWS=[
 ];
 const SMOKE_ROWS=[[-.29,-.47,.62,.17],[-.47,-.31,.93,.19],[-.56,-.13,1.1,.21],[-.47,.07,.98,.18],[-.32,.24,.65,.14]];
 const SMOKE_COLORS=['#4c4541','#524744','#49403d','#3b3a38','#333735'];
-const BURST_ROWS=[[-.42,-.88,.83,.17],[-.68,-.71,1.42,.17],[-.88,-.54,1.79,.20],
- [-1.02,-.34,2.04,.29],[-.96,-.05,1.91,.28],[-.72,.23,1.46,.22],[-.43,.45,.94,.13]];
 const OUTER_FIRE=['#8a3325','#ab3c24','#c34b24','#db5a23','#e76c27','#ec802e','#f3983c','#ffad56'];
 const AIRCRAFT_MARKINGS=['#73c5d5','#e5a075'];
 const PHANTOM_WING=[[18,9],[-8,30],[-25,46],[-39,57],[-50,57],[-50,44],[-44,18],[-47,9]];
@@ -269,25 +268,32 @@ export function drawBurningZone(r,zone){
  if(!(zone.life>0))return null;
  const {x,z,radius,age,life}=zone,c=r.ctx,seed=artSeed(zone.id),p=r.project(x,z);
  if(!visible(r,p,(radius+230)*p.scale))return null;
- const fade=clamp(life/2),warmup=clamp(age/.36),heightScale=.76+.24*warmup;
+ // A large truck blast scatters many individual fires. Keep their scale
+ // close to the original incendiary patches so they don't hide whole tanks.
+ const assault=zone.groundAssault,truck=zone.reportSupport==='truckBlast';
+ const fade=clamp(life/(assault?1.25:2)),warmup=clamp(age/.36),heightScale=.76+.24*warmup;
+ const patchSize=assault?Math.min(radius,truck?472:348):radius;
+ const total=assault?(truck?44:21):GROUND_FLAMES;
+ const stride=assault?Math.min(3,r.effectParticleStep?.()??1):1;
  const patches=[];
- for(let i=0;i<GROUND_FLAMES;i++){
+ for(let i=0;i<total;i+=stride){
   const angle=i*2.399963+seed*.026+.73*jitter(seed,100+i);
-  const reach=Math.sqrt((i+.65)/GROUND_FLAMES)*(.84+.15*jitter(seed,129+i));
+  const reach=Math.sqrt((i+.65)/total)*(.84+.15*jitter(seed,129+i));
+  if(assault&&age<reach*(truck?.42:.28))continue;
   const tip=r.project(x+Math.cos(angle)*radius*reach,z+Math.sin(angle)*radius*reach,2);
-  if(!visible(r,tip,radius*.36*tip.scale))continue;
-  if(age>.66&&overlappingEffect(r,tip,7,Math.max(9,radius*.105*tip.scale)))continue;
+  if(!visible(r,tip,patchSize*.36*tip.scale))continue;
+  if(age>.66&&overlappingEffect(r,tip,7,Math.max(9,patchSize*.105*tip.scale)))continue;
   patches.push({tip,reach,i});
  }
  patches.sort((a,b)=>a.tip.y-b.tip.y);
  c.save();
  // Individual fuel patches feather out toward the edge, leaving terrain visible between them.
  for(const {tip,reach,i} of patches){
-  const size=radius*tip.scale*(.12+.11*jitter(seed,55+i)),density=clamp((1-reach)/.32);
+  const size=patchSize*tip.scale*(.12+.11*jitter(seed,55+i)),density=clamp((1-reach)/.32);
   glowingFuel(r,tip,size*(.60+density*.40),.50+.50*Math.sin(age*8.3+i*3),fade*(.28+density*.62));
  }
 
- for(let i=0;i<GROUND_SMOKE;i++){
+ for(let i=0;i<GROUND_SMOKE;i+=stride){
   const angle=i*2.399963+seed*.173,d=radius*(.1+.62*jitter(seed,70+i));
   const rise=fract(age*(.40+jitter(seed,93+i)*.11)+i/GROUND_SMOKE);
   const puff=r.project(x+Math.cos(angle)*d+rise*(29+i*4),z+Math.sin(angle)*d-rise*23,42+rise*142);
@@ -299,11 +305,11 @@ export function drawBurningZone(r,zone){
 
  for(const {tip,reach,i} of patches){
   const phase=age+jitter(seed,154+i),density=clamp((1-reach)/.32),pulse=.75+.25*Math.sin(phase*18+i*2);
-  const size=radius*tip.scale*(.091+jitter(seed,199+i)*.13)*heightScale*(.54+density*.46);
+  const size=patchSize*tip.scale*(.091+jitter(seed,199+i)*.13)*heightScale*(.54+density*.46);
   flame(r,tip,size,phase+i,fade*(.43+density*.47)*pulse,.17);
  }
 
- for(let i=0;i<GROUND_EMBERS;i++){
+ for(let i=0;i<GROUND_EMBERS;i+=stride){
   const phase=fract(age*(.74+jitter(seed,234+i)*.58)+i/GROUND_EMBERS),angle=i*2.399963+seed*.31;
   const d=radius*(.14+.82*jitter(seed,263+i)),spark=r.project(x+Math.cos(angle)*d+phase*31,z+Math.sin(angle)*d,phase*(34+jitter(seed,285+i)*78)+8);
   if(age>.66&&i%2&&distantDetail(r,spark))continue;
@@ -311,7 +317,7 @@ export function drawBurningZone(r,zone){
  }
  const ignition=drawIgnition(r,zone,seed);
  c.restore();
- return {flames:GROUND_FLAMES,smoke:GROUND_SMOKE,embers:GROUND_EMBERS,radius,igniting:ignition!==null,
+ return {flames:total,smoke:GROUND_SMOKE,embers:GROUND_EMBERS,radius,igniting:ignition!==null,
   waveRadius:ignition?.waveRadius??0,wavePatches:ignition?.wavePatches??0,impactEmbers:ignition?.impactEmbers??0};
 }
 
@@ -393,135 +399,6 @@ function drawBomb(r,bomb){
  return true;
 }
 
-function drawThermobaricWave(r,x,z,radius,progress,fade,seed){
- if(radius<=0||fade<=0)return 0;
- const c=r.ctx,segments=40,width=Math.min(radius*.75,28-12*progress);
- const project=(angle,d,height=0)=>r.project(x+Math.cos(angle)*d,z+Math.sin(angle)*d,height);
- const edges=Array.from({length:segments},(_,i)=>{
-  const angle=i*TAU/segments,groove=width*(.75+.25*jitter(seed,140+i));
-  return {front:project(angle,radius),back:project(angle,radius-groove),crest:project(angle,radius-width*.24,2)};
- });
- // A shaded pressure band and bright crest read as one wave even at distant zoom.
- for(let i=0;i<segments;i++){
-  const a=edges[i],b=edges[(i+1)%segments];
-  c.globalAlpha=fade*(.32+.19*jitter(seed,185+i));
-  r.poly([a.back,b.back,b.front,a.front],i%3?'#c88753':'#db9d63');
-  c.globalAlpha=fade*(.59+.22*jitter(seed,230+i));
-  r.poly([a.crest,b.crest,b.front,a.front],i%3?'#ffcd91':'#fff1bf');
- }
- c.globalAlpha=fade*.95;r.groundRing(x,z,radius,'#ffdeb0',null);
- c.globalAlpha=fade*.46;r.groundRing(x,z,Math.max(1,radius-width*1.6),'#df9a68',null);
-
- for(let i=0;i<18;i++){
-  const angle=(i+jitter(seed,274+i))*TAU/18;
-  const puff=project(angle,Math.max(0,radius-width*(.5+jitter(seed,295+i))),8+progress*12*jitter(seed,313+i));
-  const size=(11+17*jitter(seed,333+i))*puff.scale;
-  c.globalAlpha=fade*(.16+.24*jitter(seed,355+i));
-  r.rect(puff.x-size*.72,puff.y,size*1.44,size*.24,'#d2a277');
-  r.rect(puff.x-size*.46,puff.y-size*.16,size*.98,size*.20,'#efd0a0');
- }
- return segments;
-}
-
-function thermobaricLobe(r,p,size,alpha,colors){
- r.ctx.globalAlpha=alpha;
- for(const [index,[x,y,w,h]] of BURST_ROWS.entries()){
-  r.rect(p.x+x*size,p.y+y*size,w*size,h*size,colors[index<2?0:index<5?1:2]);
- }
-}
-
-function drawThermobaricFireball(r,x,z,age,seed){
- const heat=1-clamp(age/.4);
- if(heat<=0)return 0;
- const c=r.ctx,bloom=1-(1-clamp(age/.17))**3,base=THERMOBARIC_RULES.BURST_RADIUS;
- const radius=base*(.63+.52*bloom),flash=1-clamp(age/.24);
- const rim=['#ef762c','#d94a20','#92372a'],middle=['#ffb44e','#f17d2c','#b64526'],hot=['#fff4bb','#ffcd64','#ed8a35'];
- c.globalAlpha=heat*.29;r.groundRing(x,z,radius*.86,'#ffac60','#ce4929');
- c.globalAlpha=heat*.38;r.groundRing(x,z,radius*.53,'#ffe4a2','#ffc66f');
- const core=r.project(x,z,base*(.20+.32*bloom));
- flashLight(r,'blastLight',core,radius*.85,heat);
- thermobaricLobe(r,core,radius*core.scale*.90,heat**.66,rim);
-
- const petals=[];
- for(let i=0;i<12;i++){
-  const angle=(i+jitter(seed,384+i)*.75)*TAU/12,d=radius*(.32+.38*jitter(seed,397+i));
-  const height=base*(.20+.32*bloom)+Math.sin(angle)*radius*.28+jitter(seed,411+i)*bloom*46;
-  const p=r.project(x+Math.cos(angle)*d,z+Math.sin(angle)*d*.58,Math.max(0,height));
-  petals.push({p,size:radius*p.scale*(.27+.20*jitter(seed,425+i)),i});
- }
- petals.sort((a,b)=>a.p.y-b.p.y);
- for(const {p,size,i} of petals){
-  thermobaricLobe(r,p,size,heat**.74*(.73+.18*jitter(seed,437+i)),i%3?rim:middle);
-  thermobaricLobe(r,{x:p.x-size*.08,y:p.y-size*.16},size*.66,heat**.96,i%3?middle:hot);
- }
- thermobaricLobe(r,core,radius*core.scale*.62,heat**.94,middle);
- thermobaricLobe(r,{x:core.x-8*core.scale,y:core.y-17*core.scale},radius*core.scale*.39,heat**1.18,hot);
- if(flash>0){
-  const w=radius*core.scale*.25,h=w*.63;
-  c.globalAlpha=flash**.69;r.poly([{x:core.x-w,y:core.y-h*.08},{x:core.x-w*.62,y:core.y-h*.63},
-   {x:core.x-w*.20,y:core.y-h*.59},{x:core.x+w*.14,y:core.y-h},{x:core.x+w*.55,y:core.y-h*.43},
-   {x:core.x+w,y:core.y+h*.05},{x:core.x+w*.47,y:core.y+h*.45},{x:core.x-w*.61,y:core.y+h*.46}],'#fff6c2');
- }
- return radius;
-}
-
-function drawThermobaricPlumes(r,x,z,age,life,seed){
- const c=r.ctx,lift=1-(1-clamp(age/1.23))**1.75,plumes=16,puffs=[];
- for(let i=0;i<plumes;i++){
-  const angle=(i+jitter(seed,451+i))*TAU/plumes;
-  const distance=(34+79*jitter(seed,470+i))*(.45+.80*lift)+age*36;
-  const height=21+lift*(45+jitter(seed,489+i)*137)+age*23;
-  const p=r.project(x+Math.cos(angle)*distance+age*21,z+Math.sin(angle)*distance,height);
-  const size=(52+lift*113+33*jitter(seed,507+i))*p.scale;
-  puffs.push({p,size,i});
- }
- puffs.sort((a,b)=>a.p.y-b.p.y);
- for(const {p,size,i} of puffs){
-  const opacity=life**1.23*(.42+.34*lift)*(.84+.16*jitter(seed,525+i));
-  smoke(r,{x:p.x-size*.12,y:p.y+size*.09},size*1.08,opacity*.62);
-  smoke(r,p,size,opacity);
-  c.globalAlpha=opacity*.37;
-  r.rect(p.x-size*.34,p.y-size*.20,size*.63,size*.14,i%3?'#846e61':'#a58569');
-  c.globalAlpha=opacity*.18;
-  r.rect(p.x-size*.39,p.y-size*.02,size*.36,size*.13,'#b59276');
- }
- return plumes;
-}
-
-function drawThermobaricEmbers(r,x,z,age,seed){
- const glow=1-clamp(age/.98);
- if(glow<=0)return 0;
- const c=r.ctx,embers=34,burst=THERMOBARIC_RULES.BURST_RADIUS,progress=clamp(age/.98);
- for(let i=0;i<embers;i++){
-  const angle=(i+jitter(seed,545+i))*TAU/embers;
-  const distance=burst*(.18+progress*(.36+jitter(seed,581+i)*.95));
-  const height=8+Math.sin(progress*Math.PI*.9)*(20+jitter(seed,616+i)*148);
-  const spark=r.project(x+Math.cos(angle)*distance,z+Math.sin(angle)*distance,height);
-  const tail=r.project(x+Math.cos(angle)*distance*.85,z+Math.sin(angle)*distance*.85,height*.86);
-  sparkLight(r,'blastLight',tail,spark,spark.scale,glow,i);
-  c.globalAlpha=glow**.87*(.54+.44*jitter(seed,651+i));
-  const color=i%4?'#ed853f':'#ffe493';
-  r.line(tail,spark,color,Math.max(1,1.7*spark.scale));
-  r.rect(spark.x,spark.y,(2+i%3)*spark.scale,(2+i%2)*spark.scale,i%4?'#ffab5c':'#fff1b0');
- }
- return embers;
-}
-
-function drawThermobaricBurst(r,area,age){
- const rules=THERMOBARIC_RULES,{x,z,radius}=area,c=r.ctx,p=r.project(x,z),seed=area.burstId;
- if(!visible(r,p,(radius+270)*p.scale))return null;
- const life=clamp(1-age/rules.VISUAL_SECONDS),waveAge=age-rules.WAVE_DELAY_SECONDS;
- const waveProgress=clamp(waveAge/rules.WAVE_SECONDS),waveRadius=radius*waveProgress;
- const waveFade=1-clamp((waveAge-rules.WAVE_SECONDS)/.39);
- c.save();
- const wavePatches=drawThermobaricWave(r,x,z,waveRadius,waveProgress,waveFade,seed);
- const plumes=drawThermobaricPlumes(r,x,z,age,life,seed);
- const fireballRadius=drawThermobaricFireball(r,x,z,age,seed);
- const embers=drawThermobaricEmbers(r,x,z,age,seed);
- c.restore();
- return {id:area.burstId,age,waveRadius,flash:age<.24,plumes,fireballRadius,wavePatches,embers};
-}
-
 function drawRafaleMissile(r,missile){
  const c=r.ctx,p=r.project(missile.x,missile.z,missile.h),scale=p.scale*.92;
  if(!visible(r,p,87*scale))return false;
@@ -557,6 +434,7 @@ export function drawIncendiaryAirstrike(r,s,drawPlane=drawF4E){
  let bombs=0;
  for(const bomb of s.bombs??[])if(drawBomb(r,bomb))bombs++;
  if(s.attackPattern==='thermobaric'){
+  prepareThermobaricArt();
   const bursts=[];
   for(const area of s.areas??[]){
    const age=s.age-area.impactAt;

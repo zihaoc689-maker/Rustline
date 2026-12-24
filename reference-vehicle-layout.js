@@ -1,10 +1,11 @@
 import {REFERENCE_TANK_SPRITES} from './reference-tank-sprites.js';
 import {REFERENCE_IFV_SPRITES} from './reference-ifv-sprites.js';
 
-export const REFERENCE_GROUND_SPRITES={...REFERENCE_TANK_SPRITES,...REFERENCE_IFV_SPRITES};
+import {BANNER_VEHICLES} from './banner-vehicles.js';
+export const REFERENCE_GROUND_SPRITES={...REFERENCE_TANK_SPRITES,...REFERENCE_IFV_SPRITES,...BANNER_VEHICLES};
 
-const tankModels={us:'Abrams',ru:'T-90M',eu:'Leopard 2'};
-const ifvModels={us:'Bradley',ru:'BMPT',eu:'CV90'};
+const tankModels={bb:'T-62',us:'Abrams',ru:'T-90M',eu:'Leopard 2'};
+const ifvModels={bb:'Hyena',us:'Bradley',ru:'BMPT',eu:'CV90'};
 
 export function referenceGroundModel(faction,tank){
  return (tank?tankModels:ifvModels)[faction];
@@ -19,7 +20,8 @@ export function registerReferenceWeapons(vehicle,actors,tank){
  }
 }
 
-export function referenceGunSlot(weapon){
+export function referenceGunSlot(weapon,vehicle){
+ if(vehicle?.referenceGroundModel==='Hyena')return 'cannon';
  if(weapon==='AbramsCoax')return 'coax';
  if(weapon==='AbramsRemote'||weapon==='BradleyHMG')return 'roof';
  return 'cannon';
@@ -47,6 +49,7 @@ export function referenceGroundRoot(vehicle,model,slot,facing){
 }
 
 function cannonRecoil(vehicle,model,time){
+ if(model==='Hyena')return 0;
  const duration=model==='BMPT'?.16:vehicle.kind==='tank'?.28:.20;
  const distance=model==='BMPT'?9:vehicle.kind==='tank'?13:7;
  const kick=.035;

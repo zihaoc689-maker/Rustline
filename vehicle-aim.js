@@ -113,7 +113,7 @@ function vehicleAimOrigin(actor,target,kind){
  const x=actor.x??0,z=actor.z??0,tx=Number.isFinite(target?.x)?target.x:x;
  const previous=actor.facing||actor.direction||1;
  if(actor.referenceVehicle){
-  const vehicle=actor.referenceVehicle,slot=referenceGunSlot(actor.weapon);
+  const vehicle=actor.referenceVehicle,slot=referenceGunSlot(actor.weapon,vehicle);
   const root=referenceGroundRoot(vehicle,vehicle.referenceGroundModel,slot,Math.sign(tx-vehicle.x)||previous);
   const axisOrigin=slot==='roof'?root.x:vehicle.x;
   return {...root,facing:Math.sign(tx-axisOrigin)||previous};

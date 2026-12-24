@@ -1,4 +1,4 @@
-"""Original four-army field uniforms. Coordinates are local atlas pixels.
+"""Original field uniforms. Coordinates are local atlas pixels.
 
 The same rig authors visible frames and the weapon-free contact silhouettes.
 No source bitmaps are required. Local +x always points towards the face.
@@ -10,6 +10,7 @@ from infantry_gait import GROUND, TRAVEL, leg_pose, hip_bob
 # Ink, occlusion, shadow, textile, light, glint, disruptive cloth, webbing,
 # hardware, reflected metal, glass edge, glass, glass reflection, sleeve badge.
 COLORS = {
+    'BrokenBanner': '17151a 2a2527 4a3e3c 66534a 99795e edc898 363237 393134 806146 a69884 9e4818 f4a82c fff1a4 b54130',
     'US':      '12151a 29252a 66513e ab845a e1b77a ffe4ad 856847 514438 907151 a8ac9e 99451e f69936 fff4b3 ebd7ae',
     'Russia':  '10151a 242a27 3e4d32 687846 9cab68 cbd590 4c5937 36402e 858457 9b9d80 713329 e96136 ffe194 d6543c',
     'Europe':  '10151e 232a38 40495c 646f83 97a4ba dce5e6 515665 333e4c 79869a a4afbf 236582 5dd2eb d9ffff e0e7eb',
@@ -171,6 +172,45 @@ HELMETS={
 ..#ddwwwcld#### 
 """,
 }
+# Charcoal steel with the split red band and amber, recessed eyepieces.
+HEADS['BrokenBanner']="""
+......#######
+....##hllbqq!##
+...#lsbbcdq!h!q#
+..#lbcccdodq!!q#
+..#bcccoodcqq!!q#
+.#dooodmcocdqq!q#
+.#cc#wcoodcdddqq#
+.#od#mdslllllllll##
+#dso#o#############
+##c#sds##gvPrgvrg#
+.#o#dmc#ogvvg#vgg#
+..#doooo#########
+...#w#dccccdddoo#
+....#coowwdccco#
+.....#coocccoo#
+......#wcwoo##
+.......#####
+"""
+HELMETS['BrokenBanner']="""
+.....########
+...##llslbqq!##
+..#hbdbcdbq!!!q#
+.#lbccwccddq!hq#
+.#bcccocodcq!!q#
+#dcoooodcoccq!q#
+#cwo#bmsbbsslllsh#
+#oo#od#############
+#cs#ms#dddddddsb#
+#dc#dm#d#grvvvg##
+#co#oo#coo#####d#
+.##wwd#ccdbbcdo#
+..#coo#d#cc#ddo#
+...#cwo#dbdo#md#
+....#wco#oooow#
+.....#dwo#cco#
+......#######
+"""
 STAMPS={}
 for heavy,bank in ((False,HEADS),(True,HELMETS)):
     for faction,art in bank.items():
@@ -202,7 +242,12 @@ def head(d,center,faction,heavy,dim=False,tilt=0):
 
 
 def badge(d,x,y,faction,p):
-    if faction=='US':
+    if faction=='BrokenBanner':
+        box(d,x-1,y-1,7,6,'#842f28',INK)
+        box(d,x,y,5,4,p['!'])
+        path(d,[(x,y+2),(x+2,y)],p['P'])
+        path(d,[(x+2,y+3),(x+4,y+1)],p['P'])
+    elif faction=='US':
         box(d,x,y,5,4,'#d8bf92',INK);box(d,x+1,y+1,2,1,'#4e5e74')
         box(d,x+1,y+2,3,1,'#9a5041')
     elif faction=='Russia':
@@ -278,16 +323,33 @@ def legs(d,hip,faction,heavy,anim,index,direction=1):
         if heavy and not far:box(d,kx-1,ky-1,3,1,p['h'])
         boot(d,ankle,p,pitch,direction,far)
 
-def pack(d,x,y,faction,heavy,p):
+def pack(d,x,y,faction,heavy,p,fuel=False):
     """Radio, rolled shelter, sealed supply case or twin field pouches."""
     x,y=round(x),round(y)
     w=10 if heavy else 8
     h=17 if heavy else 14
+    if fuel:
+        # Red cylinder with a brass valve, two retaining straps and a dark return hose.
+        path(d,[(x+4,y-3),(x-1,y-3),(x-4,y+1),(x-4,y+12),(x+4,y+16)],INK,2)
+        box(d,x+2,y-6,4,5,p['m'],INK)
+        box(d,x+1,y-6,6,2,'#f0bd71',INK)
+        shape(d,[(x-1,y),(x+2,y-3),(x+6,y-3),(x+9,y),(x+9,y+14),
+                 (x+7,y+17),(x+1,y+17),(x-1,y+14)],'#792f26')
+        box(d,x+1,y-1,4,16,'#b94931');box(d,x+1,y,2,14,'#e07245')
+        for yy in (y+1,y+11):
+            box(d,x-2,yy,12,4,p['d'],INK);box(d,x,yy+1,6,1,p['m'])
+        box(d,x+2,y+6,3,3,'#ffd079');box(d,x+3,y+5,1,2,'#f6e9b1')
+        return
     if faction in ('US','Europe'):
         path(d,[(x+2,y+2),(x+1,y-6),(x,y-8)],INK,2)
         box(d,x+1,y-4,1,4,p['m'])
     plate(d,x,y,w,h,p,'d','l','w')
-    if faction=='US':
+    if faction=='BrokenBanner':
+        plate(d,x-1,y-1,w+1,7,p,'s','l','b')
+        box(d,x+2,y,2,h-1,p['o']);box(d,x+2,y+2,2,2,p['m'])
+        plate(d,x-1,y+7,w+1,7,p,'b','s','w')
+        box(d,x+2,y+9,2,2,p['l']);box(d,x+w-3,y+6,2,5,p['o'])
+    elif faction=='US':
         plate(d,x-1,y+4,w,8,p,'s')
         box(d,x+1,y+6,w-4,2,p['b']);box(d,x+2,y+5,1,5,p['w'])
         box(d,x+2,y+6,1,1,p['h']);box(d,x+1,y+1,4,2,p['o'])
@@ -322,6 +384,11 @@ def mantle(d,x,y,faction,heavy,p,show_patch=True):
     path(d,[(x+1,y+3),(x+2,y+1),(x+w-4,y+1),(x+w-2,y+3)],p['l'])
     box(d,x+2,y+1,3,1,p['h']);box(d,x+1,y+4,2,h-6,p['c'])
     box(d,x+w-3,y+4,1,h-5,p['w'])
+    if faction=='BrokenBanner':
+        path(d,[(x+1,y+4),(x+3,y+1),(x+w-4,y+1),(x+w-2,y+4)],'#be5542',2)
+        box(d,x+3,y+1,3,1,'#f1926b')
+        if heavy:
+            box(d,x+w-3,y+5,1,2,p['m']);box(d,x+1,y+7,1,1,p['h'])
     if show_patch:badge(d,x+2,y+3,faction,p)
     if heavy:
         path(d,[(x+2,y+h-3),(x+w-3,y+h-3)],p['d'])
@@ -333,10 +400,10 @@ def mantle(d,x,y,faction,heavy,p,show_patch=True):
 COLLAR_LIFT=2
 
 
-def carrier(d,hip,shoulder,faction,heavy,lift=0):
+def carrier(d,hip,shoulder,faction,heavy,lift=0,fuel=False):
     p=PALETTE[faction]
     x,y=map(round,shoulder);a,b=map(round,hip)
-    pack(d,x-(18 if heavy else 15),y-(1 if heavy else 0),faction,heavy,p)
+    pack(d,x-(18 if heavy else 15),y-(1 if heavy else 0),faction,heavy,p,fuel)
     half=10 if heavy else 8
     shape(d,[(x-half,y+1),(x-5,y-4),(x+3,y-4),(x+half,y+1),
              (a+half,b),(a+5,b+2),(a-half,b+1)],p['c'])
@@ -364,6 +431,12 @@ def carrier(d,hip,shoulder,faction,heavy,lift=0):
     if heavy:
         plate(d,a-10,b-2,7,6,p,'c','l','w')
         box(d,x+9,y+6,2,3,p['o']);box(d,x+9,y+6,2,1,p['v'])
+    if faction=='BrokenBanner':
+        path(d,[(x-2,y-2),(x+4,y+2),(x+8,y)],p['o'],3)
+        path(d,[(x-1,y-2),(x+5,y+1)],'#695651')
+        for i in range(3):
+            plate(d,a-2+i*4,b-8,5,6,p,'s','l','w')
+            box(d,a+i*4,b-6,1,1,p['h'])
     if faction=='Pacific':
         box(d,a+1,b-1,2,2,p['G']);box(d,a+5,b-3,2,1,p['G'])
     if lift:
@@ -396,7 +469,7 @@ def rifle_arms(d,faction,hand,recoil):
         box(d,48+recoil,37,3,1,p['b'])
 
 
-def upper_body(d,faction,heavy,anim,index):
+def upper_body(d,faction,heavy,anim,index,fuel=False):
     moving=anim in TRAVEL
     phase=index/8*tau
     bob=hip_bob(anim,index) if moving else round(sin(phase)*.63) if anim=='idle' else 0
@@ -404,7 +477,7 @@ def upper_body(d,faction,heavy,anim,index):
     depth=7 if anim=='crouch' else 0
     hip=(28+(1 if anim=='run' else 0),43+bob+depth)
     shoulder=(29+lean,29+bob+depth)
-    carrier(d,hip,shoulder,faction,heavy,0 if heavy else COLLAR_LIFT)
+    carrier(d,hip,shoulder,faction,heavy,0 if heavy else COLLAR_LIFT,fuel)
     # Keep the helmet crown on the original standing sight line.
     head(d,(shoulder[0]-1,shoulder[1]-head_rise(faction,heavy)),faction,heavy)
     return shoulder
@@ -414,11 +487,11 @@ def head_rise(faction,heavy):
     return 10 if heavy else 12 if faction in ('US','Europe') else 11
 
 
-def draw_standing(d,faction,heavy,anim,index,turn):
+def draw_standing(d,faction,heavy,anim,index,turn,fuel=False):
     bob=hip_bob(anim,index) if anim in TRAVEL else round(sin(index/8*tau)*.63) if anim=='idle' else 0
     hip=(28+(1 if anim=='run' else 0),43+bob+(7 if anim=='crouch' else 0))
     legs(d,hip,faction,heavy,anim,index,-1 if turn else 1)
-    return upper_body(d,faction,heavy,anim,index)
+    return upper_body(d,faction,heavy,anim,index,fuel)
 
 # Falling is articulated at the hip, shoulder, neck, elbow and both knees.
 # Each key: hip x/y, shoulder x/y, head x/y, lead knee, boot, far knee, boot.
@@ -451,7 +524,7 @@ def mix_keys(rows,f):
     return [round(a+(b-a)*s) for a,b in zip(rows[i],rows[i+1])]
 
 
-def on_ground(d,faction,heavy,anim,i,count):
+def on_ground(d,faction,heavy,anim,i,count,fuel=False):
     p=PALETTE[faction]
     t=i/max(count-1,1)
     dead=anim in ('proneDeath','death')
@@ -463,7 +536,7 @@ def on_ground(d,faction,heavy,anim,i,count):
     breath=round(sin(cycle)*1.05) if anim=='wounded' else 0
     sway=round(sin(2*cycle)*.8) if crawl else 0
     if drop==0:
-        draw_standing(d,faction,heavy,'idle',0,False)
+        draw_standing(d,faction,heavy,'idle',0,False,fuel)
         limb(d,(25,32),(27,39),p,6)
         limb(d,(27,39),(35,38),p,4)
         glove(d,36,38,p)
@@ -515,7 +588,7 @@ def on_ground(d,faction,heavy,anim,i,count):
     limb(d,(sx+4,sy),(sx+8,min(sy+8,54)),p,5,True)
     limb(d,(sx+8,min(sy+8,54)),back,p,4,True);glove(d,*back,p,True)
     if drop<(.45 if rising else .29):
-        carrier(d,hip,shoulder,faction,heavy)
+        carrier(d,hip,shoulder,faction,heavy,fuel=fuel)
     else:
         # Rotate the actual carrier and its webbing with the spine.
         ll=max(1,hypot(sx-ax,sy-ay));u=(sx-ax)/ll;v=(sy-ay)/ll
@@ -524,6 +597,9 @@ def on_ground(d,faction,heavy,anim,i,count):
             shape(d,[at(x,y),at(x+w,y),at(x+w,y+h),at(x,y+h)],p[c],e)
         patch(-3,-6,ll+5,12,'c');patch(0,-4,ll,9,'b')
         patch(1,-(12 if heavy else 10),ll-1,7,'d')
+        if fuel:
+            shape(d,[at(-1,-13),at(ll+2,-13),at(ll+2,-6),at(-1,-6)],'#ad412c')
+            path(d,[at(0,-12),at(ll,-12)],'#e57a50')
         path(d,[at(2,-(11 if heavy else 9)),at(ll-1,-(11 if heavy else 9))],p['l'])
         for xx in (3,8):
             patch(xx,-9,3,5,'s');path(d,[at(xx+1,-8),at(xx+1,-6)],p['l'])
@@ -547,20 +623,21 @@ def on_ground(d,faction,heavy,anim,i,count):
 
 def draw_field(im,faction,weapon,anim,index,count,body_only,heavy,collision_only,turn,weapon_image,draw_arms):
     d=ImageDraw.Draw(im)
+    fuel=heavy and faction=='BrokenBanner' and weapon=='HeavyFlamethrower'
     if anim in ('wounded','death') or anim in CASUALTY_FRAMES:
-        on_ground(d,faction,heavy,anim,index,count)
+        on_ground(d,faction,heavy,anim,index,count,fuel)
         return im
     if anim in ('heal','bandage','rescue'):
-        treatment(d,faction,heavy,anim=='rescue',index/(count-1),collision_only)
+        treatment(d,faction,heavy,anim=='rescue',index/(count-1),collision_only,fuel)
         return im
     if anim.startswith('stride'):
         gait='run' if anim.startswith('strideRun') else 'walk'
         legs(d,(28,43+hip_bob(gait,index)),faction,heavy,gait,index,-1 if anim.endswith('Turn') else 1)
         return im
     if anim=='grenade' or anim in TOSS_FRAMES:
-        throw_pose(d,faction,heavy,round(index*(len(THROW_PATH)-1)/(count-1)),collision_only,anim=='tossMove')
+        throw_pose(d,faction,heavy,round(index*(len(THROW_PATH)-1)/(count-1)),collision_only,anim=='tossMove',fuel)
         return im
-    sx,sy=draw_standing(d,faction,heavy,anim,index,turn)
+    sx,sy=draw_standing(d,faction,heavy,anim,index,turn,fuel)
     p=PALETTE[faction]
     t=index/max(1,count-1)
     if anim=='melee':
@@ -593,6 +670,48 @@ def draw_field(im,faction,weapon,anim,index,count,body_only,heavy,collision_only
     limb(d,(sx-5,sy+1),elbow,p,6,False,heavy)
     limb(d,elbow,hand,p,5,False,heavy)
     glove(d,*hand,p)
+    return im
+
+
+def banner_runner(anim,index,count):
+    """Unarmed sprint. Both arms pump opposite the stride, including at low zoom."""
+    im=Image.new('RGBA',(64,64))
+    d=ImageDraw.Draw(im)
+    faction='BrokenBanner'
+    p={**PALETTE[faction],'b':'#b49072','d':'#6c5345','l':'#e3b999','s':'#a88060'}
+    if anim=='death':
+        on_ground(d,faction,False,anim,index,count)
+        return im
+    run=anim in TRAVEL
+    cycle=index/count*tau
+    bob=hip_bob(anim,index) if run else round(.7*sin(cycle))
+    hip=(28,43+bob)
+    sx,sy=(35 if run else 30),28+bob
+    legs(d,hip,faction,False,anim,index)
+    def arm(far):
+        a=cos(cycle)*(1 if far else -1) if run else (.36 if far else -.16)
+        shoulder=(sx+(3 if far else -4),sy+1)
+        elbow=(shoulder[0]+round(11*a)-2,sy+10-round(4*a*a))
+        hand=(elbow[0]+round(6-a*2),elbow[1]-round(7*a)-2)
+        limb(d,shoulder,elbow,PALETTE[faction],6,far)
+        limb(d,elbow,hand,PALETTE[faction],5,far)
+        glove(d,*hand,p,far)
+        if not far:badge(d,shoulder[0]-2,shoulder[1]-1,faction,p)
+    arm(True)
+    shape(d,[(sx-7,sy-5),(sx+6,sy-3),(sx+7,sy+7),(34,45+bob),(20,43+bob),(sx-11,sy+1)],'#a4392a')
+    path(d,[(sx-9,sy+1),(sx-7,sy-4),(sx+5,sy-2)],'#f07447',2)
+    for x in (23,29,35):
+        box(d,x,36+bob,6,6,'#6e2a26',INK);box(d,x+1,37+bob,4,2,p['!'])
+    path(d,[(sx-9,sy),(sx-2,sy+8),(sx+4,sy+7)],p['o'],2)
+    box(d,sx+2,sy+5,3,2,p['a'])
+    shape(d,[(sx-6,sy-6),(sx-2,sy-14),(sx+5,sy-16),(sx+10,sy-13),
+             (sx+12,sy-7),(sx+8,sy),(sx+3,sy+1)],'#373137')
+    path(d,[(sx-5,sy-6),(sx-1,sy-13),(sx+5,sy-15)],p['l'])
+    path(d,[(sx+4,sy-15),(sx+9,sy-12),(sx+11,sy-7)],p['!'],2)
+    shape(d,[(sx+3,sy-8),(sx+11,sy-9),(sx+9,sy-3),(sx+1,sy-3)],p['o'])
+    box(d,sx+4,sy-7,6,2,p['v']);box(d,sx+5,sy-7,2,1,p['r'])
+    path(d,[(sx+1,sy-4),(sx+7,sy-2)],p['b'])
+    arm(False)
     return im
 
 
@@ -655,7 +774,7 @@ def aid_bag(d,x,y,opened,p):
         box(d,x+side,y,1,1,p['h'])
 
 
-def treatment(d,faction,heavy,rescue,t,contact):
+def treatment(d,faction,heavy,rescue,t,contact,fuel=False):
     p=PALETTE[faction]
     # The rescuer stays low through the patient's final reach, then rises
     # together with the patient. Only the elapsed action fraction is used.
@@ -703,7 +822,7 @@ def treatment(d,faction,heavy,rescue,t,contact):
     limb(d,(sx+4,sy+1),far_elbow,p,6,True,heavy)
     limb(d,far_elbow,far_hand,p,5,True)
     lift=0 if heavy else round((1-kneel)*COLLAR_LIFT)
-    carrier(d,hip,(sx,sy),faction,heavy,lift)
+    carrier(d,hip,(sx,sy),faction,heavy,lift,fuel)
     head(d,(sx-1+round(kneel*4),sy-round(8*kneel+(1-kneel)*head_rise(faction,heavy))),faction,heavy,False,.22*kneel)
     if not contact and .03<t<.98:
         aid_bag(d,kit_x,kit_y,.23<t<.78,p)
@@ -727,7 +846,7 @@ def treatment(d,faction,heavy,rescue,t,contact):
     mantle(d,sx-10,sy-1-lift,faction,heavy,p)
 
 
-def throw_pose(d,faction,heavy,index,contact,moving):
+def throw_pose(d,faction,heavy,index,contact,moving,fuel=False):
     p=PALETTE[faction];t=index/(len(THROW_PATH)-1)
     lean,drop=mix_keys([(0,0),(0,2),(-4,2),(-2,1),(6,0),(6,3),(1,2),(0,0)],t)
     sx,sy=29+lean,29+drop
@@ -747,7 +866,7 @@ def throw_pose(d,faction,heavy,index,contact,moving):
     limb(d,(sx+2,sy+1),mid,p,5,True);limb(d,mid,off,p,5,True)
     glove(d,*off,p,True)
     lift=0 if heavy else COLLAR_LIFT
-    carrier(d,hip,(sx,sy),faction,heavy,lift)
+    carrier(d,hip,(sx,sy),faction,heavy,lift,fuel)
     head(d,(sx-1+round(2*sin(pi*t)),sy-head_rise(faction,heavy)),faction,heavy,False,-.12 if 9<=index<=14 else 0)
     # Sling the arm up behind the helmet, then across and down. The time of
     # the last held frame also defines the gameplay renderer's launch socket.

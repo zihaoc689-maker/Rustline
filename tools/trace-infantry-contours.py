@@ -46,13 +46,13 @@ def main():
         pattern = (left, right, top, tuple(rows.setdefault(row, len(rows)) for row in runs))
         return contours.setdefault(pattern, len(contours))
 
-    for source in ('pixel-atlas', 'pacific-infantry'):
+    for source in ('pixel-atlas', 'pacific-infantry', 'banner-infantry'):
         manifest = json.loads((ASSETS / (source + '.json')).read_text(encoding='utf-8'))
         with Image.open(ASSETS / manifest['image']) as atlas:
             for key, sequences in manifest['animations'].items():
                 # Heavy grips are painted on a separate transparent layer.
                 # No tube or ammunition is part of that contact mask.
-                if not key.endswith(('/Body', '/HeavyBody')) and key.split('/')[-1] not in DRAW['HEAVY_WEAPONS']:
+                if not key.endswith(('/Body', '/HeavyBody', '/FlameBody', '/Runner')) and key.split('/')[-1] not in DRAW['HEAVY_WEAPONS']:
                     continue
                 shapes[key] = {}
                 for anim, frames in sequences.items():
@@ -61,8 +61,9 @@ def main():
                         frame = manifest['frames'][name]
                         x, y, w, h = (frame[axis] for axis in ('x', 'y', 'w', 'h'))
                         if anim in DRAW['FIELD_ACTIONS']:
-                            raw = DRAW['draw_human'](key.split('/')[0], 'AK', anim, len(sequence), len(frames),
-                                                     body_only=True, heavy=key.endswith('/HeavyBody'), collision_only=True)
+                            gear = 'HeavyFlamethrower' if key.endswith('/FlameBody') else 'AK'
+                            raw = DRAW['draw_human'](key.split('/')[0], gear, anim, len(sequence), len(frames),
+                                                     body_only=True, heavy=key.endswith(('/HeavyBody','/FlameBody')), collision_only=True)
                             tile = DRAW['finish_sprite'](raw, outline='fine')
                         else:
                             tile = atlas.crop((x, y, x + w, y + h))

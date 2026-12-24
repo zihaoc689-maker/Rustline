@@ -52,7 +52,7 @@ test('four charges stop hostile tank main shells in all directions, and the fift
  assert.equal(game.events.filter(e=>e.type==='ztz100Intercept').length,4);
  assert.equal(game.effects.some(e=>e.type==='cannonExplosion'),false);
  shell(game,tank);
- near(tank.hp,tank.maxHp-200);
+ near(tank.hp,tank.maxHp-300);
 });
 
 test('front, rear and lower-side shells intercept at 335 units while upper-side shells retain 268',()=>{
@@ -120,7 +120,7 @@ test('ordinary shells must fly at least 120 game units from launch to the hit co
    if(intercepted)assert.equal(tank.hp,tank.maxHp);
    else{
     near(round.distance,distance);
-    near(tank.hp,tank.maxHp-200);
+    near(tank.hp,tank.maxHp-(weapon==='AbramsCannon'?300:200));
    }
   }
  }

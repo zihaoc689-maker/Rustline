@@ -48,6 +48,7 @@ export function beginBattleLights(r,hero=r.game?.player){
 // The PNGs face left. Register the headlamp glass in hull pixels so the
 // suspension follows the chassis independently of gun traversal and reverse.
 const lensPixels={
+ 'T-62':[830,387],Hyena:[250,523],RedTruck:[174,476],
  'T-90M':[404,582],Abrams:[367,470],'Leopard 2':[379,563],ZTZ100:[279,575],
  Bradley:[228,462],BMPT:[176,613],CV90:[128,560],ZBL:[308,560],
 };
@@ -57,6 +58,7 @@ export function headlampAnchor(r,v,model){
  const sprite=REFERENCE_GROUND_SPRITES[model]??PACIFIC_CANNON_SPRITES[model];
  const facing=sprite?v.direction||(v.team?-1:1):(v.team?-1:1);
  if(!sprite){
+  if(model==='bb')return {x:p.x+facing*131.5*s,y:p.y-61.2*s,ground:p.y,scale:s,facing,originX:p.x};
   const lamp=TRANSPORT_LAYOUT[model]?.lamp;
   const x=lamp?(lamp[0]-TRANSPORT_WIDTH/2)*TRANSPORT_SCALE:96;
   const h=lamp?(TRANSPORT_HEIGHT-lamp[1])*TRANSPORT_SCALE:24;

@@ -184,8 +184,8 @@ test('Leopard chassis attenuates each active movement slow below 30 percent heal
  }
 });
 
-test('a new thermobaric disable lasts 1.8 seconds on a low-health Leopard',()=>{
- for(const [hp,duration] of [[1499,1.8],[1500,3]]){
+test('a new thermobaric disable lasts 2.4 seconds on a low-health Leopard',()=>{
+ for(const [hp,duration] of [[1499,2.4],[1500,4]]){
   const {game,tank}=arena();
   tank.hp=hp;
   tank.forcefield={hp:1,maxHp:1};

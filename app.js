@@ -1,4 +1,6 @@
 import {SceneAudio} from './scene-audio.js';
+import {BANNER,isBannerAssaultUnit,detonationProgress,BANNER_VULNERABILITY_LABEL,bannerMist,bannerWall,bannerCoated,mistVisionStatus} from './banner-rules.js';
+import {drawBannerCard} from './banner-art.js';
 import {prepareCollapseSounds} from './collapse-audio.js';
 import {atmosphere} from './scene-state.js';
 import {sceneOptions,stageLabels} from './scene-plan.js';
@@ -24,7 +26,7 @@ import {PLAYABLE_MODES as MODES,ARMOR_CONFLICT_RULES,BREACH_RULES,allowsTactical
 import {breachCatalog,breachTargetError,breachBlock,INFANTRY_SUPPORT} from './breakthrough-support.js';
 import {renderBreachHud,infantryIcon,infantrySummary} from './breakthrough-ui.js';
 import {WEAPONS} from './arsenal.js';
-import {ABRAMS_PENETRATOR_RULES,BULLET_SPEEDS,BURNING_ARMOR_SPREAD_MULTIPLIER,isNextAbramsPenetrator,weaponRange} from './ballistics.js';
+import {ABRAMS_PENETRATOR_RULES,TANK_TARGET_DAMAGE,BULLET_SPEEDS,BURNING_ARMOR_SPREAD_MULTIPLIER,isNextAbramsPenetrator,weaponRange} from './ballistics.js';
 import {SUPPORTS,SUPPORT_POINT_VALUES,SUPPORT_KILL_POINT_VALUES,STEEL_FLOOD_RULES,airstrikeTargetRearClear,armorVehiclesPerCall,armorSupportLimit,armorSupportCount,armorSupportCallSize,heavySupportLimit,heavySupportCount,tankSupportLimit,tankSupportCount,tankSupportCallSize,supportCooldownSeconds,MISSILE_RULES,BRADLEY_RULES,BRADLEY_MISSILE_RULES,NUCLEAR_RULES,INCENDIARY_RULES,normalizeIncendiaryTarget,setAutomaticSupport,supportAccount} from './tactical-support.js';
 import {AIRSTRIKE_REAR_NOTICE} from './fortifications.js';
 import {Renderer} from './renderer.js';
@@ -174,7 +176,7 @@ const guide=$('#guide-menu');
 function cancelDirected(){directed=null;$('#order-hint').hidden=true;}
 function openTactics(held){
  if(game.state.paused||!started||hasResult()||dialog.open||draft.active||supportTarget||tactics.active)return;
- closeCommand();cancelDirected();keys.clear();mouse.down=false;renderer.drag=null;holdMap=held;tactics.open();
+ closeCommand();cancelDirected();keys.clear();releaseAssaultInput();renderer.drag=null;holdMap=held;tactics.open();
 }
 $('#open-tactics').onclick=$('#minimap').onclick=()=>openTactics(false);
 const command={pressedAt:0,open:false,selected:null,leaderId:null,x:0,y:0};
@@ -184,7 +186,13 @@ const battleFeed=$('#battle-feed'),battleFeedLife=3500;
 let pointsNotice=null;
 const supportNotices=new SupportReadyNotices();window.__supportNotices=supportNotices;let readyNoticeSignature='';
 const pauseDialog=$('#pause-menu');let pauseActive=false;
-function clearControls(){tabAt=null;holdMap=false;cancelDirected();closeCommand();keys.clear();mouse.down=false;renderer.drag=null;}
+let pendingDiveId=null;
+function releaseAssaultInput(){
+ pendingDiveId=null;mouse.down=false;
+ const u=game.player;
+ if(isBannerAssaultUnit(u))u.detonateHold=0;
+}
+function clearControls(){releaseAssaultInput();tabAt=null;holdMap=false;cancelDirected();closeCommand();keys.clear();renderer.drag=null;}
 function openPause(fromDeployment=false){
  if(draft.active||guide.open||tactics.active||!fromDeployment&&(!started||dialog.open||hasResult())||supplyDialog.open||supportDialog.open||supportTarget)return false;
  $('#pause-title').textContent=fromDeployment?'系统设置':'战局暂停';$('#pause-setup').hidden=fromDeployment;
@@ -211,6 +219,7 @@ function supportIcon(canvas,kind,team,ownerFaction,effectKind){
   r.shadow=(x,z,w,d)=>{const p=r.project(x,z);r.rect(p.x-w*scale/2,p.y,w*scale,d*scale*.35,'#07181077');};return r;
  };
  const faction=supportFaction(game,team,ownerFaction),hp=kind==='armor'?BRADLEY_RULES.HEALTH:TANK_RULES.HEALTH;
+ if(faction===BANNER.KEY&&kind!=='nuke')return drawBannerCard(c,renderer.assets,kind);
  const vehicle={id:1,x:0,z:0,team,direction:1,hp,maxHp:hp,aimX:800,aimZ:0,trackDistance:0,supportFaction:faction,referencePreview:true};
  if(kind==='armor'){drawFactionBradley(miniature(67,faction==='wp'?59:64,.34),vehicle);return;}
  if(kind==='tank'){drawFactionTank(miniature(65,faction==='wp'?61:65,.3),vehicle);return;}
@@ -289,6 +298,7 @@ function supportIcon(canvas,kind,team,ownerFaction,effectKind){
  const r=miniature(0,0,1);for(const [x,y]of [[36,46],[78,34],[123,49]]){r.rect(x-4,y-20,8,25,'#e6bb66');r.rect(x-15,y-8,30,7,'#af7346');r.rect(x-10,y-15,20,7,'#d99952');r.rect(x-18,y+8,36,4,'#809078');}for(let i=0;i<6;i++)r.rect(27+i*21,8+(i%2)*5,3,12,'#a3b9a1');
 }
 function supportCardSummary(kind,def,armorCount,armorConflict,tankName,coalition){
+ if(def.summary)return def.summary;
  if(def.infantryCall)return infantrySummary[kind];
  if(def.effectKind==='pacific-transport')return `从己方侧翼投送 ${PACIFIC_SUPPORT_RULES.TRANSPORT_CAPACITY} 名步兵 · 无视人数上限`;
  if(def.effectKind==='pacific-smoke')return '两发炮弹形成烟幕，掩护友军加速换位';
@@ -313,7 +323,13 @@ function supportCardSummary(kind,def,armorCount,armorConflict,tankName,coalition
 function supportCardStats(kind,def,game,airFaction,armorCount,armorConflict,team,ownerFaction){
  if(def.infantryCall)return [def.radius?'半径 '+def.radius:'补给点入场',def.duration?'持续 '+def.duration+' 秒':'占用 '+def.count+' 个名额','冷却 '+def.cooldown+' 秒'];
  const stats=[];
- if(def.effectKind==='pacific-transport')stats.push(`${PACIFIC_SUPPORT_RULES.TRANSPORT_CAPACITY} 名步兵`,'无视本阵营人数上限','选择己方上路或下路');
+ if(def.effectKind==='banner-runners')stats.push(BANNER.runners.count+' 人 · 可接管 · 空格飞扑','长按左键 '+BANNER.HOLD_SECONDS+' 秒引爆','每人 '+BANNER.runners.hp+' 生命 · 跑速 '+BANNER.runners.speed,'半径 '+BANNER.runners.radius+' · 中心伤害 '+BANNER.runners.damage,'被击杀也引爆 · 燃烧 '+BANNER.runners.fireSeconds+' 秒','友军免疫 · 不占兵力名额');
+ else if(def.effectKind==='banner-truck')stats.push(BANNER.truck.hp+' 生命 · 可接管','长按左键 '+BANNER.HOLD_SECONDS+' 秒引爆','半径 '+BANNER.truck.radius+' · 中心伤害 '+BANNER.truck.damage,'AI 接敌或被击毁时引爆 · 燃烧 '+BANNER.truck.fireSeconds+' 秒','对载具伤害 ×'+BANNER.truck.armor,'友军免疫 · 不占战车名额');
+ else if(def.effectKind==='banner-mist')stats.push('迫击炮投放 · 墙宽 '+BANNER.mist.width+' · 纵贯全图','预警 '+BANNER.mist.warning+' 秒 · 持续 '+BANNER.mist.seconds+' 秒','敌军视野为 0 · 出雾 '+BANNER.mist.recovery+' 秒渐复 · 散布 ×'+BANNER.mist.spread,'每半秒 '+BANNER.mist.damage+' 伤害 · 减速 30%','黏附 '+BANNER.mist.adhesion+' 秒 · 载具承伤 '+BANNER_VULNERABILITY_LABEL);
+ else if(def.effectKind==='banner-flood')stats.push('3 辆铁棺 · 5 辆鬣狗','不占常规装甲名额','开局冷却 '+STEEL_FLOOD_RULES.OPENING_COOLDOWN_SECONDS+' 秒');
+ else if(def.model==='Hyena')stats.push(BANNER.HYENA_HP+' 装甲生命','重机枪射程 '+BANNER.HYENA_RANGE+' · 弹速 '+BULLET_SPEEDS.BradleyHMG*BANNER.HYENA_PROJECTILE_SPEED_MULTIPLIER,'单发伤害 +20%','移速 +40% · 停车射速 +20%');
+ else if(def.model==='T-62')stats.push(BANNER.IRON_HP+' 装甲生命','主炮 · 同轴机枪 · 遥控机枪','主炮伤害 −10% · 爆炸半径 '+BANNER.IRON_BLAST,'可接管 · 永久驻场');
+ else if(def.effectKind==='pacific-transport')stats.push(`${PACIFIC_SUPPORT_RULES.TRANSPORT_CAPACITY} 名步兵`,'无视本阵营人数上限','选择己方上路或下路');
  else if(def.effectKind==='pacific-smoke')stats.push('2 片烟幕',`每片 ${PACIFIC_SUPPORT_RULES.SMOKE_SECONDS} 秒 · 半径 ${PACIFIC_SUPPORT_RULES.SMOKE_RADIUS}`,'友军移速 +20%');
  else if(def.effectKind==='wz10-cover')stats.push(`${WZ10_RULES.AIRCRAFT_COUNT} 架 WZ10 · 覆盖 ${WZ10_RULES.FIRE_SECONDS} 秒`,
   `机炮开火 ${WZ10_RULES.CANNON_BURST_SECONDS} 秒 · 停火 ${WZ10_RULES.CANNON_BURST_PAUSE_SECONDS} 秒`,
@@ -382,10 +398,11 @@ function supportCardStats(kind,def,game,airFaction,armorCount,armorConflict,team
    `载具附着火焰时武器散布 ×${BURNING_ARMOR_SPREAD_MULTIPLIER}`);
  }else if(game.coalition)stats.push('固定爆点 · 地图横向 75% 处','无需指定地点','对裂城巨兽造成其最大生命值 25% 的伤害','信号塔受威胁时才会自主呼叫');
  else stats.push('固定爆点 · 地图中央','无需指定地点','后续增援照常');
- if(kind==='armor')stats.push('自由机动 · 持续驻场','点击友军战车接管',`每${game.coalition?'阵营':'方'}上限 ${armorSupportLimit(game)} 辆`,
+ if(kind==='armor')stats.push('自由机动 · 持续驻场','点击友军战车接管',`每${game.coalition?'阵营':'方'}上限 ${armorSupportLimit(game,team,ownerFaction)} 辆`,
   `补给维修半径 ${tankStationRepairRadius(game)}`,'低于 30% 生命值时由 AI 倒车回己方补给站，修满后返回前线');
  const cooldown=supportCooldownSeconds(game,kind,team,ownerFaction);
  if(cooldown>0)stats.push(`冷却 ${cooldown} 秒`);
+ if(kind==='tank')stats.push(`主炮对载具 ×${TANK_TARGET_DAMAGE.vehicle} · 对步兵 ×${TANK_TARGET_DAMAGE.infantry}`);
  return stats;
 }
 function drawSupport(logistics=false){
@@ -416,7 +433,7 @@ function drawSupport(logistics=false){
   if(!allowsTacticalSupport(game.config.mode,kind))continue;
   const def=factionSupportDefinition(game,team,kind,base,ownerFaction);
   const tank=kind==='tank',limitedArmor=kind==='armor',limited=tank||limitedArmor;
-  const limit=tank?tankSupportLimit(game):limitedArmor?armorSupportLimit(game):Infinity;
+  const limit=tank?tankSupportLimit(game,team,ownerFaction):limitedArmor?armorSupportLimit(game,team,ownerFaction):Infinity;
   const count=tank?tankSupportCount(game,team,ownerFaction):limitedArmor?armorSupportCount(game,team,ownerFaction):0;
   const pending=tank?(account?.pending?.filter(p=>p.kind===kind).length||0):0,cooldown=Math.max(0,Math.ceil((account?.readyAt?.[kind]||0)-game.time));
   const card=document.createElement('article');card.className='support-card';card.dataset.kind=kind;
@@ -445,6 +462,7 @@ function drawSupport(logistics=false){
    kind==='tank'?(armorConflict?'指定坦克部署点':'指定坦克集结点'):def.attackPattern==='typhoon-cluster'?'框选集束轰炸区':
    def.attackPattern==='rafale-guided'?'指定导弹搜索中心':kind==='a10'?'框选扫射区域':kind==='incendiary'?'选择三片区域':
    kind==='armor'?'指定战车部署点':'指定导弹落点';
+  if(def.action)button.textContent=def.action;
   if(def.infantryCall)button.textContent=def.targeted?'指定支援位置':'立即呼叫';
   button.disabled=!!block||armed||nukeSpent||points<def.cost||cooldown>0||(limited&&count>=limit);button.onclick=()=>chooseSupport(kind);
   const label=document.createElement('label');label.className='support-auto';
@@ -556,7 +574,7 @@ function chooseSupport(kind){
  if(def.targeted){
   closeSupport(false);supportSelection=null;
   const airRadius=def.attackPattern==='thermobaric'?THERMOBARIC_RULES.RADIUS:def.attackPattern==='rafale-guided'?RAFALE_RULES.SEARCH_RADIUS:INCENDIARY_RULES.RADIUS;
-  const radius=def.infantryCall?def.radius:def.effectKind==='pacific-smoke'?PACIFIC_SUPPORT_RULES.SMOKE_RADIUS:def.effectKind==='pacific-transport'?100:kind==='tank'||kind==='armor'?75:kind==='missile'?MISSILE_RULES.BLAST_RADIUS:kind==='incendiary'?airRadius:170;
+  const radius=bannerMist(def)?0:def.infantryCall?def.radius:def.effectKind==='pacific-smoke'?PACIFIC_SUPPORT_RULES.SMOKE_RADIUS:def.effectKind==='pacific-transport'?100:kind==='tank'||kind==='armor'?75:kind==='missile'?MISSILE_RULES.BLAST_RADIUS:kind==='incendiary'?airRadius:170;
   supportTarget={kind,team,radius,shape:def.shape,effectKind:def.effectKind,attackPattern:def.attackPattern,...(ownerFaction?{ownerFaction}:{})};
   const point={x:game.player?.x??game.width/2,z:game.player?.z??game.depth/2};
   let preview=point;
@@ -569,6 +587,7 @@ function chooseSupport(kind){
   $('#support-target-label').textContent=def.label+' · '+def.cost+' 积分';
   const freeArmor=kind==='armor'||kind==='tank'&&game.config.mode==='ArmorConflict';
   $('#support-target-instructions').textContent=def.shape==='rectangle'?'单击使用最大选区 · 左键拖拽调整范围，松开确认 · 右键 / Esc 取消':supportTarget.areas?supportAreaInstructions(1,def.attackPattern):def.effectKind==='pacific-transport'?'在己方半场选择上路或下路卸载点 · 右键 / Esc 取消':def.attackPattern==='rafale-guided'?'左键指定搜索中心 · 导弹优先锁定坦克和装甲车 · 右键 / Esc 取消':freeArmor?'左键指定部署点 · 入场后自由机动 · 右键 / Esc 取消':'左键确认地点 · 右键 / Esc 取消';
+  if(bannerMist(def))$('#support-target-instructions').textContent='左右移动选择位置 · 左键呼叫迫击炮投放毒雾 · 右键 / Esc 取消';
   if(game.state.breakthrough)$('#support-target-instructions').textContent='左键选择当前防区内的位置 · 右键 / Esc 取消';
   $('#support-target-banner').hidden=false;return;
  }
@@ -594,6 +613,7 @@ function normalizeSupportAreas(areas,target){
   normalizeIncendiaryTarget({areas},game,{partial:true,attackPattern:target.attackPattern});
 }
 function previewSupportTarget(target,point){
+ if(bannerMist(target))point=bannerWall(game,point.x);
  const error=breachTargetError(game,target.team,target.kind,point);
  if(error)return {...target,...point,error,valid:false};
  const rearBlocked=!airstrikeTargetRearClear(game,target.team,target.kind,target,point);
@@ -674,12 +694,14 @@ for(const button of wheel.querySelectorAll('[data-order]'))button.addEventListen
 function toast(message){$('#toast').textContent=message;$('#toast').classList.add('show');toastUntil=performance.now()+3500;}
 function isKey(...codes){return codes.some(code=>keys.has(code));}
 function input(){
- const u=game.player,grenade=isKey('KeyG');
+ const u=game.player,grenade=!isBannerAssaultUnit(u)&&isKey('KeyG');
+ const dive=pendingDiveId!=null&&pendingDiveId===u?.id;
+ pendingDiveId=null;
  const aim=mouse.valid?(!grenade&&renderer.aimWorldAt?renderer.aimWorldAt(mouse.x,mouse.y):renderer.screenToWorld(mouse.x,mouse.y)):
   {x:(u?.x??0)+(u?.facing??1)*500,z:u?.z??game.depth/2};
  if(mouse.valid&&!grenade)aim.viewX=renderer.camera.x;
  if(command.open||directed||tactics.active||supportTarget||supportDialog.open)return {keys:new Set(),aim};
- return {keys,up:isKey('KeyW','ArrowUp'),down:isKey('KeyS','ArrowDown'),left:isKey('KeyA','ArrowLeft'),right:isKey('KeyD','ArrowRight'),crouch:isKey('KeyC','ControlLeft','ControlRight'),fire:mouse.down,melee:isKey('Space'),reload:isKey('KeyR'),heal:isKey('KeyH'),rescue:isKey('KeyE'),interact:isKey('KeyF'),grenade,aim};
+ return {keys,up:isKey('KeyW','ArrowUp'),down:isKey('KeyS','ArrowDown'),left:isKey('KeyA','ArrowLeft'),right:isKey('KeyD','ArrowRight'),crouch:isKey('KeyC','ControlLeft','ControlRight'),fire:mouse.down,melee:dive||isKey('Space'),reload:isKey('KeyR'),heal:isKey('KeyH'),rescue:isKey('KeyE'),interact:isKey('KeyF'),grenade,aim};
 }
 function hasResult(){return game.state.winner!==null&&game.state.winner!==undefined&&game.state.winner!=='';}
 function openSettings(){if(draft.active||guide.open)return;if(pauseDialog.open)closePause();if(dialog.open)return;ambience.stop();tactics.close();cancelSupport();closeSupply();clearControls();$('#close-settings').hidden=!started;descriptions();previousPause=game.state.paused;game.state.paused=true;keys.clear();mouse.down=false;if(!dialog.open)dialog.showModal();}
@@ -753,13 +775,17 @@ window.addEventListener('keydown',event=>{
   if(!event.repeat&&!game.state.paused&&!hasResult()&&started)tabAt=performance.now();
   return;
  }
+ // Keep a short Space tap even when it starts and ends between simulation steps.
+ if(event.code==='Space'&&!event.repeat&&!game.state.paused&&!tactics.active&&!command.open&&game.player?.supportRole==='runner'){
+  pendingDiveId=game.player.id;
+ }
  keys.add(event.code);audio.unlock();if(started)void music.unlock();
 });
 function shortTab(){
-  const previous=game.player;game.spectate?.();
+  const previous=game.player;releaseAssaultInput();game.spectate?.();
   const hint=game.coalition?'点击'+label(FACTIONS[coalitionFaction()])+'单位接管。':'点击友军可以接管。';
   const handoff=game.config.mode==='ArmorConflict'?'坦克已交还 AI 自由机动。':'已将坦克当前位置设为集结点。';
-  toast((previous?.persistentArmor?'战车已交还 AI 自由机动。':previous?.kind==='tank'?handoff:'已进入观战。')+hint);
+  toast((isBannerAssaultUnit(previous)?'已恢复自动追击。':previous?.persistentArmor?'战车已交还 AI 自由机动。':previous?.kind==='tank'?handoff:'已进入观战。')+hint);
 }
 window.addEventListener('keyup',event=>{
  keys.delete(event.code);
@@ -810,13 +836,16 @@ canvas.addEventListener('pointerdown',event=>{
  const candidate=renderer.pickUnit(mouse.x,mouse.y),u=game.player;
  if(candidate&&candidate!==u&&game.takeControl(candidate.id)){
   config.playerTeam=candidate.team;renderer.camera.follow=renderer.camera.followPlayer=true;mouse.down=false;
-  const hint=candidate.persistentArmor?'已接管战车。左键开火，长按 Q 下令。':candidate.kind==='tank'?'已接管坦克。左键主炮＋同轴，长按 Q 下令。':'已接管士兵 '+candidate.id;
+  pendingDiveId=null;
+  const hint=isBannerAssaultUnit(candidate)
+   ?(candidate.bannerTruck?'已接管死亡快车。':'已接管亡命冲锋。空格飞扑引爆，')+'长按左键 '+BANNER.HOLD_SECONDS+' 秒引爆。'
+   :candidate.persistentArmor?'已接管战车。左键开火，长按 Q 下令。':candidate.kind==='tank'?'已接管坦克。左键主炮＋同轴，长按 Q 下令。':'已接管士兵 '+candidate.id;
   const handoff=game.config.mode==='ArmorConflict'?'上一辆坦克已交还 AI 自由机动。':'已将上一辆坦克的当前位置设为集结点。';
   toast(u?.persistentArmor?'上一辆战车已交还 AI 自由机动。'+hint:u?.kind==='tank'?handoff+hint:hint);return;
  }
  mouse.down=true;
 });
-window.addEventListener('pointerup',event=>{mouse.down=false;if(event.button===0&&supportTarget?.shape==='rectangle'&&supportSelection){moveSupportTarget(event);supportSelection=null;confirmSupportTarget();}});canvas.addEventListener('pointercancel',()=>{supportSelection=null;mouse.down=false;});canvas.addEventListener('contextmenu',event=>event.preventDefault());
+window.addEventListener('pointerup',event=>{if(event.button===0){mouse.down=false;const u=game.player;if(isBannerAssaultUnit(u))u.detonateHold=0;}if(event.button===0&&supportTarget?.shape==='rectangle'&&supportSelection){moveSupportTarget(event);supportSelection=null;confirmSupportTarget();}});canvas.addEventListener('pointercancel',()=>{supportSelection=null;releaseAssaultInput();});canvas.addEventListener('contextmenu',event=>event.preventDefault());
 canvas.addEventListener('wheel',event=>{event.preventDefault();renderer.zoom?.(event.deltaY);},{passive:false});
 window.addEventListener('resize',()=>renderer.resize());renderer.resize();
 function names(){return game.coalition?['三方联军','怪物群']:[label(FACTIONS[config.leftFaction])||config.leftFaction,label(FACTIONS[config.rightFaction])||config.rightFaction];}
@@ -875,6 +904,52 @@ function drawFrontlineStatus(team){
  bar.dataset.tone=view.tone;
  bar.style.setProperty('--progress',Math.round(view.progress*100)+'%');
 }
+function assaultHud(u){
+ const pct=Math.floor(detonationProgress(u)*100);
+ $('#unit-faction').title='';
+ const truck=u.bannerTruck,disabled=game.time<(u.disabledUntil??0);
+ const remaining=Math.max(0,u.expires-game.time);
+ $('#dive-control').hidden=!!truck;
+ $('#unit-name').textContent=truck?'死亡快车':'亡命冲锋';
+ $('#unit-faction').textContent='断旗 · '+(truck?'突击卡车':'突击手');
+ $('#unit-tag').textContent=truck?'TRK':String(u.id).slice(-3);
+ if(!bannerCoated(u,game.time))
+  $('#unit-state').textContent=disabled?'失能中':u.pounce?'飞扑中 · 落地引爆':pct?'松开左键取消':'手动控制 · 接敌不引爆';
+ $('#weapon-label').textContent=u.pounce?'落地引爆':pct?'引爆进度':!truck&&window.innerWidth<=825?'长按左键 · 空格飞扑':'长按左键引爆';
+ $('#ammo-text').textContent=u.pounce?'飞扑中':pct?pct+'%':BANNER.HOLD_SECONDS+' s';
+ $('#ammo-detail').textContent='剩余行动时间 '+remaining.toFixed(1)+' 秒';
+ $('#movement-hint').textContent=truck?'行驶中也可引爆 · 爆炸半径 '+BANNER.truck.radius:'虚线指向落点 · 最远 '+BANNER.runners.diveRange;
+}
+function standardUnitHud(u,ownerFaction){
+ const tank=u?.kind==='tank',ifv=u?.persistentArmor,armored=tank||ifv,bmpt=ifv&&u.supportFaction==='ru';
+ const vehicleKind=tank?'tank':'armor';
+ $('#unit-name').textContent=u?(armored?factionSupportDefinition(game,u.team,vehicleKind,SUPPORTS[vehicleKind],u.ownerFaction).label:u.name||'士兵 '+u.id):'自由观战';
+ $('#unit-faction').textContent=u?(armored?label(FACTIONS[u.ownerFaction??game.faction(u.team)])+(tank?' · 三武器系统':' · 装甲战车'):label(FACTIONS[u.faction])||u.faction):ownerFaction?'仅可接管'+label(FACTIONS[ownerFaction])+'单位':'点击友军接管 / WASD 移动视野';
+ $('#unit-tag').textContent=tank?'MBT':ifv?'IFV':u?String(u.id).padStart(2,'0'):'··';
+ $('#weapon-label').textContent=tank?'主炮 ＋ 同轴机枪':ifv?(u.supportFaction==='bb'?'车载重机枪':u.cannon?.weapon==='ZBLCanister'?'龙息霰弹炮':bmpt?'双联机炮':'主炮'):u?(label(WEAPONS[u.mounted?'PK':u.weapon])||u.weapon):'观战中';$('#ammo-text').textContent=armored?'∞':u?(u.weapon==='Blade'||u.kind==='monster'?'近战':(u.mounted?u.mounted.ammo:u.ammo)+' / '+(u.mounted?u.mounted.magSize:u.magSize??u.ammoMax??0)):'—';
+ $('#ammo-detail').textContent=u?.state==='reload'?'装填中…':u?'纵深 '+Math.round(u.z)+' · '+(u.covering?'依靠掩体 · F 脱离':u.crouched?'蹲伏':'地面机动'):'';
+ const role=u?.kind==='human'&&!u.supportRole?ROLES[u.duty??'rifle']:null;
+ if(role)$('#unit-faction').textContent+=' · '+role.name;
+ $('#unit-faction').title=role?.detail??'';
+ if(u?.fieldCarePulse>game.time)$('#unit-state').textContent+=' · 战地医疗';
+ if(u?.treatedUntil>game.time)$('#unit-state').textContent+=' · 医疗兵治疗';
+ if(u?.workshopUntil>game.time)$('#unit-state').textContent='维修厂整备中';
+ if(u?.state==='wounded')$('#unit-state').textContent=`倒地挣扎 · ${Math.ceil(u.bleedTime)} 秒 · 等待 E 救援`;
+ if(armored&&u.hp>0&&!hasResult()){
+  if(u.repairing)$('#unit-state').textContent='补给区维修中';
+  else if(u.fieldRepairing)$('#unit-state').textContent=`自动维修中 · 上限 ${isAce(u)?(tank?100:90):u.zblSmokeRepairing||tank&&u.supportFaction==='wp'?90:Math.round(100*TANK_RULES.FIELD_REPAIR_CAP)}%`;
+ }
+ if(u?.allOutAttackUntil>game.time&&!hasResult())$('#unit-state').textContent+=` · 强攻 ${Math.ceil(u.allOutAttackUntil-game.time)} 秒`;
+ const nearby=u&&game.supplyStations?.find(s=>s.team===u.team&&(!game.coalition||s.ownerFaction===u.ownerFaction)&&Math.hypot(s.x-u.x,s.z-u.z)<110);
+ if(nearby)$('#ammo-detail').textContent='F 补给 / 更换武器'+((u.supplyReadyAt||0)>game.time?' · 物资冷却 '+Math.ceil(u.supplyReadyAt-game.time)+' 秒':'');
+ if(tank){
+  const nextPenetrator=isNextAbramsPenetrator(u.cannon);
+  $('#ammo-detail').textContent='主炮 '+Math.max(0,u.cannon?.cooldown||0).toFixed(1)+' 秒'+(nextPenetrator?` · 下一发贫铀贯穿弹 · 射程 ${weaponRange(u.cannon,WEAPONS.AbramsCannon)}`:' · 己方补给区自动维修');
+ }
+ if(ifv)$('#ammo-detail').textContent=(bmpt?'机炮 ':'主炮 ')+Math.max(0,bmpt?u.autocannonCooldown??0:u.cannon?.cooldown??0).toFixed(1)+' 秒 · Tab 交还 AI';
+ $('#movement-hint').textContent=tank?'左键主炮＋同轴 · 顶部机枪自动 · 长按 Q 下令':ifv?(u.supportFaction==='bb'?'左键车载重机枪':u.cannon?.weapon==='ZBLCanister'?'左键龙息霰弹炮':bmpt?'左键双联机炮交替射击':'左键主炮')+' · 长按 Q 下令':'长按 Q 下令 · R 换弹 · 空格近战';
+ $('#med-count').textContent=u&&!ifv?(u.medkits===Infinity?'∞':u.medkits??0):'—';$('#grenade-count').textContent=u&&!ifv?u.grenades??0:'—';
+}
 function hud(){
  const team=supportTeam(),ownerFaction=coalitionFaction(),supportPoints=supportAccount(game,team,ownerFaction)?.points||0;
  $('#support-open').disabled=!started||dialog.open||hasResult()||team<0;$('#support-points').textContent=supportPoints;
@@ -907,37 +982,12 @@ function hud(){
   row.querySelector('strong').textContent=game.coalitionCount(faction)+'/'+COALITION_INFANTRY_CAP;
   row.querySelector('small').textContent=(supportAccount(game,0,faction)?.points??0)+' 分';
  }
- const u=game.player,tank=u?.kind==='tank',ifv=u?.persistentArmor,armored=tank||ifv,bmpt=ifv&&u.supportFaction==='ru';
- const vehicleKind=tank?'tank':'armor';
- $('#unit-name').textContent=u?(armored?factionSupportDefinition(game,u.team,vehicleKind,SUPPORTS[vehicleKind],u.ownerFaction).label:u.name||'士兵 '+u.id):'自由观战';
- $('#unit-faction').textContent=u?(armored?label(FACTIONS[u.ownerFaction??game.faction(u.team)])+(tank?' · 三武器系统':' · 装甲战车'):label(FACTIONS[u.faction])||u.faction):ownerFaction?'仅可接管'+label(FACTIONS[ownerFaction])+'单位':'点击友军接管 / WASD 移动视野';
- renderVeteranHud(u);
- $('#unit-tag').textContent=tank?'MBT':ifv?'IFV':u?String(u.id).padStart(2,'0'):'··';
+ const u=game.player,assault=isBannerAssaultUnit(u);
+ $('#standard-controls').hidden=assault;$('#assault-controls').hidden=!assault;
+ renderVeteranHud(assault?null:u);
  const forcefield=u?.forcefield?.hp>0?` · 护盾 ${Math.ceil(u.forcefield.hp)}`:'';
- $('#health-text').textContent=u?Math.ceil(u.hp)+' / '+u.maxHp+forcefield:'—';$('#health-fill').style.width=u?Math.max(0,u.hp/u.maxHp*100)+'%':'0';$('#unit-state').textContent=u?stateNames[u.state]||u.state:'观察双方战术部署';
- $('#weapon-label').textContent=tank?'主炮 ＋ 同轴机枪':ifv?(u.cannon?.weapon==='ZBLCanister'?'龙息霰弹炮':bmpt?'双联机炮':'主炮'):u?(label(WEAPONS[u.mounted?'PK':u.weapon])||u.weapon):'观战中';$('#ammo-text').textContent=armored?'∞':u?(u.weapon==='Blade'||u.kind==='monster'?'近战':(u.mounted?u.mounted.ammo:u.ammo)+' / '+(u.mounted?u.mounted.magSize:u.magSize??u.ammoMax??0)):'—';
- $('#ammo-detail').textContent=u?.state==='reload'?'装填中…':u?'纵深 '+Math.round(u.z)+' · '+(u.covering?'依靠掩体 · F 脱离':u.crouched?'蹲伏':'地面机动'):'';
- const role=u?.kind==='human'&&!u.supportRole?ROLES[u.duty??'rifle']:null;
- if(role)$('#unit-faction').textContent+=' · '+role.name;
- $('#unit-faction').title=role?.detail??'';
- if(u?.fieldCarePulse>game.time)$('#unit-state').textContent+=' · 战地医疗';
- if(u?.treatedUntil>game.time)$('#unit-state').textContent+=' · 医疗兵治疗';
- if(u?.workshopUntil>game.time)$('#unit-state').textContent='维修厂整备中';
- if(u?.state==='wounded')$('#unit-state').textContent=`倒地挣扎 · ${Math.ceil(u.bleedTime)} 秒 · 等待 E 救援`;
- if(armored&&u.hp>0&&!hasResult()){
-  if(u.repairing)$('#unit-state').textContent='补给区维修中';
-  else if(u.fieldRepairing)$('#unit-state').textContent=`自动维修中 · 上限 ${isAce(u)?(tank?100:90):u.zblSmokeRepairing||tank&&u.supportFaction==='wp'?90:Math.round(100*TANK_RULES.FIELD_REPAIR_CAP)}%`;
- }
- if(u?.allOutAttackUntil>game.time&&!hasResult())$('#unit-state').textContent+=` · 强攻 ${Math.ceil(u.allOutAttackUntil-game.time)} 秒`;
- const nearby=u&&game.supplyStations?.find(s=>s.team===u.team&&(!game.coalition||s.ownerFaction===u.ownerFaction)&&Math.hypot(s.x-u.x,s.z-u.z)<110);
- if(nearby)$('#ammo-detail').textContent='F 补给 / 更换武器'+((u.supplyReadyAt||0)>game.time?' · 物资冷却 '+Math.ceil(u.supplyReadyAt-game.time)+' 秒':'');
- if(tank){
-  const nextPenetrator=isNextAbramsPenetrator(u.cannon);
-  $('#ammo-detail').textContent='主炮 '+Math.max(0,u.cannon?.cooldown||0).toFixed(1)+' 秒'+(nextPenetrator?` · 下一发贫铀贯穿弹 · 射程 ${weaponRange(u.cannon,WEAPONS.AbramsCannon)}`:' · 己方补给区自动维修');
- }
- if(ifv)$('#ammo-detail').textContent=(bmpt?'机炮 ':'主炮 ')+Math.max(0,bmpt?u.autocannonCooldown??0:u.cannon?.cooldown??0).toFixed(1)+' 秒 · Tab 交还 AI';
- $('#movement-hint').textContent=tank?'左键主炮＋同轴 · 顶部机枪自动 · 长按 Q 下令':ifv?(u.cannon?.weapon==='ZBLCanister'?'左键龙息霰弹炮':bmpt?'左键双联机炮交替射击':'左键主炮')+' · 长按 Q 下令':'长按 Q 下令 · R 换弹 · 空格近战';
- $('#med-count').textContent=u&&!ifv?(u.medkits===Infinity?'∞':u.medkits??0):'—';$('#grenade-count').textContent=u&&!ifv?u.grenades??0:'—';
+ $('#health-text').textContent=u?Math.ceil(u.hp)+' / '+u.maxHp+forcefield:'—';$('#health-fill').style.width=u?Math.max(0,u.hp/u.maxHp*100)+'%':'0';$('#unit-state').textContent=u?mistVisionStatus(u,game.time)||(bannerCoated(u,game.time)?u.bannerGas.vehicle?'毒雾黏附 · 承伤 '+BANNER_VULNERABILITY_LABEL:'毒雾黏附 · 移速 −30%':stateNames[u.state]||u.state):'观察双方战术部署';
+ if(assault)assaultHud(u);else standardUnitHud(u,ownerFaction);
  renderBreachHud(game,started&&!hasResult()&&!dialog.open&&!supportTarget);
  if(hasResult()&&started&&!dialog.open){
   if($('#result').hidden)renderBattleReport($('#battle-report-content'),game);
@@ -1088,12 +1138,14 @@ function frame(stamp){music.updateCue(stamp);if(hasResult()&&(supportTarget||sup
  if(command.pressedAt&&!command.open&&stamp-command.pressedAt>=180)openCommand();
  if(command.open&&(!canCommandUnit(game.player)||game.player.id!==command.leaderId||hasResult()))closeCommand();
  if(started&&!dialog.open&&!game.state.paused&&!game.player){renderer.camera.follow=renderer.camera.followPlayer=false;renderer.camera.x+=((isKey('KeyD','ArrowRight')?1:0)-(isKey('KeyA','ArrowLeft')?1:0))*360*elapsed;renderer.camera.z+=((isKey('KeyS','ArrowDown')?1:0)-(isKey('KeyW','ArrowUp')?1:0))*280*elapsed;}
- if(started&&!dialog.open&&!game.state.paused){accumulator+=elapsed*speed;let steps=0;while(accumulator>=SIMULATION_STEP_SECONDS&&steps++<18){game.tick(SIMULATION_STEP_SECONDS,input());handleBattleEvents(game.events.splice(0));accumulator-=SIMULATION_STEP_SECONDS;
+ if(started&&!dialog.open&&!game.state.paused){accumulator+=elapsed*speed;let steps=0;while(accumulator>=SIMULATION_STEP_SECONDS&&steps++<18){const before=game.player;game.tick(SIMULATION_STEP_SECONDS,input());
+  if(isBannerAssaultUnit(before)&&before!==game.player){releaseAssaultInput();keys.delete('Space');}
+  handleBattleEvents(game.events.splice(0));accumulator-=SIMULATION_STEP_SECONDS;
   if(game.state.growth?.offer&&!hasResult()){clearControls();tactics.close();draft.open();accumulator=0;break;}
  }}else accumulator=0;
  if(hasResult()&&tactics.active){tactics.close();tabAt=null;holdMap=false;}
  if(tactics.active)tactics.draw(stamp);
- renderer.aimControlsBlocked=!started||dialog.open||pauseDialog.open||supplyDialog.open||supportDialog.open||command.open||directed||tactics.active||draft.active||isKey('KeyG');
+ renderer.aimControlsBlocked=!started||dialog.open||pauseDialog.open||supplyDialog.open||supportDialog.open||command.open||directed||tactics.active||draft.active||(!isBannerAssaultUnit(game.player)&&isKey('KeyG'));
  for(const notice of [...battleFeed.children])if(stamp>=Number(notice.dataset.expires))notice.remove();
  if(started&&!dialog.open){drawSupportNotices(stamp);present(stamp,game.state.paused);drawNuclearUI();}
  const hero=game.player;

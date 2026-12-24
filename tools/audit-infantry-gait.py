@@ -65,6 +65,6 @@ if __name__ == '__main__':
     args = parser.parse_args()
     results = {anim:verify_cycle(anim) for anim in TRAVEL}
     if args.previous:
-        for bank in ('pixel-atlas','pacific-infantry'):
+        for bank in ('pixel-atlas','pacific-infantry','banner-infantry'):
             results[bank] = compare_atlas(bank, args.previous)
     print(json.dumps(results, indent=2))

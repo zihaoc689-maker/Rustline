@@ -21,6 +21,11 @@ PENETRATOR_PADDING = 18
 # actual edge wherever the underlying sprite is transparent. The seam only
 # cuts pixels where armor and running gear are drawn directly against each other.
 LOWER_ARMOR = {
+    'T-62': [(0,480),(683,480),(705,488),(2000,488),(2072,480),(2172,480)],
+    'Hyena': [(0,693),(240,693),(280,622),(319,579),(482,579),(578,679),(613,712),
+              (1141,712),(1217,586),(1392,586),(1500,669),(1530,712),(1774,712)],
+    'RedTruck': [(0,707),(290,707),(385,652),(478,535),(680,535),(810,622),
+                 (888,535),(1115,535),(1220,619),(1336,535),(1579,535),(1690,620),(1774,620)],
     'Abrams': [(0,487),(386,487),(415,510),(465,548),(1708,548),(1715,541),
                (1726,541),(1746,524),(1746,514),(1760,514),(1760,504),(2100,504)],
     'T-90M': [(0,584),(375,584),(397,601),(472,619),(1510,619),(1565,607),
@@ -56,6 +61,7 @@ PACIFIC = {
             'gunMask':[[0,300],[831,300],[831,422],[0,422]]},
 }
 ROOF_BARRELS = {
+    'T-62': box(950,65,1205,134),
     'Abrams': box(0,50,992,129),
     'T-90M': box(0,177,1013,263),
     'Leopard 2': box(0,210,1140,267),
@@ -104,13 +110,20 @@ def shell(shape):
     return Polygon(max(polygon_parts(shape), key=lambda p: p.area).exterior)
 
 
-def coords(shape, simplify=True):
+def coords(shape, simplify=True, keep_bounds=False):
     concise = shape.simplify(1.5, preserve_topology=True) if simplify else shape
+    # A short rear bumper can be discarded by simplification. Preserve the
+    # horizontal and lower limits used to calibrate the hull's four-unit inset.
+    if keep_bounds and shape.bounds[2:] != concise.bounds[2:]:
+        concise = shape.simplify(0, preserve_topology=True)
     return [[round(x, 2), round(y, 2)] for x, y in concise.exterior.coords[:-1]]
 
 
 def trace_vehicle(name, sprite):
     alpha = trace_alpha(PROJECT / 'assets' / sprite['file'])
+    if sprite.get('rightFacingWidth'):
+        from shapely.affinity import scale
+        alpha = scale(alpha, xfact=-1, origin=(sprite['rightFacingWidth'] / 2, 0))
     split = Polygon(sprite['turret'])
     cut = LOWER_ARMOR[name]
     # Extend both ends of the seam outside the full sprite.
@@ -129,8 +142,8 @@ def trace_vehicle(name, sprite):
         mask = lambda shape: shape.intersection(split) if partition else shape.difference(split)
         part = shell(mask(inset))
         output[kind] = {
-            'raw': coords(shell(mask(raw))),
-            'inset': coords(part),
+            'raw': coords(shell(mask(raw)), keep_bounds=name == 'RedTruck' and not partition),
+            'inset': coords(part, keep_bounds=name == 'RedTruck' and not partition),
             'penetrator': coords(part.buffer(PENETRATOR_PADDING/sprite['scale'], quad_segs=8)),
         }
     return output

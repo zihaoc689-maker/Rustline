@@ -32,7 +32,7 @@ test('match settlement preserves victory rules and clears active support and smo
  assert.ok(baseline.authorizedChanges.nuclearCountdown134);
  assert.ok(baseline.authorizedChanges.tankPerks195);
  const finish=method(a,'finish');
- const cleanup=['resetRecon(this);','cancelNuclearStrike(this);','clearIncendiaryFire(this);','this.abramsSmokeZones.length=0;','delete u.abramsSmokeUntil;'];
+ const cleanup=['resetRecon(this);','cancelNuclearStrike(this);','clearIncendiaryFire(this);','this.abramsSmokeZones.length=0;','delete u.abramsSmokeUntil;','if(u.pounce){delete u.pounce;u.h=0;u.moving=false;}'];
  const preserved=cleanup.reduce((source,line)=>{
   assert.ok(source.includes(line),'match settlement includes '+line);
   return source.replace(line,'');

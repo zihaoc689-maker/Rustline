@@ -1,3 +1,4 @@
+import {mistCanSee} from './banner-rules.js';
 import {rankOf} from './veterancy.js';
 import {distance,clamp} from './catalog.js';
 import {HEAVY_WEAPONS,WEAPONS} from './arsenal.js';
@@ -8,11 +9,11 @@ import {infantryTacticsEnabled,spacedInfantryAdvance} from './tactics.js';
 import {updateFieldCoverAI} from './cover-tactics.js';
 
 export const SUPPORT_RULES=Object.freeze({GARRISON_SIZE:3,SUPPLY_RADIUS:112,SUPPLY_COOLDOWN:8,WEAPON_CHANGE_COOLDOWN:.5,ORDER_DURATION:18,FOLLOW_RADIUS:350});
-const ready=u=>u.hp>0&&u.kind==='human'&&!['death','wounded','ride'].includes(u.state);
+const ready=u=>u.hp>0&&u.kind==='human'&&u.supportRole!=='runner'&&!['death','wounded','ride'].includes(u.state);
 const gunner=u=>ready(u)&&!u.supportRole&&u.faction!=='Bandit'&&!WEAPONS[u.weapon]?.melee;
 const now=game=>game.state?.time||0;
 const removeOrder=u=>{u.order=null;};
-export const canCommandUnit=u=>!!u&&u.hp>0&&(u.kind==='human'||u.kind==='tank'||u.persistentArmor&&u.deploymentComplete)&&!['death','wounded','ride'].includes(u.state);
+export const canCommandUnit=u=>!!u&&u.supportRole!=='runner'&&u.hp>0&&(u.kind==='human'||u.kind==='tank'||u.persistentArmor&&u.deploymentComplete)&&!['death','wounded','ride'].includes(u.state);
 
 export function initializeFieldSupport(game){
  createSupplyStations(game);
@@ -137,7 +138,7 @@ export function resolveOrderPoint(game,player,kind,point){
  if(!Number.isFinite(point?.x)||!Number.isFinite(point?.z))return null;
  const x=clamp(point.x,0,game.width),z=clamp(point.z,0,game.depth);
  if(kind!=='focus')return {x,z};
- const enemy=game.combatants().filter(a=>a.team!==player.team&&a.hp>0&&!['wounded','ride','death'].includes(a.state)&&distance(a,{x,z})<=180&&
+ const enemy=game.combatants().filter(a=>a.team!==player.team&&a.hp>0&&!['wounded','ride','death'].includes(a.state)&&distance(a,{x,z})<=180&&mistCanSee(game,player,a)&&
   (game.sightLimit===Infinity||game.combatants().some(v=>v.team===player.team&&canCommandUnit(v)&&game.aiCanAcquire(v,a))));
  const target=enemy.find(a=>a.id===point.targetId)??enemy.sort((a,b)=>distance(a,{x,z})-distance(b,{x,z}))[0];
  return target?{x:target.x,z:target.z,targetId:target.id}:null;

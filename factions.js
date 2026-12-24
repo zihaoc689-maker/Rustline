@@ -1,3 +1,4 @@
+import {BANNER} from './banner-rules.js';
 import {COALITION_FACTIONS,PACIFIC_COALITION_FACTIONS} from './battle-rules.js';
 
 function faction(name,label,color,description,preferences,passives={}){
@@ -10,6 +11,7 @@ export const FACTIONS=Object.freeze({
  Russia:faction('Russia','俄军','#777d65','普通步兵生命值提高 20%。AK 和 Abakan 各有 20% 的基础出场率。',['AK','Abakan'],{hp:120}),
  Europe:faction('Europe','欧洲联军','#80949a','救援和自救时间缩短 25%。Varlet 和 Uboyneg 各有 20% 的基础出场率。',['Varlet','Uboyneg'],{medicalTimeMultiplier:.75}),
  Pacific:faction('Pacific','西太平洋阵线','#b5ae62','步兵上下移动速度提高 20%，机动部队优先从上下两侧穿插。守塔时，预备队优先补向受压方向。',[],{depthMoveMultiplier:1.2}),
+ BrokenBanner:faction(BANNER.FACTION,'断旗','#cf654b','普通步兵生命值降低 10%，站立移速提高 10%。重甲兵生命值 1000。坦克与战车上限各加 1。突击手和快车自主索敌，毒雾墙削弱敌方装甲。',['AK','Toz'],{hp:90,move:2}),
 });
 
 export const DEFAULT_FACTIONS=Object.freeze({leftFaction:'US',rightFaction:'Russia'});
@@ -20,7 +22,9 @@ export function normalizeFaction(value,fallback=DEFAULT_FACTIONS.leftFaction){
  return Object.hasOwn(oldFactionNames,value)?oldFactionNames[value]:fallback;
 }
 
+const bannerLanes=Object.freeze([BANNER.FACTION,'Russia','Europe']);
 export function defaultCoalitionFactions(playerFaction){
+ if(playerFaction===BANNER.FACTION)return bannerLanes;
  return playerFaction==='Pacific'?PACIFIC_COALITION_FACTIONS:COALITION_FACTIONS;
 }
 

@@ -622,7 +622,7 @@
       "Detailed characters/weapons and wide PK sprites",
       "Death sound removed and phased mechanical reload foley"
     ],
-    "currentVersion": "3.0.8",
+    "currentVersion": "3.1.5",
     "historyNote": "The revision/version, scope, unchanged and combatSupport entries describe 1.1; later authorized changes supersede them as listed below.",
     "balance14": {
       "source": "battle-rules.js",
@@ -15923,6 +15923,185 @@
         "globalLock": true
       },
       "collapseDefault": true
+    },
+    "brokenBanner315": {
+      "version": "3.1.5",
+      "faction": "BrokenBanner",
+      "charge": {
+        "cost": 135,
+        "cooldown": 35
+      },
+      "truck": {
+        "cost": 300,
+        "cooldown": 60
+      },
+      "mist": {
+        "width": 1200,
+        "seconds": 15,
+        "warning": 2.5,
+        "enemySight": 0,
+        "visionRecoverySeconds": 2,
+        "spreadMultiplier": 3.5,
+        "adhesionSeconds": 4,
+        "damagePerHalfSecond": 22,
+        "armorDamageMultiplier": 2,
+        "alliesAffected": false
+      },
+      "hyena": {
+        "projectileSpeed": 4000,
+        "projectileSpeedMultiplier": 1.28,
+        "stoppedRateMultiplier": 1.2,
+        "passiveBadge": "hyenaSuppression"
+      }
+    },
+    "brokenBanner314": {
+      "version": "3.1.4",
+      "faction": "BrokenBanner",
+      "charge": {
+        "cost": 135,
+        "cooldown": 37,
+        "controllable": true,
+        "diveRange": 240,
+        "diveKey": "Space"
+      },
+      "truck": {
+        "cost": 300,
+        "cooldown": 64,
+        "controllable": true
+      },
+      "manualControl": {
+        "holdSeconds": 0.6,
+        "mouseButton": 0,
+        "releaseCancels": true,
+        "contactDetonation": false,
+        "automaticHandoff": "Tab",
+        "interceptionDetonation": true
+      },
+      "tankMainGun": {
+        "factions": [
+          "US",
+          "Russia",
+          "Europe",
+          "Pacific",
+          "BrokenBanner"
+        ],
+        "vehicleMultiplier": 1.5,
+        "infantryMultiplier": 0.5,
+        "monsterMultiplier": 1,
+        "appliesTo": [
+          "direct",
+          "splash",
+          "penetrating"
+        ]
+      }
+    },
+    "brokenBanner313": {
+      "version": "3.1.3",
+      "faction": "BrokenBanner",
+      "charge": {
+        "cost": 135,
+        "flamePatches": 21,
+        "groundFireSeconds": 6
+      },
+      "truck": {
+        "cost": 300,
+        "flamePatches": 44,
+        "groundFireSeconds": 8
+      },
+      "tankBadges": {
+        "ironSteadyShot": {
+          "aboveHpFraction": 0.6,
+          "stationary": true,
+          "spreadMultiplier": 0.8
+        },
+        "ironSalvage": {
+          "belowHpFraction": 0.3,
+          "duringFieldRepair": true,
+          "rateMultiplier": 1.5
+        }
+      },
+      "thermobaric": {
+        "faction": "Russia",
+        "burstRadius": 218.5,
+        "waveRadius": 598,
+        "vehicleDisableSeconds": 4,
+        "infantryDisableSeconds": 4,
+        "art": "thermobaric-art.js"
+      }
+    },
+    "brokenBanner312": {
+      "version": "3.1.2",
+      "faction": "BrokenBanner",
+      "charge": {
+        "count": 8,
+        "hp": 1200,
+        "speed": 438,
+        "diveRange": 240,
+        "diveHeight": 64,
+        "immuneToBlastLaunch": true,
+        "radius": 420,
+        "damage": 4320,
+        "armorMultiplier": 1.4,
+        "groundFireSeconds": 6
+      },
+      "truck": {
+        "hp": 4000,
+        "radius": 800,
+        "damage": 10800,
+        "armorMultiplier": 1.8,
+        "groundFireSeconds": 8,
+        "largeFragments": 12,
+        "smallFragments": 24
+      },
+      "detonatesOn": [
+        "contact",
+        "interception"
+      ],
+      "friendlyBlastAndBurn": false,
+      "fireRules": "F-4E",
+      "hyena": {
+        "range": 1500,
+        "damageMultiplier": 1.2
+      },
+      "mist": {
+        "vulnerability": 2,
+        "adhesion": 4,
+        "enemiesOnly": true,
+        "vehicleBadge": "bannerVulnerability"
+      },
+      "audio": [
+        "bannerRunnerBlast",
+        "bannerTruckBlast"
+      ]
+    },
+    "brokenBanner311": {
+      "version": "3.1.1",
+      "faction": "BrokenBanner",
+      "charge": {"count": 5, "hp": 1200, "radius": 420, "damage": 2160, "armorMultiplier": 1.4},
+      "truck": {"hp": 4000, "radius": 800, "damage": 5400, "armorMultiplier": 1.8, "cloudSeconds": 3.1},
+      "detonatesOn": ["contact", "interception"],
+      "hyena": {"range": 1500, "tracerLength": 110, "operatorOnWreck": false, "radio": "Let's rock and roll!", "take": "R0"},
+      "mist": {"delivery": "mortar", "enemiesOnly": true, "width": 1000, "fullDepth": true, "warning": 2.5, "seconds": 9, "adhesion": 4}
+    },
+    "brokenBanner310": {
+      "version": "3.1.0",
+      "faction": "BrokenBanner",
+      "slots": {"armorConflict": [4,5], "monsterPerFaction": [2,3], "breakthroughAttack": [2,2], "breakthroughDefense": [0,2]},
+      "charge": {"targeted": false, "count": 5, "hp": 520, "radius": 240, "damage": 1080},
+      "truck": {"targeted": false, "hp": 4000, "radius": 480, "damage": 3000},
+      "mist": {"enemiesOnly": true, "width": 1000, "fullDepth": true, "warning": 2.5, "seconds": 9, "adhesion": 4, "armorVulnerability": 1.25, "sightCap": 360, "sightFactor": 0.35, "spreadMultiplier": 3.5},
+      "supportRadio": {"take": "A", "runnerCountWordTrimmed": true, "soldierVoices": false},
+      "hyenaMount": "hyena-mount.js"
+    },
+    "brokenBanner309": {
+      "version": "3.0.9",
+      "faction": "BrokenBanner",
+      "label": "断旗",
+      "rules": "banner-rules.js",
+      "support": ["亡命冲锋","鬣狗","铁棺","死亡快车","毒雾轰击","废铁洪流"],
+      "scrapConvoy": {"tanks": 3, "pickups": 5, "cost": 1500, "mode": "ArmorConflict"},
+      "radio": {"trigger": "supportArrived", "reports": 6, "take": "A", "soldierVoices": false, "manifest": "assets/support-radio/manifest.json"},
+      "sprites": {"art": "assets/banner/", "animation": "assets/banner-infantry.json", "vehicleLayout": "banner-vehicles.js"}
     },
     "frontline308": {
       "version": "3.0.8",

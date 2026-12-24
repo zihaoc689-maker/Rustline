@@ -46,13 +46,13 @@ test('the two supplied MP3s keep exact bytes and map only the three existing arm
 });
 
 test('unlock resolves the new MP3 paths while preserving the logical effect cache keys and the separate radio cache',async()=>{
- const {audio,requests}=await unlocked();assert.equal(audio.buffers.size,54);assert.ok(audio.buffers.has('WZ10_Rotor'));
+ const {audio,requests}=await unlocked();assert.equal(audio.buffers.size,56);assert.ok(audio.buffers.has('WZ10_Rotor'));
  assert.equal(audio.buffers.get(JET_FLYBY_AUDIO.sample).duration,JET_FLYBY_AUDIO.duration);
  assert.ok(requests.every(file=>!file.includes(JET_FLYBY_AUDIO.sample)));
  assert.ok(requests.every(file=>!file.includes(WEAPON_AUDIO.HeavyFlamethrower.sample)));
- for(const key of ['Su25_Rocket','Su25_RocketImpact']){assert.ok(audio.buffers.has(key));assert.ok(requests.includes(`./assets/audio/${key}.wav`));}assert.equal(audio.radio.buffers.size,24);
+ for(const key of ['Su25_Rocket','Su25_RocketImpact','bannerRunnerBlast','bannerTruckBlast']){assert.ok(audio.buffers.has(key));assert.ok(requests.includes(`./assets/audio/${key}.wav`));}assert.equal(audio.radio.buffers.size,30);
  const newReports=requests.filter(path=>path.startsWith('./assets/support-radio/'));
- assert.equal(newReports.length,18);assert.equal(new Set(newReports).size,18);
+ assert.equal(newReports.length,24);assert.equal(new Set(newReports).size,24);
  assert.equal(requests.filter(p=>p==='./assets/radio/incendiary.mp3').length,1);
  assert.equal(requests.filter(p=>p==='./assets/weapon-audio/coax.mp3').length,1);assert.equal(requests.filter(p=>p==='./assets/weapon-audio/remote.mp3').length,2);
  for(const key of ['AbramsCoax','AbramsRemote','BradleyHMG']){assert.ok(audio.buffers.has(key));assert.ok(!requests.includes(`./assets/audio/${key}.wav`));}

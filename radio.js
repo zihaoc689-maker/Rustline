@@ -26,6 +26,12 @@ export const FACTION_RADIO=Object.freeze(Object.fromEntries([
  ['wp-a10','双线烟幕',0.6961804],
  ['wp-incendiary','WZ10 火力掩护',0.6896361],
  ['wp-steelFlood','钢铁洪流',0.6821256],
+ ['bb-missile','亡命冲锋',0.9296832],
+ ['bb-armor','鬣狗',0.9038047],
+ ['bb-tank','铁棺',0.9047348],
+ ['bb-a10','死亡快车',0.8788377],
+ ['bb-incendiary','毒雾轰击',0.888894],
+ ['bb-steelFlood','废铁洪流',0.8595307],
 ].map(([id,label,normalizationGain])=>[id,Object.freeze({id,label,file:'./assets/support-radio/'+id+'.mp3',gain:RADIO_GAIN,normalizationGain})])));
 const profiles=Object.freeze({...RADIO_AUDIO,...FACTION_RADIO});
 function arrivalClip(event){
