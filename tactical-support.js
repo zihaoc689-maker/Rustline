@@ -154,11 +154,14 @@ export function supportAccount(game,team,ownerFaction){
   readyAt:s.readyAt?.[slot]??{},autoEnabled:s.autoEnabled?.[slot]??{},pending:(s.pending??[]).filter(p=>ownedBy(p,team,faction))};
 }
 
+import {heavySlotsFor} from './match-options.js';
+import {recordCall} from './field-record.js';
+import {supportPolicy,orderedSkills,reserveFor,conditionsAt,availableTargets,markStrike} from './support-plan.js';
 export function initializeTacticalSupport(game){
  const kinds=game.state.breakthrough?breachKinds(0):Object.keys(SUPPORTS).filter(kind=>allowsTacticalSupport(game.config.mode,kind));
  const readyAt=()=>Object.fromEntries(kinds.map(kind=>[kind,kind==='steelFlood'?STEEL_FLOOD_RULES.OPENING_COOLDOWN_SECONDS:0]));
  const autoEnabled=()=>Object.fromEntries(kinds.map(kind=>[
-  kind,(game.config.mode==='ArmorConflict'&&(kind==='armor'||kind==='tank'))||game.config.automaticSupport?.[kind]!==false,
+  kind,(!game.config.supportPlan&&game.config.mode==='ArmorConflict'&&(kind==='armor'||kind==='tank'))||game.config.automaticSupport?.[kind]!==false,
  ]));
  const slots=game.coalition?game.coalitionFactions??COALITION_FACTIONS:[0,1],zeroes=()=>slots.map(()=>0);
  const openings=slots.map((_,i)=>SUPPORT_AI_RULES.OPENING_DELAY+(game.coalition?i:0));
@@ -193,8 +196,8 @@ export function heavySupportCount(game,team,ownerFaction){
 }
 export function heavySupportLimit(game){
  const mode=game.config.mode;
- const populationCap=game.coalition?COALITION_INFANTRY_CAP:mode==='ArmorConflict'?ARMOR_CONFLICT_RULES.INFANTRY_CAP:
-  mode==='Monster'?BATTLE_RULES.HUMAN_CAP:BATTLE_RULES.BATTLE_CAP;
+ if(game.coalition||mode==='ArmorConflict'||mode==='Breakthrough')return heavySlotsFor(game);
+ const populationCap=mode==='Monster'?BATTLE_RULES.HUMAN_CAP:BATTLE_RULES.BATTLE_CAP;
  return Math.ceil(populationCap*BATTLE_RULES.HEAVY_POPULATION_FRACTION);
 }
 export function tankSupportCount(game,team,ownerFaction){
@@ -217,17 +220,17 @@ function awardCombatPoints(game,target,attacker,reason){
  if(!account)return;
  const role=target.kind==='tank'?'tank':target.vehicleKind==='bradley'?'bradley':target.supportRole==='heavy'?'heavy':'infantry';
  const values=reason==='kill'&&target.kind==='human'?SUPPORT_KILL_POINT_VALUES:SUPPORT_POINT_VALUES;
- income(game,account.slot,values[role],reason,{targetId:target.id});
+ return income(game,account.slot,values[role],reason,{targetId:target.id});
 }
 
 /** One confirmed enemy death is one shared-team award, including delayed bleed. */
 export function awardKillPoints(game,target,attacker=null){
- awardCombatPoints(game,target,attacker,'kill');
+ return awardCombatPoints(game,target,attacker,'kill');
 }
 
 /** A fresh enemy knockdown is credited separately from a later confirmed kill. */
 export function awardDownPoints(game,target,attacker=null){
- awardCombatPoints(game,target,attacker,'down');
+ return awardCombatPoints(game,target,attacker,'down');
 }
 
 function isAttackAirstrike(kind,spec){
@@ -356,6 +359,8 @@ export function requestTacticalSupport(game,team,kind,target={},ownerFaction){
   game.emit('supportArrived',{team,...arrivalKind,supportFaction:support.supportFaction,...ownership,supportId:support.id,x:support.x,z:support.z,...deployment});
  }
  const effect=recipients?{effectKind:spec.effectKind,affectedUnits:recipients.length,supportFaction:faction,supportId:support.id}:spec.effectKind?{effectKind:spec.effectKind}:{};
+ recordCall(game,support,spec,kind,{...effect,...deployment});
+ markStrike(game,team,kind,spec,airTarget??target);
  game.emit('supportCalled',{team,kind,...ownership,cost:spec.cost,x,z,...effect,...deployment});
  if(kind==='nuke'){
   armNuclearStrike(game,support);
@@ -467,7 +472,7 @@ export function pacificRetreatSmokeTarget(game,team,owner,combatants=game.combat
 export function updateSupportCommander(game){
  if(!supportEnabled(game)||game.state.paused||game.state.winner!==null)return;
  if(game.state.breakthrough)return breachCommander(game,SUPPORTS);
- const s=game.state.support,ai=s.ai,t=game.time,controlled=Number(game.config.playerTeam),plan=SUPPORT_AI_RULES.PLAN;
+ const s=game.state.support,ai=s.ai,t=game.time,controlled=Number(game.config.playerTeam);
  const armorConflict=game.config.mode==='ArmorConflict';
  const nuclearAllowed=allowsTacticalSupport(game.config.mode,'nuke');
  let towerThreat;
@@ -475,14 +480,16 @@ export function updateSupportCommander(game){
   const team=game.coalition?0:side,owner=game.coalition?side:undefined;
   const {slot,points:balance,nukeRemaining,autoEnabled:enabled,readyAt}=supportAccount(game,team,owner);
   const playerTeam=game.coalition?owner===game.config.playerFaction:team===controlled;
-  const points=Math.max(0,balance-(playerTeam?Math.max(0,Number(game.config.supportReserve)||0):0));
+  const policy=supportPolicy(game,playerTeam,owner??game.faction?.(team));
+  const plan=policy?orderedSkills(policy,Object.keys(readyAt)):SUPPORT_AI_RULES.PLAN;
+  const points=Math.max(0,balance-reserveFor(game,policy,playerTeam));
   const planReady=(!playerTeam||Object.entries(enabled).some(([kind,active])=>active===true&&allowsTacticalSupport(game.config.mode,kind)))
    &&t>=ai.nextThink[slot]&&t>=ai.nextCall[slot];
   let priority=null;
-  if(armorConflict){
+  if(armorConflict&&!policy){
    const readyVehicle=kind=>t>=readyAt[kind]&&points>=factionSupportDefinition(game,team,kind,SUPPORTS[kind],owner).cost;
    if((!playerTeam||enabled.steelFlood===true)&&t>=readyAt.steelFlood){
-    if(points<SUPPORTS.steelFlood.cost)continue;
+    if(points<factionSupportDefinition(game,team,'steelFlood',SUPPORTS.steelFlood,owner).cost)continue;
     priority='steelFlood';
    }
    else if(readyVehicle('tank')&&tankSupportCallSize(game,team,owner)>0)priority='tank';
@@ -509,14 +516,14 @@ export function updateSupportCommander(game){
   }
   if(!planReady)continue;
   ai.nextThink[slot]=t+SUPPORT_AI_RULES.DECISION_INTERVAL;
-  const nuclearReady=nuclearAllowed&&nukeRemaining!==0&&own&&points>=SUPPORTS.nuke.cost&&t>=readyAt.nuke&&game.state.nuclearStrike?.phase!=='armed';
+  const nuclearReady=nuclearAllowed&&nukeRemaining!==0&&own&&points>=factionSupportDefinition(game,team,'nuke',SUPPORTS.nuke,owner).cost&&t>=readyAt.nuke&&game.state.nuclearStrike?.phase!=='armed';
   const nuclearTarget=nuclearReady&&(!playerTeam||enabled.nuke)&&(game.coalition?(towerThreat??=isSignalTowerThreatened(game)):
    playerTeam?enemies.length>0:combatants.some(u=>u.team!==team&&active(u)));
-  if(nuclearTarget){
+  if(nuclearTarget&&!policy){
    const result=requestTacticalSupport(game,team,'nuke',undefined,owner);
    if(result.ok){
     const {x,z}=game.state.nuclearStrike;
-    ai.nextCall[slot]=t+SUPPORT_AI_RULES.CALL_GAP;ai.lastCall={team,...ownership,kind:'nuke',x,z,cost:SUPPORTS.nuke.cost,time:t,reason:'ultimate',targetCount:enemies.length};game.emit(event,{...ai.lastCall});return;
+    ai.nextCall[slot]=t+SUPPORT_AI_RULES.CALL_GAP;ai.lastCall={team,...ownership,kind:'nuke',x,z,cost:result.cost,time:t,reason:'ultimate',targetCount:enemies.length};game.emit(event,{...ai.lastCall});return;
    }
   }
   if(!own)continue;
@@ -524,7 +531,7 @@ export function updateSupportCommander(game){
   const pacificSmoke=smokeSupport.effectKind==='pacific-smoke';
   const retreatSmoke=pacificSmoke&&t>=readyAt.a10&&(!playerTeam||enabled.a10)?pacificRetreatSmokeTarget(game,team,owner,combatants):null;
   const smokePriority=retreatSmoke&&points>=smokeSupport.cost;
-  if(!enemies.length&&!smokePriority)continue;
+  if(!enemies.length&&!smokePriority&&!policy)continue;
   const missileSupport=factionSupportDefinition(game,team,'missile',SUPPORTS.missile,owner);
   const forcefieldSupport=missileSupport.effectKind==='forcefield',allOutAttackSupport=missileSupport.effectKind==='allOutAttack';
   const needsForcefield=forcefieldSupport&&forcefieldUnits(combatants,team,owner).some(u=>(u.forcefield?.hp??0)<u.maxHp*FORCEFIELD_RULES.HEALTH_FRACTION);
@@ -536,7 +543,13 @@ export function updateSupportCommander(game){
    return enemies.some(enemy=>distance(u,enemy)<=range&&!game.lineBlocked?.(u,enemy));
   });
   const transportAvailable=missileSupport.effectKind!=='pacific-transport'||!game.vehicles.some(v=>v.team===team&&v.flankRoute&&(!game.coalition||v.ownerFaction===owner));
-  const airEnemies=enemies.filter(u=>airstrikeRearClear(game,team,u));
+  const ownUnits=policy?combatants.filter(u=>ownedBy(u,team,owner)&&active(u)):[];
+  if(policy&&(Number.isFinite(game.sightLimit)||game.state.mistVisionUntil>t)){
+   for(let i=enemies.length-1;i>=0;i--)if(!ownUnits.some(a=>healthy(a)&&game.aiCanAcquire(a,enemies[i])))enemies.splice(i,1);
+  }
+  const passes=policy?conditionsAt(game,policy,team,ownUnits,enemies):()=>true;
+  const openTargets=availableTargets(game,team,enemies);
+  const airEnemies=openTargets.filter(u=>airstrikeRearClear(game,team,u));
   const specFor=kind=>kind==='missile'?missileSupport:kind==='a10'?smokeSupport:factionSupportDefinition(game,team,kind,SUPPORTS[kind],owner);
   const bannerTargets=new Map();
   function hasBannerTarget(kind){
@@ -545,24 +558,27 @@ export function updateSupportCommander(game){
    if(!bannerTargets.has(kind))bannerTargets.set(kind,chooseBannerPoint(game,team,airEnemies));
    return !!bannerTargets.get(kind);
   }
-  const available=kind=>t>=readyAt[kind]&&hasBannerTarget(kind)&&(kind!=='tank'||tankSupportCallSize(game,team,owner)>0)
+  const available=kind=>t>=readyAt[kind]&&passes(kind)&&(kind!=='nuke'||nuclearTarget)&&
+   (enemies.length||kind==='tank'||kind==='armor'||kind==='steelFlood'||kind==='a10'&&pacificSmoke)&&
+   (kind!=='missile'||!missileSupport.targeted||openTargets.length)&&hasBannerTarget(kind)&&(kind!=='tank'||tankSupportCallSize(game,team,owner)>0)
    &&(kind!=='armor'||armorSupportCallSize(game,team,owner)>0)
    &&(kind!=='a10'||!pacificSmoke||retreatSmoke)
    &&(airEnemies.length||!isAttackAirstrike(kind,specFor(kind)))
    &&(kind!=='missile'||transportAvailable&&(!forcefieldSupport||needsForcefield)&&(!allOutAttackSupport||hasEngagement))&&(!playerTeam||enabled[kind]);
-  let index=ai.plan[slot],selected=smokePriority?plan.indexOf('a10'):-1;
+  let index=policy&&policy.style!=='balanced'?0:ai.plan[slot],selected=smokePriority&&policy?.style!=='custom'&&available('a10')?plan.indexOf('a10'):-1;
   // Save for the next eligible card instead of using its budget on cheaper calls.
   for(let n=0;selected<0&&n<plan.length;n++){const candidate=(index+n)%plan.length;if(available(plan[candidate]))selected=candidate;}
   if(selected<0)continue;index=selected;
   const kind=plan[index],spec=specFor(kind);
   if(points<spec.cost)continue;
-  const instant=bannerAssault(spec)||kind==='missile'&&!spec.targeted;
+  const instant=kind==='nuke'||kind==='steelFlood'||bannerAssault(spec)||kind==='missile'&&!spec.targeted;
   const airstrikeRules=airstrikeTargetRules(spec.attackPattern);
   const towerPost=kind==='tank'?coalitionTankDefensePoint(game,team,owner,enemies.length):null;
   const pacificTarget=spec.effectKind==='pacific-transport'?pacificTransportTarget(game,team,enemies):spec.effectKind==='pacific-smoke'?retreatSmoke:null;
-  const foes=isAttackAirstrike(kind,spec)?airEnemies:enemies;
+  const foes=isAttackAirstrike(kind,spec)?airEnemies:kind==='missile'&&spec.targeted?openTargets:enemies;
   const bannerTarget=bannerTargets.get(kind);
-  const point=instant?null:bannerTarget??pacificTarget??towerPost??(kind==='missile'?missileTarget(foes):kind==='armor'||kind==='tank'?armorTarget(foes):spec.effectKind==='wz10-cover'?airstrikeTarget(foes,WZ10_RULES):kind==='a10'?airstrikeTarget(foes,airstrikeRules):spec.attackPattern==='rafale-guided'?chooseRafaleTarget(foes,game,team):chooseIncendiaryTarget(foes,game,{attackPattern:spec.attackPattern,team}));
+  const reservePost=!foes.length&&(kind==='tank'||kind==='armor')?{x:game.width/2,z:game.depth/2,count:0}:null;
+  const point=instant?null:bannerTarget??pacificTarget??towerPost??reservePost??(kind==='missile'?missileTarget(foes):kind==='armor'||kind==='tank'?armorTarget(foes):spec.effectKind==='wz10-cover'?airstrikeTarget(foes,WZ10_RULES):kind==='a10'?airstrikeTarget(foes,airstrikeRules):spec.attackPattern==='rafale-guided'?chooseRafaleTarget(foes,game,team):chooseIncendiaryTarget(foes,game,{attackPattern:spec.attackPattern,team}));
   if(!instant&&!point)continue;
   const rectangleRules=spec.effectKind==='wz10-cover'?WZ10_RULES:kind==='a10'&&!instant&&!pacificSmoke&&!bannerTarget?airstrikeRules:null;
   const center=point&&rectangleRules?airstrikeForwardPoint(game,team,point,rectangleRules.DEFAULT_WIDTH/2):point;
@@ -588,6 +604,9 @@ function supportLanes(game,z,count){
 
 const PACIFIC_IFV_RULES=Object.freeze({HEALTH_MULTIPLIER:.85,SPEED_MULTIPLIER:1.25,ENGAGE_SECONDS:1.25,LANE_SHIFT:340,ESCAPE_HP:.35,ESCAPE_SECONDS:4,ESCAPE_COOLDOWN:25,ESCAPE_SPEED:1.15,SMOKE_REPAIR_RATE:1.5,SMOKE_REPAIR_CAP:.9});
 
+import {directionFor,coordinateFire} from './front-director.js';
+import {suppressionAim} from './platoons.js';
+import {repairModules,driveFactor} from './armor-systems.js';
 export function createArmoredSupport(game,team,x,z,faction,ownership){
  const direction=team===0?1:-1;
  const hyena=faction===BANNER.KEY,pacific=faction==='wp',permanent=usesPersistentArmorSupport(game);
@@ -599,6 +618,7 @@ export function createArmoredSupport(game,team,x,z,faction,ownership){
  const support={id:++game.id,kind:'armor',supportFaction:faction,vehicleKind:'bradley',state:'idle',h:0,hp,maxHp:hp,radius:75,team,...ownership,x:entryX,z,life,age:0,direction,facing:direction,phase:'advancing',entryX,centerX,travelSpeed,stopRemaining,movementDirection:direction,trackDistance:0,aimX:x,aimZ:z,cannonAimX:x,cannonAimZ:z,mgAimX:x,mgAimZ:z,cannonShots:0,mgShots:0,missileShots:0,entryMissileShots:0,missiles:[],retreatTime:0,nextRetreatMissileAt:0,lastCannonShotAt:-Infinity,lastMGShotAt:-Infinity};
  enrollVeteran(game,support);
  support.lastArmorDamageAt=game.time;
+ if(game.front)support.systemsReady=game.time+4;
  support.fieldRepairing=false;
  if(permanent)Object.assign(support,{
   persistentArmor:true,phase:'deploying',life:Infinity,deploymentComplete:false,deployTarget:{x,z},
@@ -700,6 +720,11 @@ function updateVehicleWeapon(game,vehicle,actor,target,dt,slot,rateMultiplier=1,
  }else{vehicle.lastMGShotAt=game.time;vehicle.mgShots++;}
 }
 
+function updateAreaWeapon(game,v,aim,dt){
+ const trigger=distance(v,aim)<vehicleCombatRange(v.cannon);
+ if(v.autocannons)updateBmptAutocannons(game,v,aim,dt,{trigger});
+ else updateVehicleWeapon(game,v,v.cannon,aim,dt,'cannon',1,dt,{trigger});
+}
 function updateBmptAutocannons(game,vehicle,target,dt,{trigger=true,manual=false}={}){
  const barrels=vehicle.autocannons;
  const gap=VEHICLE_PASSIVE_RULES.bmptFocusGapSeconds;
@@ -1020,7 +1045,7 @@ function updateArmorRepairRoute(game,vehicle,manual,station,radius){
 }
 
 function serviceArmor(game,vehicle,dt,radius){
- if(!vehicle.deploymentComplete||vehicle.h>1||vehicle.hp>=vehicle.maxHp)return false;
+ if(!vehicle.deploymentComplete||vehicle.h>1||vehicle.hp>=vehicle.maxHp&&!vehicle.faults)return false;
  const station=nearestSupplyStation(game,vehicle);
  if(!station||distance(vehicle,station)>radius)return false;
  vehicle.hp=Math.min(vehicle.maxHp,vehicle.hp+stationRepairTime(game,station,dt)*TANK_RULES.REPAIR_HP_PER_SECOND);
@@ -1065,7 +1090,7 @@ function movePersistentArmor(game,vehicle,combatants,driveDt,speed,manual,repair
    if(vehicle.order?.until<=game.time||vehicle.order?.point&&!combatants.some(a=>a.id===vehicle.order.leaderId&&healthy(a)))vehicle.order=null;
    const order=vehicle.order,plan=vehicle.roamPlan;
    if(!plan||plan.order!==order||plan.repairPhase!==repair?.phase||repair&&Boolean(plan.goal)!==Boolean(repair.goal)||plan.replanAt<=game.time){
-    const goal=repair?repair.goal:planPersistentArmor(game,vehicle,combatants);
+    const goal=repair?repair.goal:directionFor(game,vehicle)??planPersistentArmor(game,vehicle,combatants);
     const changed=goal&&(!plan?.goal||distance(goal,plan.goal)>PERSISTENT_ARMOR_RULES.REPLAN_RANGE);
     const path=goal?(changed||!plan?.path?.length?game.route(vehicle,goal):plan.path):[];
     vehicle.roamPlan={order,repairPhase:repair?.phase,goal,path,destination:path.at(-1),replanAt:game.time+PERSISTENT_ARMOR_RULES.REPLAN_SECONDS+(vehicle.id%7)*.023};
@@ -1109,7 +1134,7 @@ function zblEscapeMultiplier(vehicle,now){
 function updateBradley(game,vehicle,dt,controls){
  const disabled=vehicleThermobaricDisabled(vehicle,game.time),pacific=vehicle.cannon?.weapon==='ZBLCanister';
  const escape=pacific?zblEscapeMultiplier(vehicle,game.time):1;
- const speed=vehicle.travelSpeed*bonuses(vehicle).speed*burningArmorSpeedMultiplier(vehicle)*vehicleSnareSpeedMultiplier(vehicle,game.time)*allOutAttackMovementMultiplier(vehicle,game.time)*pacificSmokeMovementMultiplier(game,vehicle)*escape;
+ const speed=vehicle.travelSpeed*driveFactor(vehicle,game.time)*bonuses(vehicle).speed*burningArmorSpeedMultiplier(vehicle)*vehicleSnareSpeedMultiplier(vehicle,game.time)*allOutAttackMovementMultiplier(vehicle,game.time)*pacificSmokeMovementMultiplier(game,vehicle)*escape;
  const trackDistance=vehicle.trackDistance;
  const combatants=game.combatants?.()||game.units;
  const enabledDt=clamp(game.time-(vehicle.disabledUntil??-Infinity),0,dt);
@@ -1127,6 +1152,7 @@ function updateBradley(game,vehicle,dt,controls){
  const {segments,movingDt}=driveDt<=0?{segments:[],movingDt:0}:persistent?movePersistentArmor(game,vehicle,combatants,driveDt,speed,manual,repair):
   vehicle.terrainRoute||game.covers.some(c=>c.terrainSolid)?moveBradleyThroughTerrain(game,vehicle,combatants,driveDt,speed):moveBradley(game,vehicle,combatants,driveDt,speed);
  const serviced=persistent&&serviceArmor(game,vehicle,dt,repairRadius);
+ repairModules(game,vehicle,dt,serviced);
  if(!serviced&&vehicle.phase!=='finished'&&vehicle.x>=0&&vehicle.x<=game.width){
   const smoke=pacific&&game.abramsSmokeZones?.some(zone=>zone.team===vehicle.team&&game.time<zone.endsAt&&distance(vehicle,zone)<=zone.radius);
   if(smoke)repairArmorInField(game,vehicle,dt,PACIFIC_IFV_RULES.SMOKE_REPAIR_RATE,PACIFIC_IFV_RULES.SMOKE_REPAIR_CAP);
@@ -1135,7 +1161,7 @@ function updateBradley(game,vehicle,dt,controls){
  }
  // Launches use offsets relative to the whole tick, including disabled or paused time.
  for(const segment of segments)segment.offset+=dt-driveDt;
- const launches=pacific||vehicle.supportFaction===BANNER.KEY?[]:scheduleBradleyMissiles(game,vehicle,segments,dt);if(vehicle.phase==='finished')return launches;
+ const launches=pacific||vehicle.order?.directive==='silent'||vehicle.supportFaction===BANNER.KEY?[]:scheduleBradleyMissiles(game,vehicle,segments,dt);if(vehicle.phase==='finished')return launches;
  const cannon=vehicle.cannon;
  if(pacific)cannon.hullFacing=vehicle.direction;
  const faction=game.usesLegacyFactions?null:vehicle.supportFaction;
@@ -1152,9 +1178,14 @@ function updateBradley(game,vehicle,dt,controls){
  const targetPriority=(a,b)=>game.usesLegacyFactions?0:armorTargetPriority(vehicle,a,b,marked);
  const order=(a,b)=>targetPriority(a,b)||density(b)-density(a)||distance(cannon,a)-distance(cannon,b)||a.id-b.id;
  cannonTargets.sort(hordeArmorTargetOrder(game,vehicle,order));
+ coordinateFire(game,vehicle,cannonTargets);
  if(vehicle.order?.kind==='focus'){
   const i=cannonTargets.findIndex(a=>a.id===vehicle.order.point.targetId&&!game.lineBlocked(cannon,a));
   if(i>0)cannonTargets.unshift(cannonTargets.splice(i,1)[0]);
+ }
+ const area=disabled||manual?null:suppressionAim(game,vehicle);
+ if(area){
+  updateAreaWeapon(game,vehicle,area,dt);return launches;
  }
  const preferredCannon=game.coalition?cannonTargets.find(enemy=>!game.lineBlocked(cannon,enemy))??cannonTargets[0]:cannonTargets[0];
  if(vehicle.autocannons){

@@ -261,6 +261,30 @@ function buildPenetratorCue(context,report){
  return buffer;
 }
 
+// Steel tear on damage and a short double latch on recovery. No combat RNG.
+function moduleCue(context,restored){
+ const rate=context.sampleRate,length=restored?.34:.49,tau=Math.PI*2;
+ const out=context.createBuffer(1,Math.ceil(rate*length),rate),wave=out.getChannelData(0);
+ let noiseState=1826353,low=0;
+ for(let i=0;i<wave.length;i++){
+  const time=i/rate;
+  noiseState=Math.imul(1664525,noiseState)+1013904223|0;
+  const noise=noiseState/2147483648;
+  low+=.17*(noise-low);
+  let v=0;
+  for(let k=0;k<(restored?2:3);k++){
+   const t=time-(restored?.114*k:[0,.044,.136][k]);if(t<0)continue;
+   const hz=restored?606+276*k:278-74*k;
+   const thud=Math.sin(tau*hz*t)+.45*Math.sin(tau*hz*2.84*t);
+   const clank=(noise-low)*.45+low*2.4;
+   const hit=thud*.55*Math.exp(-t/(restored?.036:.071))+clank*Math.exp(-t/(restored?.009:.024));
+   v+=hit*(1-Math.exp(-t/.00045))*(restored?.84:.96-.23*k);
+  }
+  wave[i]=.96*Math.tanh(v)*Math.min(1,(length-time)/.02);
+ }
+ return out;
+}
+
 function buildLeopardCriticalImpactCue(context){
  const {duration}=LEOPARD_CRITICAL_IMPACT_AUDIO,{sampleRate}=context,tau=2*Math.PI;
  const buffer=context.createBuffer(1,Math.ceil(sampleRate*duration),sampleRate),samples=buffer.getChannelData(0);
@@ -418,6 +442,9 @@ export class GameAudio{
   if(name===JET_FLYBY_AUDIO.sample){
    const generated=buildJetFlybyCue(this.context);this.buffers.set(name,generated);return generated;
   }
+  if(name==='moduleHit'||name==='moduleRestored'){
+   const cue=moduleCue(this.context,name==='moduleRestored');this.buffers.set(name,cue);return cue;
+  }
   if(name==='armorRicochet'){
    const generated=buildRicochetCue(this.context);this.buffers.set(name,generated);return generated;
   }
@@ -496,6 +523,15 @@ export class GameAudio{
   }
   if(!this.enabled||!this.context||this.context.state!=='running')return false;
   if(match&&(options.matchEpoch!==this.matchEpoch||!this.effectsVolume))return false;
+  if(this.massBattle&&(options.backgroundReport||shot&&repeatedGunReports.has(name))){
+   const at=listener??this.listener;
+   if(at&&Math.hypot(at.x-x,at.z-z)>540){
+    const kind=shot?(name==='BMPTAutocannon'||name==='A10_GAU8'?'cannon':'small'):name;
+    const key='rear:'+kind+(x<at.x?':L':':R'),now=this.context.currentTime||0;
+    if(now<(this.distantReportAt.get(key)??-Infinity)+(this.active>42?.092:.064))return false;
+    this.distantReportAt.set(key,now);
+   }
+  }
   if(this.active>=70&&(shot||options.backgroundReport)&&Number.isFinite(x)){
    const at=listener??this.listener;
    if(at&&Math.hypot(at.x-x,at.z-z)>450){
@@ -652,7 +688,7 @@ export class GameAudio{
   for(const pass of this.jetFlybys.values())this.stopJetFlyby(pass);
   this.jetFlybys.clear();
  }
- updateVoices(game,speed=this.voiceSpeed){this.playerTeam=game.config?.playerTeam;this.voiceSpeed=Number.isFinite(speed)&&speed>0?speed:1;const pending=this.warning.sync(game,this.voiceSpeed);this.radio.sync(game);return pending;}
+ updateVoices(game,speed=this.voiceSpeed){this.playerId=game.player?.id;this.playerTeam=game.config?.playerTeam;this.voiceSpeed=Number.isFinite(speed)&&speed>0?speed:1;const pending=this.warning.sync(game,this.voiceSpeed);this.radio.sync(game);return pending;}
  /** Called every rendered frame, including paused and muted frames. */
  updateVehicles(game,listener=this.listener){
   this.updateVoices(game);
@@ -759,6 +795,10 @@ export class GameAudio{
    if(airCue){
     const pitch=clusterImpact&&Number.isInteger(e.bombletIndex)?1+(((e.payloadId??0)+e.bombletIndex)%7-3)*.025:1;
     voices.push(this.play(airCue,e.x,e.z,listener,false,{...AIR_CUES[airCue],rate:Math.min(2,this.voiceSpeed*pitch),backgroundReport:clusterImpact}));
+    continue;
+   }
+   if(e.type==='moduleHit'||e.type==='moduleRestored'){
+    if(this.playerId!=null&&e.unitId===this.playerId)voices.push(this.play(e.type,undefined,undefined,undefined,false,{gain:e.type==='moduleHit'?.76:.54}));
     continue;
    }
    if(e.type==='armorRicochet'){voices.push(this.play(e.type,e.x,e.z,listener,false,RICOCHET_AUDIO));continue;}

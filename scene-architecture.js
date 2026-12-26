@@ -1014,6 +1014,31 @@ function rail(k){
 function damage(k,level){
  if(!level)return;
  const {x,z,w,d,h,r,id,F,W,R,L}=k;
+ // Anchor the first fault to the struck sector. Subsequent stages expose
+ // the interior, a broken sill, rebar and alternating spalled edges.
+ if(k.o.fracture){
+  const u=Math.round(k.o.fracture.u*w),v=Math.round(k.o.fracture.h*h),s=level*3+4;
+  const fissure=(side,dir)=>{
+   let a=u,b=-v;
+   for(let i=0;i<3+level;i++){
+    const xx=Math.min(w*.48,Math.max(-w*.48,a+(i%2?5:10)*side));
+    const yy=Math.max(-h+5,Math.min(-3,b+dir*(5+Math.floor(noise(i+13,id)*10))));
+    F.wire(a+1,b+2,xx+1,yy+2,'#c7b08a98',3);F.wire(a,b,xx,yy,'#202222',3);
+    if(i===2)F.wire(a,b,a-4*side,b+dir*7,edge,2);
+    a=xx;b=yy;
+   }
+  };
+  fissure(-1,1);fissure(1,-1);
+  if(level>=2){
+   const base=Math.max(3,v-s);
+   W(u-2*s,base,s*4,Math.min(2*s,h-base),'#211f1b');
+   W(u-2*s+4,base+4,s*4-7,s,'#111b20');
+   W(u-2*s-2,base,s*2,4,'#9c8b76');W(u+s,base+2,s,4,'#796953');
+   F.wire(u-3,-base-2,u-7,-base-s-5,'#69635b',3);
+   F.wire(u+9,-base-6,u+14,-base-2*s,'#5a4c44',3);
+   W(u-2*s+5,base+s,6,3,'#8aafb1');
+  }
+ }
  const count=Math.max(1,Math.floor(w/138))*level;
  for(let i=0;i<count;i++){
   const u=w*.82*(noise(i,id)-.5),v=24+noise(id,i)*(h-39),xx=x+u;

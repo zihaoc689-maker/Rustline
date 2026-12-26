@@ -174,7 +174,7 @@ export function currentVehicleAim(actor,target,kind=vehicleAimKind(actor.weapon)
 export function slewVehicleAim(actor,target,dt,sharedAxis){
  const kind=vehicleAimKind(actor.weapon),desired=sharedAxis??constrainedVehicleAim(actor,target,kind);
  const start=headingElevation(actor.aimHeading??0),delta=desired.angle-start;
- const maxTurn=VEHICLE_TRAVERSE_SPEEDS[actor.weapon]*(actor.traverseSpeedMultiplier??1)*bonuses(actor.weaponVehicle).traverse*RAD*Math.max(0,dt);
+ const maxTurn=VEHICLE_TRAVERSE_SPEEDS[actor.weapon]*(actor.weaponVehicle?.faults?.turret?.55:1)*(actor.traverseSpeedMultiplier??1)*bonuses(actor.weaponVehicle).traverse*RAD*Math.max(0,dt);
  const aligned=sharedAxis?.aligned??(Math.abs(delta)<=maxTurn+1e-10);
  const angle=sharedAxis||aligned?desired.angle:start+Math.max(-maxTurn,Math.min(maxTurn,delta));
  const axis=barrelAxis(angle,desired.facing),heading=sharedAxis?.heading??Math.atan2(axis.dz*VEHICLE_AIM_RULES.DEPTH_SCALE,axis.dx),rules=VEHICLE_AIM_RULES[kind];

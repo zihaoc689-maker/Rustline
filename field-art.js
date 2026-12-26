@@ -214,17 +214,17 @@ const bits={
 export function drawSpecialist(r,u,box){
  if(u.kind!=='human'||u.hp<=0)return;
  const p=r.project(u.x,u.z,u.h),s=p.scale,col=ROLES[u.duty]?.color,t=r.game.time;
- if(u.startledUntil>t&&u.state!=='wounded'){
+ if(!r.cinema&&u.startledUntil>t&&u.state!=='wounded'){
   for(let i=-1;i<=1;i++)r.line({x:p.x+i*6*s,y:box.y-12*s},{x:p.x+i*11*s,y:box.y-19*s},'#ffe0a7',2*s);
  }
- if(u.fieldCarePulse>t&&u.state!=='wounded'){
+ if(!r.cinema&&u.fieldCarePulse>t&&u.state!=='wounded'){
   const rise=((t*1.5+u.id*.37)%1),x=p.x+16*s,y=box.y-(2+rise*13)*s;
   r.rect(x-1,y+2,11,5,'#0e2c2e');r.rect(x+2,y-1,5,11,'#0e2c2e');
   r.rect(x,y+3,9,3,'#98ffbd');r.rect(x+3,y,3,9,'#98ffbd');
- }else if(u.treatedUntil>t){
+ }else if(!r.cinema&&u.treatedUntil>t){
   r.rect(p.x+17*s,box.y+3,9,3,'#7ae9ad');r.rect(p.x+20*s,box.y,3,9,'#7ae9ad');
  }
- if(!bits[u.duty]||u.state==='wounded'||u.mounted)return;
+ if(!bits[u.duty]||u.state==='wounded'||u.mounted||u.prone)return;
  const facing=u.facing||1;
  if(s>.43){
   const h=u.crouched&&!u.moving?31:46,back=p.x-facing*15*s,side=back-6*s;
@@ -235,7 +235,7 @@ export function drawSpecialist(r,u,box){
   r.rect(p.x+facing*3*s,p.y-(h-4)*s,7*s,4*s,col);
   r.rect(p.x-7*s,box.y+6*s,10*s,3*s,col);
  }
- if(s<.46&&u!==r.game.player)return;
+ if(r.cinema||s<.46&&u!==r.game.player)return;
  const n=s<.85?1:2,x=p.x-26*s,y=box.y-11;
  r.rect(x-3,y-3,5*n+6,5*n+6,'#0f1a20ec');
  bits[u.duty].forEach((row,i)=>{for(let j=0;j<5;j++)if(row[j]==='1')r.rect(x+j*n,y+i*n,n,n,col);});
@@ -295,6 +295,7 @@ export function drawLooseParticles(r){
 }
 
 // Shared sight is a presentation filter, separate from per-unit AI acquisition.
+import {moduleSight} from './armor-systems.js';
 const scans=new WeakMap(),mistViewers=new WeakMap();
 // Cache only the observer, never the sight radius. Moving across an edge or
 // switching units while paused must update targeting on the very same frame.
@@ -327,7 +328,7 @@ export function detectable(game,u){
  }
  if(!scan.visible.has(u)){
   const limit=game.sightLimit;
-  scan.visible.set(u,scan.observers.some(a=>Math.abs(a.x-u.x)<limit&&Math.abs(a.z-u.z)<limit&&(a.x-u.x)**2+(a.z-u.z)**2<=limit**2&&mistCanSee(game,a,u)));
+  scan.visible.set(u,scan.observers.some(a=>Math.abs(a.x-u.x)<limit&&Math.abs(a.z-u.z)<limit&&(a.x-u.x)**2+(a.z-u.z)**2<=moduleSight(a,limit)**2&&mistCanSee(game,a,u)));
  }
  return scan.visible.get(u);
 }

@@ -56,7 +56,7 @@ async function capture313(){
  snap('wave',.86,-13);
  const thermobaric={inner:T.BURST_RADIUS,outer:area.radius,seconds,front:area.waveRadius};
  const errors=__errors.slice();
- const ok=document.title.includes('v3.15')&&called&&truckPaid&&costs.join()==='135,300'&&fire.flat().join()==='6,21,8,44'&&
+ const ok=document.title.includes('v3.16')&&called&&truckPaid&&costs.join()==='135,300'&&fire.flat().join()==='6,21,8,44'&&
   active.every(Boolean)&&waiting&&stopped&&rate===18&&okStrike&&seconds===4&&area.radius===598&&
   T.BURST_RADIUS===218.5&&Math.abs(area.waveRadius-598*.37/.46)<1e-6&&!errors.length;
  return {ok,costs,fire,waiting,active,stopped,rate,thermobaric,errors,shots};

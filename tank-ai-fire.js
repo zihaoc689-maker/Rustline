@@ -146,11 +146,13 @@ function t90Aim(game,tank,candidates,origin,aim,marked,coaxOrigin,coaxRange,roof
 }
 
 /** Target selection and delays affect autonomous trigger pulls only. */
+import {coordinateFire} from './front-director.js';
 export function selectTankAiFire(game,tank,enemies,{faction,canFireMain,repairRouteActive,targetOrder,dt=0}){
  const marked=t90AlliedFireTargets(game,tank),order=withMarkedPriority(targetOrder,marked);
  const origin=mountOrigin(tank,'cannon'),range=weaponRange(tank.cannon,WEAPONS.AbramsCannon);
  const candidates=canFireMain?enemies.filter(unit=>game.aiCanAcquire(tank,unit,range,distance(origin,unit))
   &&(faction==='eu'||vehicleAimWithinArc(origin,unit))).sort(order):[];
+ coordinateFire(game,tank,candidates);
  const coaxOrigin=mountOrigin(tank,'coax'),roofOrigin=mountOrigin(tank,'remote');
  const coaxRange=weaponRange(tank.coax,WEAPONS.AbramsCoax),roofRange=weaponRange(tank.remote,WEAPONS.AbramsRemote);
  let aim=faction==='eu'?leopardTarget(game,tank,candidates,origin,marked):
@@ -167,6 +169,8 @@ export function selectTankAiFire(game,tank,enemies,{faction,canFireMain,repairRo
  }else if(faction==='ru'&&!repairRouteActive){
   aim=t90Aim(game,tank,candidates,origin,aim,marked,coaxOrigin,coaxRange,roofOrigin,roofRange);
  }
+ const imminent=candidates[0];
+ if(game.front&&!repairRouteActive&&(imminent?.bannerTruck||imminent?.supportRole==='runner')&&distance(tank,imminent)<1260&&!game.lineBlocked(origin,imminent)&&(faction!=='eu'||leopardAimWithinArc(game,tank,tank,imminent))){aim=imminent;cannonTrigger=true;}
  if(tank.order?.kind==='focus'&&!repairRouteActive){
   const focus=candidates.find(a=>a.id===tank.order.point?.targetId&&!game.lineBlocked(origin,a)
    &&(faction!=='eu'||leopardAimWithinArc(game,tank,tank,a)));

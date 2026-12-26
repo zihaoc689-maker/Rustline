@@ -34,7 +34,7 @@ const INFANTRY_INTERVAL=120;
 export function spacedInfantryAdvance(game,u,goal){
  if(!infantryTacticsEnabled(game,u)||u.covering)return goal;
  let move=0;
- for(const ally of game.units){
+ for(const ally of game.nearbyAllies?.(u,INFANTRY_INTERVAL)??game.units){
   if(ally===u||ally.team!==u.team||ally.kind!=='human'||!ready(ally)||ally.mounted)continue;
   if(Math.abs(u.x-ally.x)>=INFANTRY_INTERVAL||Math.abs(u.z-ally.z)>=INFANTRY_INTERVAL)continue;
   const separation=distance(u,ally);if(separation>=INFANTRY_INTERVAL)continue;
@@ -70,6 +70,25 @@ function infantryDangerZones(game,team){
  }
  if(!frame.zonesByTeam.has(team))frame.zonesByTeam.set(team,frame.zones.filter(zone=>zone.team!==team));
  return frame.zonesByTeam.get(team);
+}
+
+// Preserve an active warning's individual reaction window across a save.
+// Keeping only live references avoids retaining every strike in a long game.
+export function captureWarnings(game){
+ const active=new Set([0,1].flatMap(team=>infantryDangerZones(game,team).map(z=>z.warningSource).filter(Boolean)));
+ if(!active.size)return [];
+ const result=[];
+ for(const u of game.units){
+  const clock=infantryWarningClocks.get(u);
+  if(clock?.state!==game.state)continue;
+  const times=[];
+  for(const source of active)if(clock.noticedAt.has(source))times.push([source,clock.noticedAt.get(source)]);
+  if(times.length)result.push([u,clock.lastCheckAt,times]);
+ }
+ return result;
+}
+export function restoreWarnings(game,timers){
+ for(const [u,lastCheckAt,times] of timers??[])infantryWarningClocks.set(u,{state:game.state,lastCheckAt,noticedAt:new WeakMap(times)});
 }
 
 const rectangleZone=zone=>Number.isFinite(zone.width)&&Number.isFinite(zone.depth);
@@ -431,7 +450,7 @@ export function selectLaneEnemy(game,u,nearest=game.nearestEnemy(u)){
 export function laneAdvanceGoal(game,u,enemy,preferred){
  if(!formationEnabled(game,u)||WEAPONS[u.weapon].melee)return null;
  let shift=0;
- for(const friend of game.units){
+ for(const friend of game.nearbyAllies?.(u,LANE_RULES.CROWD_RADIUS)??game.units){
   if(friend===u||friend.team!==u.team||!ready(friend)||friend.kind!=='human')continue;
   const dz=u.z-friend.z;
   if(Math.abs(dz)>LANE_RULES.CROWD_RADIUS||Math.abs(u.x-friend.x)>LANE_RULES.CROWD_RADIUS)continue;

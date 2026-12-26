@@ -11,8 +11,11 @@ import {directWeaponDamageMultiplier,t90CloseDefenseTarget,t90TeamFireActive,leo
 import {ZTZ100_PASSIVES,findZtz100Intercept,interceptZtz100Threat,isZtz100DefenseShell,repairZtz100FromShell,triggerZtz100ImpactSpeed} from './ztz100-passives.js';
 import {attachIncendiaryBurn} from './incendiary-support.js';
 import {groundVehicleHitVolumes,groundVehicleHull} from './ground-vehicle-collision.js';
-import {INFANTRY_MAX_HORIZONTAL_REACH,infantrySpritePose} from './infantry-silhouette.js';
-import {MONSTER_MAX_HORIZONTAL_REACH,monsterSpritePose} from './monster-silhouette.js';
+import {grazeFixture} from './field-debris.js';
+import {breakProp} from './scene-state.js';
+import {handlingMultiplier,pressureCells,passingFire} from './infantry-pressure.js';
+import {INFANTRY_MAX_HORIZONTAL_REACH,INFANTRY_SPRITE_SCALE,infantrySpritePose} from './infantry-silhouette.js';
+import {MONSTER_MAX_HORIZONTAL_REACH,monsterFrameBounds,monsterSpritePose} from './monster-silhouette.js';
 import {HEAVY_RPG_MUZZLE_X,HEAVY_RPG_PROJECTILE_SPEED,HEAVY_RPG_TRAIL} from './heavy-rpg.js';
 
 // World units per second. Apply the same v1.47 speed increase to all gun rounds.
@@ -159,7 +162,7 @@ export function weaponSpread(unit,weapon,time){
  const spread=weapon.spread*(unit.player?.55:1.35)*(unit.crouched?.58:1);
  const burnSpread=unit.weaponVehicle?.burning?.remaining>0?BURNING_ARMOR_SPREAD_MULTIPLIER:1;
  const mistSpread=bannerInMist(unit.weaponVehicle??unit,time)?BANNER.mist.spread:1;
- const shotMultiplier=(unit.shotSpreadMultiplier??1)*burnSpread*mistSpread*bonuses(unit).spread;
+ const shotMultiplier=(unit.shotSpreadMultiplier??1)*burnSpread*mistSpread*bonuses(unit).spread*handlingMultiplier(unit);
  if(weapon.name!=='AbramsCannon')return spread*multiplier*shotMultiplier;
 
  // Use the same next-shot cone for the cannon projectile and its reticle.
@@ -355,10 +358,25 @@ function rayTarget(b,u,padding=0,volumes,limit=Infinity,previewStepDistance=0){
  return contact;
 }
 
+// Resolve a pixel mask once, only when a shot enters its projected
+// envelope. Never substitute a rectangle or a ground circle for the mask.
+const infantryBounds={side:INFANTRY_MAX_HORIZONTAL_REACH,
+ top:INFANTRY_MAX_HORIZONTAL_REACH+23*INFANTRY_SPRITE_SCALE*HEAVY_INFANTRY_HEIGHT_SCALE,bottom:INFANTRY_MAX_HORIZONTAL_REACH};
+function bodyEnvelope(game,u){
+ const {side,top,bottom}=u.kind==='monster'?monsterFrameBounds(u):infantryBounds;
+ return {infantry:true,pending:u,game,x:u.x,z:u.z,h:u.h??0,depth:game.depth,layerScale:groundPerspective(u.z,game.depth),
+  left:-side,right:side,top:-top,bottom};
+}
 function silhouetteHitShape(game,unit){
  const pose=unit.kind==='monster'?monsterSpritePose(unit,game.time):
   unit.kind==='human'?infantrySpritePose(unit,game.time,game.faction?.(unit.team),game.depth):null;
  if(!pose?.silhouette)return null;
+ if(!pose.layers?.length){
+  const {silhouette:m,scaleX,scaleY,facing}=pose,depth=game.depth;
+  return {infantry:true,x:unit.x,z:unit.z,h:unit.h??0,facing,depth,layerScale:groundPerspective(unit.z,depth),
+   left:(facing<0?-m.right:m.left)*scaleX,right:(facing<0?-m.left:m.right)*scaleX,
+   top:m.top*scaleY,bottom:m.bottom*scaleY,layers:[{silhouette:m,scaleX,scaleY,cos:1,sin:0,offsetY:0}]};
+ }
  const layers=[pose,...(pose.layers??[])].map(({silhouette,scaleX,scaleY,rotation=0,offsetY=0})=>
   ({silhouette,scaleX,scaleY,cos:Math.cos(rotation),sin:Math.sin(rotation),offsetY}));
  let left=Infinity,right=-Infinity,top=Infinity,bottom=-Infinity;
@@ -459,6 +477,12 @@ function rayInfantry(b,body,padding,limit){
     Math.min(b.z,b.z+b.dz*limit)>maxZ||Math.max(b.z,b.z+b.dz*limit)<minZ)return Infinity;
  const footprint=rayFootprintInterval(b,{minX,maxX,minZ,maxZ},0);
  if(!footprint||footprint[0]>limit)return Infinity;
+ if(body.pending){
+  const pose=silhouetteHitShape(body.game,body.pending);
+  if(!pose)return rayCircle(b.x,b.z,b.dx,b.dz,body.pending,bulletTargetRadius(body.pending,padding));
+  Object.assign(body,pose,{pending:null});
+  return rayInfantry(b,body,padding,limit);
+ }
  const [first,last]=footprint,finish=Math.min(last,limit),breaks=[first,finish];
  // Height and perspective are both piecewise linear, so three samples
  // describe the exact projected curve between these boundaries.
@@ -566,7 +590,7 @@ export function spawnBullets(game,u,key,aim,angle,spread){
  const closeDefenseOrigin=key==='AbramsRemote'?u.t90CloseDefenseOrigin:null;
  const ignoreCoverIds=game.covers.filter(c=>game.canFireOver(u,c,aim)).map(c=>c.id),shotId=++game.id;
  const muzzleScale=u.supportRole==='heavy'&&!u.mounted?HEAVY_INFANTRY_HEIGHT_SCALE:1;
- const muzzleHeight=Number.isFinite(u.muzzleHeight)?u.muzzleHeight:(u.crouched&&!u.moving?33.6:48.3)*muzzleScale;
+ const muzzleHeight=Number.isFinite(u.muzzleHeight)?u.muzzleHeight:(u.prone?18.9:u.crouched&&!u.moving?33.6:48.3)*muzzleScale;
  const canister=key==='ZBLCanister';
  const pacificRoof=key==='AbramsRemote'&&u.tankBoreFaction==='wp';
  const reference=u.referenceVehicle,registered=reference&&reference.referenceGroundModel;
@@ -696,7 +720,7 @@ function detonateCannon(game,b,attacker,directHit,visibleArmorContact,infantryIm
  if(bmpt)effect.weapon=b.weapon;
  if(b.ace)effect.aceImpact=true;
  const armorContact=directHit&&isArmoredVehicle(directHit);
- const impactPoint=bmpt?{x,z,h:b.h,projectile:b}:b.weapon==='HeavyRPG'?{x,z,h:b.h,projectile:b,visibleArmorContact}:
+ const impactPoint=bmpt||b.weapon==='HeavyRPG'?{x,z,h:b.h,projectile:b,visibleArmorContact}:
   // AI autocannon rounds also end at the projected shell height on cover and airbursts.
   infantryImpact??(armorContact||MAIN_CANNONS.has(b.weapon)?{x,z,h:b.h,projectile:b,visibleArmorContact}:undefined);
  if(impactPoint?.projectile)Object.assign(effect,{projectile:b,visibleArmorContact});
@@ -704,7 +728,7 @@ function detonateCannon(game,b,attacker,directHit,visibleArmorContact,infantryIm
  game.emit('explosion',{x,z,team:b.team,weapon:b.weapon,unitId:b.unitId,support:true,radius});
  const focus=b.focusBurst===undefined?null:game.supports?.find(s=>s.id===b.sourceVehicleId)?.focusBurst;
  let damageDealt=0;
- for(const u of game.combatants?.()||game.units){
+ for(const u of (game.blastCandidates?.({x,z},radius)||game.combatants?.()||game.units)){
   const direct=u===directHit;
   if(u.team===b.team||u.hp<=0||['death','ride'].includes(u.state)||u.h>100&&!direct)continue;
   // Blast falloff uses the vehicle's ground footprint, independent of where
@@ -996,10 +1020,13 @@ export function updateBullets(game,dt){
  const combatants=game.combatants?.()||game.units;
  const volumes=new Map();
  for(const u of combatants)if(bulletCollider(u)){
-  const shape=isArmoredVehicle(u)?collisionVolumes(u,game.depth):silhouetteHitShape(game,u);
+  const shape=isArmoredVehicle(u)?collisionVolumes(u,game.depth):
+   u.kind==='monster'||u.kind==='human'&&!u.covering&&u.supportRole!=='runner'&&combatants.length>=70
+    ?bodyEnvelope(game,u):silhouetteHitShape(game,u);
   if(shape)volumes.set(u,shape);
  }
  const targetIndex=indexBulletTargets(combatants,volumes,game.bullets.length);
+ const cells=pressureCells(game,combatants);
  let fragmentSteps;
  for(let i=game.bullets.length-1;i>=0;i--){
   const b=game.bullets[i],elapsed=fragmentSteps?.get(b)??dt;
@@ -1053,6 +1080,8 @@ export function updateBullets(game,dt){
   const intercept=shellIntercept(game,b,combatants,volumes,nearest,cover?nearest:Infinity);
   if(intercept&&interceptZtz100Threat(game,intercept.tank,b,intercept.point,intercept.from,intercept.end)){
    advanceProjectile(game,b,intercept.d,traceLength);
+   passingFire(game,cells,b,intercept.d);
+   grazeFixture(game,b,intercept.d,breakProp);
    addImpactTrace(game,b,traceLength,intercept.d);
    if(game.training)reportProjectileContact(game,b,'intercept');
    game.emit('bulletImpact',{unitId:b.unitId,targetId:intercept.tank.id,weapon:b.weapon,x:b.x,z:b.z,explosive:false,intercepted:true});
@@ -1060,6 +1089,8 @@ export function updateBullets(game,dt){
    continue;
   }
   const expired=advanceProjectile(game,b,nearest,traceLength);
+  passingFire(game,cells,b,nearest);
+  grazeFixture(game,b,nearest,breakProp);
   if(b.canisterShell){
    if(!hit&&!cover&&!expired&&b.distance<splitAt-1e-7)continue;
    addImpactTrace(game,b,traceLength,nearest);

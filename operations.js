@@ -99,6 +99,7 @@ export function chooseGrowth(game,key){
  game.emit('growthChoice',{key,level:growth.levels.length});
  return true;
 }
+import {population} from './match-options.js';
 export function income(game,slot,base,reason,info={}){
  const s=game.state,account=s.support;
  if(s.winner!==null||!(base>0)||!Number.isFinite(account.points[slot]))return 0;
@@ -132,7 +133,7 @@ export function updateArmorBattle(game,dt){
   if(phase===3)s.extraReserves=[8,8];
  }
  if(phase===3)for(const team of [0,1]){
-  const seats=Math.min(s.extraReserves[team],ARMOR_CONFLICT_RULES.INFANTRY_CAP-game.armorConflictInfantryCount(team));
+  const seats=Math.min(s.extraReserves[team],population(game)-game.armorConflictInfantryCount(team));
   for(let n=0;n<seats;n++){
    const index=8-s.extraReserves[team]--;
    const at=game.supplyStations.filter(p=>p.team===team)[index%3];

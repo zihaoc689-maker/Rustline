@@ -9,10 +9,13 @@ export const sectionCount=o=>Math.max(4,Math.min(12,Math.ceil(o.w/67)));
 export const SECTION_FALL=.47;
 export function fallPhase(fall,x,age){
  const u=clamp01(x);
- const delay=.055+.32*Math.abs(u-fall.origin)+.106*noise(fall.seed,Math.floor(u*11));
- const t=clamp01((age-delay)/SECTION_FALL);
+ const gap=Math.abs(u-fall.origin);
+ const delay=fall.profile==='stack'?.04+.26*(fall.origin<.5?u:1-u):
+  fall.profile==='light'?.02+.13*gap:
+  fall.profile==='plant'?.11+.2*gap+.07*Math.sin(u*11):.055+.32*gap+.106*noise(fall.seed,Math.floor(u*11));
+ const t=clamp01((age-delay)/(fall.profile==='light'?.31:SECTION_FALL));
  const drop=t*t;
- const settle=clamp01((age-delay-SECTION_FALL)/.16);
+ const settle=clamp01((age-delay-(fall.profile==='light'?.31:SECTION_FALL))/.16);
  return {delay,drop,opacity:1-settle*settle*(3-2*settle)};
 }
 
@@ -43,7 +46,7 @@ export function fragmentsFor(f){
  pieces=Array.from({length:count},(_,i)=>{
   const k=f.seed*101+i,u=noise(k,9),v=noise(k,11),side=u>f.origin?1:-1;
   const start=fallPhase(f,u,0).delay+.48*noise(k,1);
-  const h=o.h*(.22+.81*noise(k,17)),speed=80+noise(k,6)*155;
+  const h=o.h*(.22+.81*noise(k,17)),speed=(80+noise(k,6)*155)*(f.profile==='plant'?1.32:f.profile==='light'?.72:1);
   const contacts=contactTimes(h,speed);
   return {k,u,v,h,speed,start,contacts,size:5+noise(k,4)**2*15,
    dx:side*(39+noise(k,2)*168),dz:(v-.28)*194+30,

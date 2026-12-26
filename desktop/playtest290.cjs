@@ -67,7 +67,11 @@ module.exports=async function gameplay(window,folder){
   const {g,$,key,click}=test290,open=$('#war-map').open;
   const map=$('#map-board'),r=map.getBoundingClientRect(),leader=g.player;
   click('[data-command="move"]');
-  for(const button of [2,0])map.dispatchEvent(new PointerEvent('pointerdown',{button,clientX:r.left+r.width*(leader.x+(button?0:450))/g.width,clientY:r.top+r.height*leader.z/g.depth,bubbles:true}));
+  for(const button of [2,0]){
+   const at={button,clientX:r.left+r.width*(leader.x+(button?0:450))/g.width,clientY:r.top+r.height*leader.z/g.depth,bubbles:true};
+   map.dispatchEvent(new PointerEvent('pointerdown',{...at,buttons:button===2?2:1}));
+   map.dispatchEvent(new PointerEvent('pointerup',at));
+  }
   const result={open,count:g.fieldSupport.lastOrder?.count,kind:g.fieldSupport.lastOrder?.kind,cover:$('#support-map-live').textContent};
   key('Tab',true);result.released=!$('#war-map').open&&!!g.player;
   key('KeyB');const reserve=$('#reserve');reserve.value='500';reserve.dispatchEvent(new Event('input'));
@@ -142,7 +146,7 @@ module.exports=async function gameplay(window,folder){
  report.training=await run(()=>Boolean(__game.training&&__game.player?.kind==='tank'));
  report.preferences=await run(async()=>{
   const p=await window.desktop.readSettings();
-  return {fps:p.graphics?.fps,meter:p.graphics?.meter,reserve:p.matchConfig?.supportReserve};
+  return {fps:p.graphics?.fps,meter:p.graphics?.meter,reserve:p.formations?.['ArmorConflict/Europe']?.supportReserve};
  });
  report.errors=await run(()=>__errors.slice());
  report.ok=report.deploy.length===1&&report.armor.weather==='dusk'&&!!report.armor.facility&&report.wheel.open&&report.wheel.pending&&report.wheel.kind==='hold'&&report.wheel.count>0

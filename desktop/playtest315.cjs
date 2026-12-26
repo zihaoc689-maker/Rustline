@@ -60,7 +60,7 @@ async function capture315(){
   if(i===1170)snapshot('clear',x+280,.91);
  }
  const [before,blind,last,end,half,clear]=exposure;
- const ok=document.title.includes('v3.15')&&selected&&moving&&stopped&&speed===4000&&wall.width===1200&&wall.endsAt-wall.warning===15&&
+ const ok=document.title.includes('v3.16')&&selected&&moving&&stopped&&speed===4000&&wall.width===1200&&wall.endsAt-wall.warning===15&&
   exposure.every(e=>e.ally)&&before.near&&before.far&&blind.icons.includes('hyenaSuppression')&&blind.icons.includes('bannerVulnerability')&&
   !blind.near&&!blind.far&&blind.nearAlpha===0&&blind.farAlpha===0&&last.range===0&&end.range===0&&
   half.near&&!half.far&&half.nearAlpha>0&&half.farAlpha===0&&clear.near&&clear.far&&clear.coated&&!__errors.length;

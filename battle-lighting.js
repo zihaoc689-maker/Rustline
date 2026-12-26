@@ -25,6 +25,7 @@ export function distantDetail(r,p){
 export function overlappingEffect(r,p,layer,spacing){
  if(!distantDetail(r,p))return false;
  const used=r.lights.occupied;
+ if(r.massBattle)spacing*=1.6;
  const key=layer*16777216+Math.floor(p.x/spacing)+Math.floor(p.y/spacing)*4096;
  if(used.has(key))return true;
  used.add(key);return false;
@@ -36,11 +37,11 @@ export function beginBattleLights(r,hero=r.game?.player){
  l.opacity=1;l.active=false;
  l.lampCount=l.heatCount=l.traceCount=l.flashCount=l.sparkCount=0;
  l.reduced=(r.graphics?.effects??2)-(r.detailDrop??0)<1;
- l.wide=r.camera?.zoom<.76&&!r.game.training;
+ l.wide=(!!r.massBattle||r.camera?.zoom<.76)&&!r.game.training;
  if(l.wide){
   const focus=hero?r.project(hero):null;
   l.focusX=focus?.x??r.width/2;l.focusY=focus?.y??r.height*.57;
-  l.near2=Math.max(115,420*r.scale)**2;
+  l.near2=Math.max(115,(r.massBattle?360:420)*r.scale)**2;
   (l.occupied??=new Set()).clear();
  }
 }

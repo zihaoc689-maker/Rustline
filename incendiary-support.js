@@ -373,7 +373,7 @@ function ignite(game,s,area,plane,dt){
  if(shakeLife>epsilon)game.effect('cameraShake',area,{life:shakeLife,duration:rules.IMPACT_SHAKE_SECONDS,
   strength:rules.IMPACT_SHAKE_STRENGTH,maxPixels:rules.IMPACT_SHAKE_MAX_PIXELS,startedAt:game.time-shakeAge,sourceId:zone.id,kind:'incendiary'});
  const attacker={id:s.id,team:s.team,ownerFaction:s.ownerFaction,x:area.x,z:area.z,reportSupport:'incendiary'};
- for(const u of game.combatants?.()||game.units){
+ for(const u of game.blastCandidates?.(area,rules.IGNITION_RADIUS)||game.combatants?.()||game.units){
   if(u.team===s.team||!fireTarget(u)||(u.h??0)>95||!airstrikeRearClear(game,s.team,u))continue;
   const d=distance(area,u);if(d>rules.IGNITION_RADIUS)continue;
   const base=armored(u)?rules.IGNITION_VEHICLE_DAMAGE:rules.IGNITION_INFANTRY_DAMAGE;
@@ -388,7 +388,7 @@ function hitThermobaricTargets(game,s,area,outerRadius,dt,wave=false){
  const damageRadius=wave?area.radius:rules.BURST_RADIUS,hitIds=wave?area.waveHitIds:null;
  const infantryDamage=wave?rules.WAVE_INFANTRY_DAMAGE:rules.BURST_INFANTRY_DAMAGE;
  const attacker={id:s.id,team:s.team,ownerFaction:s.ownerFaction,x:area.x,z:area.z,reportSupport:'thermobaric'};
- for(const unit of game.combatants?.()||game.units){
+ for(const unit of game.blastCandidates?.(area,outerRadius)||game.combatants?.()||game.units){
   if(unit.team===s.team||!fireTarget(unit)||(unit.h??0)>95||hitIds?.has(unit.id)||!airstrikeRearClear(game,s.team,unit))continue;
   const d=distance(area,unit);if(d<innerRadius||d>outerRadius+epsilon)continue;
   const falloff=1-(1-rules.EDGE_DAMAGE_MULTIPLIER)*clamp(d/damageRadius,0,1);

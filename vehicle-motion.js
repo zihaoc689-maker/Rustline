@@ -16,6 +16,7 @@ export function stopVehicleMotion(vehicle){
 
 /** Accelerate towards a steering input in world space, including lateral turns and coasting. */
 export function stepVehicleMotion(vehicle,dx,dz,dt,speed,profile,arrival=Infinity){
+ if(vehicle.faults?.drive&&speed===0){stopVehicleMotion(vehicle);return {x:0,z:0,elapsed:0};}
  const px=vehicle.driveVelocityX??0,pz=vehicle.driveVelocityZ??0;
  if(dt<=0||speed<=0)return {x:0,z:0,elapsed:0};
  const input=Math.hypot(dx,dz),current=Math.hypot(px,pz);
@@ -28,7 +29,7 @@ export function stepVehicleMotion(vehicle,dx,dz,dt,speed,profile,arrival=Infinit
  // Increase the steering rate progressively when the input opposes current travel.
  const steerSeconds=profile.turnSeconds+Math.max(0,-alignment)*(profile.reverseSeconds-profile.turnSeconds);
  const rate=desired<=epsilon?brake:alignment<.985?speed/steerSeconds:
-  desired<current?brake:speed/profile.accelerationSeconds;
+  desired<current?brake:speed/profile.accelerationSeconds*(vehicle.faults?.engine?.5:1);
  const ramp=Math.min(dt,change/rate),fraction=ramp*rate/change;
  let nextX=px+(vx-px)*fraction,nextZ=pz+(vz-pz)*fraction;
  let x=(px+nextX)*ramp/2+nextX*(dt-ramp),z=(pz+nextZ)*ramp/2+nextZ*(dt-ramp);

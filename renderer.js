@@ -1,3 +1,4 @@
+import {captureDrag} from './pointer-input.js';
 import {drawBreachGround,drawBreachOverlay,drawBreachStructure,drawBreachParachute} from './breakthrough-art.js';
 import {bannerMist,isBannerAssaultUnit,detonationProgress} from './banner-rules.js';
 import {manualDivePoint} from './banner-support.js';
@@ -5,10 +6,12 @@ import {drawRunnerDive} from './runner-dive.js';
 import {loadBannerArt,drawBannerTarget,drawMistGround,drawBannerMist,drawMistVision,drawBannerCoating,drawBannerBlast,drawMistImpact} from './banner-art.js';
 import {drawVeteranBadge,drawRankPass,aceTrace,aceImpact,aceFlash} from './veterancy-art.js';
 import {skyFrame,shadeAlpha} from './scene-weather.js';
-import {beginBattleLights,drawBattleLights,vehicleLight,tracerLight,flashLight,sparkLight,gunImpactGlints} from './battle-lighting.js';
+import {beginBattleLights,distantDetail,drawBattleLights,vehicleLight,tracerLight,flashLight,sparkLight,gunImpactGlints} from './battle-lighting.js';
 import {lightInk} from './light-settings.js';
 import {drawGrenadeBlast} from './grenade-art.js';
 import {cachedGround,drawClimate,drawFieldGround,drawImpactWear,drawLooseParticles,drawSpecialist,drawStandingOrder,drawVehicleDetails,detectable,sightOpacity,playerMistBlind} from './field-art.js';
+import {drawFaults,drawPressure,faultBurst,drawSelection} from './front-art.js';
+import {debrisBed,drawVerge} from './field-debris-art.js';
 import {drawSceneGround,drawFittings,towerStage,curatedScenery,animateSite} from './scene-life.js';
 import {depotArt,movingFlag} from './scene-bases.js';
 import {prepareBattleSheet,frameTexture,drawCoverBody,collectRemains,drawRemains} from './battle-render-cache.js';
@@ -42,6 +45,7 @@ import {loadReferenceAircraftSources} from './reference-aircraft-art.js';
 import {referenceGroundBore} from './reference-vehicle-layout.js';
 import {VEHICLE_AIM_RULES,groundPerspective,tankBoreGeometry,vehicleAimKind,zblCanisterBore} from './vehicle-aim.js';
 import {WEAPONS} from './arsenal.js';
+import {paintProne} from './prone-art.js';
 import {AIMED_ANIMATIONS,INFANTRY_SPRITE_SCALE,infantrySpritePose,displayedGrenade} from './infantry-silhouette.js';
 import {HEAVY_FLAME_MUZZLE_X,drawHeavyFlameArms,drawHeavyFlameProjectile} from './heavy-weapon-art.js';
 import {HEAVY_RPG_MUZZLE_X,drawHeavyRpgArms} from './heavy-rpg.js';
@@ -234,7 +238,7 @@ export class Renderer{
   this.resize();
   canvas.addEventListener('pointermove',event=>{const r=canvas.getBoundingClientRect();this.pointer={x:event.clientX-r.left,y:event.clientY-r.top};if(this.drag){this.camera.x-=(event.clientX-this.drag.x)/this.scale;this.camera.z-=(event.clientY-this.drag.y)/(this.scale*.68);this.drag={x:event.clientX,y:event.clientY};}});
   canvas.addEventListener('pointerleave',()=>{this.pointer={x:-100,y:-100};});
-  canvas.addEventListener('pointerdown',event=>{if(event.button===1||event.button===2){event.preventDefault();this.camera.follow=this.camera.followPlayer=false;this.drag={x:event.clientX,y:event.clientY};canvas.setPointerCapture?.(event.pointerId);}});
+  canvas.addEventListener('pointerdown',event=>{if(event.button===1||event.button===2){event.preventDefault();this.camera.follow=this.camera.followPlayer=false;this.drag={x:event.clientX,y:event.clientY};captureDrag(canvas,event);}});
   canvas.addEventListener('pointerup',()=>{this.drag=null;});canvas.addEventListener('pointercancel',()=>{this.drag=null;});canvas.addEventListener('contextmenu',e=>e.preventDefault());
   canvas.addEventListener('wheel',event=>{event.preventDefault();this.adjustZoom(event.deltaY);},{passive:false});
  }
@@ -302,7 +306,7 @@ export class Renderer{
   if(z<0||z>depth)z=(y-this.height*.57+h*k*this.perspective(z))/(k*.68)+this.camera.z;
   return {x:(x-this.width*.5)/(k*this.perspective(z))+this.camera.x,z};
  }
- pickUnit(x,y,{enemiesOnly=false,playerTeam=this.game.player?.team}={}){for(let i=this.boxes.length-1;i>=0;i--){const b=this.boxes[i],u=b.unit;if(u.hp<=0||u.state==='death'||u.state==='ride'||enemiesOnly&&u.team===playerTeam||!detectable(this.game,u))continue;if(x>=b.x&&x<=b.x+b.w&&y>=b.y&&y<=b.y+b.h)return u;}return null;}
+ pickUnit(x,y,{enemiesOnly=false,playerTeam=this.game.player?.team}={}){for(let i=this.boxes.length-1;i>=0;i--){const b=this.boxes[i],u=b.unit;if(u.hp<=0||u.state==='death'||u.state==='ride'||enemiesOnly&&u.team===playerTeam||!this.replayView&&!detectable(this.game,u))continue;if(x>=b.x&&x<=b.x+b.w&&y>=b.y&&y<=b.y+b.h)return u;}return null;}
  aimWorldAt(x,y){
   const player=this.game.player;
   if(isBannerAssaultUnit(player))return this.screenToWorld(x,y);
@@ -534,13 +538,13 @@ export class Renderer{
   const key=o.type==='sandbag'?'Sandbag':'Crate',f=this.frame(key);if(!f)return;
   const p=this.project(o.x,o.z+depth*.22),s=width*p.scale/54;
   drawCoverBody(this,o,p,f,s);
-  if(o.team!=null){const edge=this.project(o.x,o.z+depth/2),scale=edge.scale;this.rect(edge.x-16*scale,edge.y+3*scale,32*scale,2*scale,TEAM[o.team]);}
+  if(o.team!=null&&!this.cinema){const edge=this.project(o.x,o.z+depth/2),scale=edge.scale;this.rect(edge.x-16*scale,edge.y+3*scale,32*scale,2*scale,TEAM[o.team]);}
   if(o.rearDefense&&o.type==='sandbag'&&Number.isFinite(o.hp)){
    const ratio=clamp(o.hp/(o.maxHp||1500),0,1),bar=this.project(o.x,o.z,51),scale=bar.scale;
-   this.rect(bar.x-23*scale,bar.y-4*scale,46*scale,5*scale,'#10272c');
-   this.rect(bar.x-21*scale,bar.y-3*scale,42*ratio*scale,3*scale,ratio>.35?TEAM[o.team]:'#e1a65e');
+   if(!this.cinema){this.rect(bar.x-23*scale,bar.y-4*scale,46*scale,5*scale,'#10272c');
+   this.rect(bar.x-21*scale,bar.y-3*scale,42*ratio*scale,3*scale,ratio>.35?TEAM[o.team]:'#e1a65e');}
    if(ratio<.8){for(let i=0;i<Math.ceil((1-ratio)*7);i++)this.rect(p.x+((i*17)%43-21)*p.scale,p.y-(10+(i*7)%19)*p.scale,4*p.scale,2*p.scale,'#3c3e32');}
-   const player=this.game.player;if(player&&Math.hypot(player.x-o.x,player.z-o.z)<170&&ratio<1){this.ctx.font=`${Math.max(8,Math.round(10*scale))}px Consolas`;this.ctx.textAlign='center';this.ctx.fillStyle='#d2cbaa';this.ctx.fillText(Math.ceil(o.hp)+' / '+(o.maxHp||1500),this.snap(bar.x),this.snap(bar.y-9*scale));}
+   const player=this.game.player;if(!this.cinema&&player&&Math.hypot(player.x-o.x,player.z-o.z)<170&&ratio<1){this.ctx.font=`${Math.max(8,Math.round(10*scale))}px Consolas`;this.ctx.textAlign='center';this.ctx.fillStyle='#d2cbaa';this.ctx.fillText(Math.ceil(o.hp)+' / '+(o.maxHp||1500),this.snap(bar.x),this.snap(bar.y-9*scale));}
   }
   if(o.rearDefense&&o.defenseSegment===0)this.defenseFlag(o);
  }
@@ -582,11 +586,12 @@ export class Renderer{
   for(const x of [-28,23]){
    tile(x,-5,6,5,'#111d20');tile(x+1,-5,4,1,'#7e8871');
   }
+  if(this.cinema)return;
   const text=this.project(o.x,o.z,58);this.ctx.font=`${Math.max(10,Math.round(12*s))}px Consolas`;
-  this.ctx.textAlign='center';this.ctx.fillStyle=col;this.ctx.fillText('补给 · F',this.snap(text.x),this.snap(text.y));
+  this.ctx.textAlign='center';this.ctx.fillStyle=col;this.ctx.fillText(this.controlsFor?.('补给 · F')??'补给 · F',this.snap(text.x),this.snap(text.y));
  }
  aimPose(u){
-  const size=INFANTRY_SPRITE_SCALE,h=(u.h||0)+(23-(u.crouched&&!u.moving?7:0))*size*weaponHeightScale(u),p=this.project(u.x,u.z,h),s=Math.max(.25,size*p.scale),facing=u.facing||1;
+  const size=INFANTRY_SPRITE_SCALE,h=(u.h||0)+(u.prone?9:23-(u.crouched&&!u.moving?7:0))*size*weaponHeightScale(u),p=this.project(u.x,u.z,h),s=Math.max(.25,size*p.scale),facing=u.facing||1;
   const target=this.pointer?.x>=0&&this.pointer.y>=0&&u===this.game.player?this.pointer:this.project(u.aimX??u.x+facing*400,u.aimZ??u.z,65);
   const weapon=u.mounted?'PK':u.weapon,heavyMuzzle=heavyWeaponMuzzles[weapon];
   const wm=heavyMuzzle?{x:heavyMuzzle,y:35}:this.assets?.weaponMuzzles?.[weapon]||{x:62,y:35},mx=wm.x-30,my=wm.y-35;
@@ -603,7 +608,11 @@ export class Renderer{
   else if(Number.isFinite(u.lastShotAt)){const age=Math.max(0,(this.game.time??0)-u.lastShotAt),duration=Math.min(.18,(u.shotInterval||.2)*.9);if(age<duration){armAnim='fire';progress=age/duration;}}
   const key=`${u.faction}/Arms/${weapon}`,f=this.frame(key,armAnim,u.animTime||0,1,progress);if(!f)return;
   const {p,s,facing,angle}=this.aimPose(u),c=this.ctx,src=this.spriteTexture(key,f);c.save();c.translate(this.snap(p.x),this.snap(p.y));c.scale(facing*s,s);c.rotate(angle);c.drawImage(src.image,src.x,src.y,f.w,f.h,-f.px,-f.py,f.w,f.h);c.restore();
-  if(u.shield){const q=this.project(u.x+facing*18,u.z,12),w=20*p.scale,h=49*p.scale;this.rect(q.x-w/2,q.y-h,w,h,'#263e49');this.rect(q.x-w/2+3,q.y-h+5,w-6,11*p.scale,'#82b3b1');}
+  if(u.shield&&u.prone){
+   const q=this.project(u.x+facing*31,u.z),k=q.scale;
+   this.rect(q.x-15*k,q.y-19*k,30*k,19*k,'#18252e');this.rect(q.x-12*k,q.y-16*k,24*k,12*k,'#38555e');
+   this.rect(q.x-10*k,q.y-14*k,20*k,3*k,'#82b3b1');
+  }else if(u.shield){const q=this.project(u.x+facing*18,u.z,12),w=20*p.scale,h=49*p.scale;this.rect(q.x-w/2,q.y-h,w,h,'#263e49');this.rect(q.x-w/2+3,q.y-h+5,w-6,11*p.scale,'#82b3b1');}
  }
  heavyArmor(u,dead=false){
   const p=this.project(u.x,u.z,u.h||0),s=p.scale*INFANTRY_SPRITE_SCALE,c=this.ctx;c.save();c.translate(this.snap(p.x),this.snap(p.y));c.scale((u.facing||1)*s*HEAVY_INFANTRY_WIDTH_SCALE,s*HEAVY_INFANTRY_HEIGHT_SCALE);
@@ -734,15 +743,21 @@ export class Renderer{
    if(origin.x+side<0||origin.x-side>this.width||origin.y+bottom<0||origin.y-top>this.height)return;
   }
   if(opacity<1){c.save();c.globalAlpha=opacity;}
-  this.shadow(u.x,u.z,(dead?65:monster?55:38)*groundScale,(dead?8:13)*groundScale);
+  if(bodyPose?.prone)this.shadow(u.x-15*bodyWidth*bodyPose.facing,u.z,51*bodyWidth,9*groundScale);
+  else this.shadow(u.x,u.z,(dead?65:monster?55:38)*groundScale,(dead?8:13)*groundScale);
   const speed=monsterPose?.gait??bodyPose?.rate??(u.faction==='Bandit'&&anim==='melee'?2:1);
-  const animationTime=monsterPose?.time??bodyPose?.time??(u.moving?this.clock:u.animTime??this.clock);
+  const poseTime=monsterPose?.time??bodyPose?.time??(u.moving?this.clock:u.animTime??this.clock);
+  // Limit only remote locomotion frames. Aim, actions, projection and contact masks run independently.
+  const simpleWalk=this.massBattle&&u.moving&&!u.action&&!u.muzzleFlash&&!boss&&
+   distantDetail(this,origin??this.project(u.x,u.z));
+  const animationTime=simpleWalk?Math.floor(poseTime*12)/12:poseTime;
   const bodyAnim=monsterPose?.anim??bodyPose?.anim??(layered&&u.moving?(u.running?'run':'walk'):anim);
   const progress=monsterPose?monsterPose.progress:bodyPose?bodyPose.progress:
    bodyAnim==='reload'&&u.reloadTime>0?1-u.reloadTime/(u.reloadDuration||u.reloadTime):bodyAnim==='heal'&&u.action?1-u.actionTime/(u.actionDuration||u.actionTime):['melee','grenade'].includes(bodyAnim)&&u.actionAnimDuration?clamp(((this.game.time??0)-u.actionAnimStarted)/u.actionAnimDuration,0,1):undefined;
   const alpha=dead?.75*opacity:1;
   const box=this.outlinedUnitArt(u,surface=>{
    if(boss)return drawMonsterBoss(surface,u,origin,{...monsterBossAnimation(u,this.game.time??0),alpha});
+   if(bodyPose?.prone)return paintProne(surface,u,bodyPose,weapon);
    if(bodyPose?.dive)return drawRunnerDive(surface,u,bodyPose);
    if(bodyPose?.stride){
     const {anim,progress}=bodyPose.stride;
@@ -757,7 +772,7 @@ export class Renderer{
   if(opacity<1)c.restore();
   if(!box)return;
   const narrow={x:box.x+box.w*.14,y:box.y+box.h*.12,w:box.w*.73,h:box.h*.83,unit:u};
-  if(bodyPose?.silhouette&&(bodyPose.dive||u.state==='wounded'||bodyAnim==='rescue'||bodyAnim==='bandage')){
+  if(bodyPose?.silhouette&&(bodyPose.prone||bodyPose.dive||u.state==='wounded'||bodyAnim==='rescue'||bodyAnim==='bandage')){
    const p=this.project(u.x,u.z,u.h||0),mask=bodyPose.silhouette;
    narrow.x=p.x+(bodyPose.facing===1?mask.left:-mask.right)*bodyWidth*p.scale;
    narrow.w=(mask.right-mask.left)*bodyWidth*p.scale;
@@ -769,8 +784,9 @@ export class Renderer{
   const p=this.project(u.x,u.z,u.h||0),color=TEAM[u.team];
   if(u.siegeRole||u.siegeCast)drawSiegeUnit(this,u,p);
   drawSpecialist(this,u,narrow);
-  if(u.veteran?.level)drawVeteranBadge(this,u,{x:p.x,y:narrow.y},groundScale,22);
+  if(!this.cinema&&u.veteran?.level)drawVeteranBadge(this,u,{x:p.x,y:narrow.y},groundScale,22);
   if(u.forcefield?.hp>0)this.forcefield(u,narrow);
+  if(this.cinema)return;
   this.rect(p.x-12*groundScale,p.y+5,24*groundScale,2,color);this.rect(p.x-16*groundScale,p.y+3,3,4,color);this.rect(p.x+14*groundScale,p.y+3,3,4,color);
   if(u.covering){this.rect(p.x-10,p.y+10,20,3,'#c6b777');this.rect(p.x-10,p.y+7,3,5,'#c6b777');this.rect(p.x+7,p.y+7,3,5,'#c6b777');}
   if(u.garrisonRole){this.rect(p.x-3,p.y+15,6,4,color);}
@@ -950,6 +966,7 @@ export class Renderer{
     result.repairSparks=result.fieldRepairSparks;
    }
   }
+  if(this.cinema)return result;
   this.rect(p.x-47*s,p.y-6*s,94*s,7*s,'#112a29');this.rect(p.x-45*s,p.y-4*s,90*s*fraction,3*s,fraction<.35?'#d99c64':color);
   if(selected){
    this.rect(p.x-6*s,p.y-17*s,12*s,4*s,'#f1dc99');this.rect(p.x-3*s,p.y-13*s,6*s,5*s,'#f1dc99');
@@ -1089,6 +1106,7 @@ export class Renderer{
   this.boxes.push(box);const bar=this.project(v.x,v.z,144*result.sizeFactor),color=TEAM[v.team]||TEAM[0],selected=v===this.game.player;
   if(result.referenceModel)bar.y=Math.min(bar.y,box.y-5*scale);
   if(v.forcefield?.hp>0)this.forcefield(v,{x:p.x-168*scale,y:p.y-159*scale,w:336*scale,h:167*scale});
+  if(this.cinema)return result;
   this.rect(bar.x-55*scale,bar.y-10*scale,110*scale,8*scale,'#122c2d');this.rect(bar.x-53*scale,bar.y-8*scale,106*scale*clamp(v.hp/(v.maxHp||TANK_RULES.HEALTH),0,1),4*scale,color);
   this.rect(p.x-29*scale,p.y+20*scale,58*scale,3*scale,color);
   if(selected){
@@ -1109,7 +1127,7 @@ export class Renderer{
   return drawIndependentMissileSmoke(this,q===2?this.game.missileSmoke:this.game.missileSmoke?.filter(p=>p.age<(q===1?1.25:.66)));
  }
  abramsEscortRadius(tank){
-  if(this.game.usesLegacyFactions||!abramsEscortActive(tank))return null;
+  if(this.cinema||this.game.usesLegacyFactions||!abramsEscortActive(tank))return null;
   const radius=ABRAMS_PERK_RULES.ESCORT_RADIUS,color=TEAM[tank.team]||TEAM[0];
   this.groundRing(tank.x,tank.z,radius,`${color}b5`,`${color}10`);
   return radius;
@@ -1119,7 +1137,7 @@ export class Renderer{
  nuclearCraters(){return (this.game.nuclearCraters||[]).map(crater=>drawNuclearCrater(this,crater));}
  wz10Ground(v,selecting=false){
   for(const plane of v.planes??[])drawWz10Shadow(this,plane);
-  if(!selecting&&v.age>=v.fireEnd)return;
+  if(this.cinema||!selecting&&v.age>=v.fireEnd)return;
   const color=selecting?'#ead18b':TEAM[v.team]||'#e9b66a';
   const width=v.width??WZ10_RULES.DEFAULT_WIDTH,depth=v.depth??WZ10_RULES.DEFAULT_DEPTH;
   this.groundRect(v.x,v.z,width,depth,selecting?'#bd8b3c1c':'#d9b65e22',color);
@@ -1136,6 +1154,7 @@ export class Renderer{
  }
  airstrikeGround(v,selecting=false){
   for(const plane of v.planes||[])drawFactionA10Shadow(this,plane);
+  if(this.cinema)return;
   const cluster=v.attackPattern==='typhoon-cluster';
   const rules=airstrikeTargetRules(v.attackPattern);
   const width=v.width??rules.DEFAULT_WIDTH,depth=v.depth??rules.DEFAULT_DEPTH,warning=(v.delay??0)>0,col=selecting?'#ead18b':TEAM[v.team]||'#e9b66a';
@@ -1352,6 +1371,7 @@ export class Renderer{
   c.restore();
  }
  effect(e){
+  if(e.type==='faultSpark')return faultBurst(this,e);
   if(e.type==='siegeBreak'||e.type==='siegeImpact')return drawSiegeImpact(this,e);
   if(e.type==='pacificSmokeShell'){
    const t=clamp(1-e.life/e.duration,0,1),point=u=>this.project(e.x+(e.target.x-e.x)*u,e.z+(e.target.z-e.z)*u,e.arcHeight*Math.sin(Math.PI*u));
@@ -1545,6 +1565,8 @@ export class Renderer{
   else if(o.kind===5)this.armoredVehicle(o.item);
   else if(o.settled)drawRemains(this,o.item,remainsOpacity(o.item.deadTime,corpseDuration(o.item)));
   else this.unit(o.item);
+  if(o.item.faults)drawFaults(this,o.item);
+  if(o.item.kind==='human')drawPressure(this,o.item);
   if(o.item.bannerGas)drawBannerCoating(this,o.item);
   if(o.item.burning)drawBurningUnit(this,o.item);
   if(this.lights)this.lights.opacity=1;
@@ -1589,7 +1611,7 @@ export class Renderer{
   this.syncNuclearZoom();
   this.clock+=Math.min(.1,dt||0);this.scale=viewportBaseScale(this.width)*this.camera.zoom;
   const hero=this.game.player,{width,depth}=this.worldSize();
-  if(hero&&this.camera.follow!==false&&this.camera.followPlayer!==false){const k=1-Math.exp(-Math.min(.1,dt||.016)*7);this.camera.x+=(hero.x-this.camera.x)*k;this.camera.z+=(hero.z-this.camera.z)*k;}
+  if(hero&&this.camera.follow!==false&&this.camera.followPlayer!==false){const k=1-Math.exp(-Math.min(.1,dt||.016)*(this.cinema?3.9:7));this.camera.x+=(hero.x-this.camera.x)*k;this.camera.z+=(hero.z-this.camera.z)*k;}
   const half=this.width/(this.scale*2);this.camera.x=half>width/2?width/2:clamp(this.camera.x,half,width-half);
   // Leave room to follow the soldier near the field edges in a short viewport.
   const headRoom=hero?.supportRole==='heavy'?150+78*(HEAVY_INFANTRY_HEIGHT_SCALE-1):150;
@@ -1598,13 +1620,13 @@ export class Renderer{
   this.updateShake();
   const c=this.ctx;c.setTransform(1/this.pixelStep,0,0,1/this.pixelStep,0,0);c.imageSmoothingEnabled=false;c.clearRect(0,0,this.width,this.height);this.drawEnvironmentLayer();this.boxes=[];this.armorMuzzles.clear();
   if(!this.assets)return;
-  beginBattleLights(this,hero);
+  beginBattleLights(this,this.replayView?null:hero);
   drawSceneGround(this);drawFittings(this,false);
-  drawFieldGround(this);
+  drawFieldGround(this);debrisBed(this);
   drawBreachGround(this);
   const site=this.game.state?.canalRelay??this.game.state?.facility;
   if(site)drawCanalRelay(this,site);
-  drawStandingOrder(this);
+  if(!this.cinema)drawStandingOrder(this);
   this.nuclearCraters();
   if(this.sceneryKey!==this.game.state||this.sceneryRevision!==this.game.scene?.revision){
    this.sceneryKey=this.game.state;this.sceneryRevision=this.game.scene?.revision;
@@ -1612,7 +1634,7 @@ export class Renderer{
   }
   for(const support of this.game.supports||[]){
    if(support.kind==='banner-mist')drawMistGround(this,support);
-   else if(support.kind==='missile')this.missileGround(support);
+   else if(support.kind==='missile'&&!this.cinema)this.missileGround(support);
    else if(support.kind==='a10')this.airstrikeGround(support);
    else if(support.attackPattern===WZ10_PATTERN)this.wz10Ground(support);
    else if(support.kind==='incendiary')drawFactionIncendiaryShadow(this,support);
@@ -1630,7 +1652,7 @@ export class Renderer{
   collectRemains(this,objects);
   for(const v of this.game.vehicles||[]){
    if(this.graphics&&!this.worldBoundsVisible(v.x,v.z,700,100,-140,280))continue;
-   const opacity=sightOpacity(this.game,v);
+   const opacity=this.replayView?1:sightOpacity(this.game,v);
    if(opacity>0)objects.push({z:v.z,kind:1,item:v,opacity});
   }
   const tower=this.game.state?.signalTower;
@@ -1642,28 +1664,29 @@ export class Renderer{
   for(const u of this.game.units||[]){
    if(u.t90TeamFireMark)this.liveSpotters.push(u);
    if(u.state==='ride'||Number.isFinite(u.wreckVisualAge))continue;
-   const opacity=sightOpacity(this.game,u);
+   const opacity=this.replayView?1:sightOpacity(this.game,u);
    if(opacity<=0)continue;
    const side=u.kind==='tank'?(this.lights.headlights?700:440):165;
    if(this.graphics&&u.monsterVariant!=='overlord'&&!this.worldBoundsVisible(u.x,u.z,side,90,-115,(u.h??0)+300))continue;
    if(u.kind==='tank'||u.monsterVariant==='overlord'){
     if(opacity<1){c.save();c.globalAlpha=opacity;}
     if(u.kind==='tank')this.abramsEscortRadius(u);
-    else drawMonsterBossWarning(this,u);
+    else if(!this.cinema)drawMonsterBossWarning(this,u);
     if(opacity<1)c.restore();
    }
    objects.push({z:u.z,kind:2,item:u,opacity});
   }
   for(const support of this.game.supports||[])if(support.kind==='armor'&&!Number.isFinite(support.wreckVisualAge)){
    if(this.graphics&&!this.worldBoundsVisible(support.x,support.z,this.lights.headlights?700:440,95,-140,280))continue;
-   const opacity=sightOpacity(this.game,support);
+   const opacity=this.replayView?1:sightOpacity(this.game,support);
    if(opacity>0)objects.push({z:support.z,kind:5,item:support,opacity});
   }
   for(const wreck of this.game.armorWrecks||[]){
    if(this.graphics&&!this.worldBoundsVisible(wreck.x,wreck.z,440,165,-195,620))continue;
-   const opacity=sightOpacity(this.game,wreck);
+   const opacity=this.replayView?1:sightOpacity(this.game,wreck);
    if(opacity>0)objects.push({z:wreck.z,kind:wreck.kind==='tank'?2:5,item:wreck,opacity});
   }
+  for(const a of this.game.scene?.verge??[])if(this.worldBoundsVisible(a.x,a.z,185,90,-40,210))objects.push({z:a.z,kind:8,item:a});
   objects.sort((a,b)=>a.z-b.z||a.kind-b.kind||String(a.item.id).localeCompare(String(b.item.id)));
   prepareOcclusion(this,objects);
   this.rankPass=[];
@@ -1683,6 +1706,7 @@ export class Renderer{
    else if(o.kind===4)drawSceneryProp(this,o.item,this.graphics?.motion===false?0:this.clock);
    else if(o.kind===6)this.signalTower(o.item);
    else if(o.kind===7)drawBreachStructure(this,o.item);
+   else if(o.kind===8)drawVerge(this,o.item);
    if(o.item.burning)drawBurningUnit(this,o.item);
   }
   this.liveSpotters=null;
@@ -1696,7 +1720,7 @@ export class Renderer{
    this.effect(e);
    if(e.aceImpact)aceImpact(this,e,projectileContactScreen(this,e));
   }
-  const visibleTeam=playerMistBlind(this.game)?Number(this.game.config.playerTeam):undefined;
+  const visibleTeam=!this.replayView&&playerMistBlind(this.game)?Number(this.game.config.playerTeam):undefined;
   this.aircraftTrails(visibleTeam);
   for(const support of this.game.supports||[]){
    if(visibleTeam!==undefined&&support.team!==visibleTeam)continue;
@@ -1710,6 +1734,8 @@ export class Renderer{
   drawClimate(this);
   drawBattleLights(this);
   drawMistVision(this);
+  if(this.cinema||this.replayView)return;
+  drawSelection(this);
   drawDriverBadges(this);
   // Rank insignia remain legible at night but keep the sprite's exact fog fade.
   drawRankPass(this);

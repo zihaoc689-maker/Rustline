@@ -14,17 +14,25 @@ const {Renderer}=await load('renderer.js');
 const {drawA10CannonImpact}=await load('aircraft-art.js');
 const {drawCannonBlast}=await load('vehicle-art.js');
 
-function armorBattle(){
- const game=new Game({mode:'ArmorConflict',map:10,leftFaction:'US',rightFaction:'Europe',playerTeam:-1,seed:289});
+// Extra CPU fixture: two full custom armies, vehicle calls, debris, smoke
+// and simultaneous support flights. The first two fixtures keep their
+// original fixed seeds and sizes to compare older revisions.
+function armorBattle(stress=false){
+ const game=new Game({mode:'ArmorConflict',map:10,leftFaction:'US',rightFaction:'Europe',playerTeam:-1,seed:289,...(stress?{armyScale:1.5,supplyRate:1.5,weather:'night',supportPlan:{style:'balanced'}}:{})});
  game.state.nextVehicle=[Infinity,Infinity];
  for(const team of [0,1]){
-  while(game.armorConflictInfantryCount(team)<64)game.spawnUnit(team);
+  while(game.armorConflictInfantryCount(team)<(stress?96:64))game.spawnUnit(team);
   const troops=game.units.filter(unit=>unit.team===team&&unit.kind==='human');
   for(const [i,unit] of troops.entries()){
    unit.x=game.width/2+(team?1:-1)*(225+Math.floor(i/16)*145);
    unit.z=game.depth/2+(i%16-7.5)*104;
    game.resolveCover(unit,0,0);
   }
+ }
+ if(stress)for(const team of [0,1]){
+  game.state.support.points[team]=1200;
+  game.requestSupport(team,'armor',{x:game.width/2,z:game.depth/2});
+  game.requestSupport(team,'a10',{x:game.width/2,z:game.depth/2});
  }
  return game;
 }
@@ -59,7 +67,7 @@ function lateHorde(){
 
 function measure(makeScenario){
  const game=makeScenario(),initialUnits=game.units.length,times=[];
- const peaks={projectiles:0,effects:0};
+ const peaks={projectiles:0,effects:0,actors:initialUnits};
  let shots=0;
  for(let frame=0;frame<steps;frame++){
   const started=performance.now();
@@ -67,6 +75,7 @@ function measure(makeScenario){
   times.push(performance.now()-started);
   peaks.projectiles=Math.max(peaks.projectiles,game.bullets.length+game.supports.reduce((n,support)=>n+(support.projectiles?.length??0),0));
   peaks.effects=Math.max(peaks.effects,game.effects.length);
+  peaks.actors=Math.max(peaks.actors,game.combatants().length);
   shots+=game.events.filter(event=>event.type==='shot').length;
   game.events.length=0;
  }
@@ -74,7 +83,7 @@ function measure(makeScenario){
  const percentile=fraction=>Number(times[Math.min(times.length-1,Math.floor(times.length*fraction))].toFixed(3));
  const outcome={kills:game.state.kills,towerHp:game.state.signalTower?.hp,shots,units:game.units.map(unit=>[unit.id,unit.x,unit.z,unit.hp,unit.targetId])};
  return {initialUnits,finalUnits:game.units.length,peaks,shots,p50Ms:percentile(.5),p95Ms:percentile(.95),p99Ms:percentile(.99),
-  totalMs:Number(times.reduce((sum,ms)=>sum+ms,0).toFixed(3)),outcomeSHA256:createHash('sha256').update(JSON.stringify(outcome)).digest('hex')};
+  overFrameBudget:times.filter(t=>t>1000/60).length,totalMs:Number(times.reduce((sum,ms)=>sum+ms,0).toFixed(3)),outcomeSHA256:createHash('sha256').update(JSON.stringify(outcome)).digest('hex')};
 }
 
 async function presentationWork(){
@@ -99,4 +108,7 @@ async function presentationWork(){
  return {normalDrawCommands:paint(1),overviewDrawCommands:paint(.45),reportEvents:shots.length,audioVoices:audio.active};
 }
 
-console.log(JSON.stringify({steps,armorConflict:measure(armorBattle),lateMonster:measure(lateHorde),presentation:await presentationWork()},null,2));
+const stress=process.argv.includes('--stress');
+const results={steps,armorConflict:measure(armorBattle),lateMonster:measure(lateHorde),presentation:await presentationWork()};
+if(stress)results.extendedArmor=measure(()=>armorBattle(true));
+console.log(JSON.stringify(results,null,2));

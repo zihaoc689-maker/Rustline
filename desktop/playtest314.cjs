@@ -77,7 +77,7 @@ async function capture314(){
   damage[faction]=results;
  }
  const errors=__errors.slice();
- const ok=document.title.includes('v3.15')&&cooldowns.join()==='35,60'&&driving&&selected&&released&&reacquired&&
+ const ok=document.title.includes('v3.16')&&cooldowns.join()==='35,60'&&driving&&selected&&released&&reacquired&&
   progress>.35&&held>.60&&held<.62&&truck.x>x-315&&airborne&&landError<.01&&
   Math.abs(Math.hypot(marker.x-origin.x,marker.z-origin.z)-240)<.01&&detonations.join()==='1,1'&&
   Object.values(damage).flat().every(n=>n>0)&&!errors.length;

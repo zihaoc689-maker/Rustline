@@ -1,5 +1,8 @@
+import {recordCall} from './field-record.js';
+import {supportPolicy,orderedSkills,reserveFor,conditionsAt,availableTargets,markStrike} from './support-plan.js';
 import {clamp} from './catalog.js';
-import {BREACH_CALLS,BREACH_RULES} from './game-modes.js';
+import {heavySlotsFor} from './match-options.js';
+import {BREACH_CALLS} from './game-modes.js';
 import {breachInfantry,breachBase,breachSeats,rangeTo} from './breakthrough.js';
 import {factionSupportDefinition} from './faction-support.js';
 import {grantExperience} from './veterancy.js';
@@ -28,7 +31,7 @@ export function breachBlock(g,team,kind){
  if(kind==='tank'&&g.state.breakthrough.line<1)return '突破 A 线后开放';
  const count=INFANTRY_SUPPORT[kind]?.count;
  if(count&&breachSeats(g,team)<count)return g.state.reserves[team]<count?'后备兵力不足':'需要 '+count+' 个步兵空位';
- if(kind==='assault'&&g.units.filter(u=>u.team===team&&u.hp>0&&u.supportRole==='heavy').length+2>BREACH_RULES.HEAVY_CAP)return '需要 2 个重甲兵空位';
+ if(kind==='assault'&&g.units.filter(u=>u.team===team&&u.hp>0&&u.supportRole==='heavy').length+2>heavySlotsFor(g))return '需要 2 个重甲兵空位';
  return '';
 }
 export function breachTargetError(g,team,kind,target){
@@ -53,7 +56,7 @@ function landingPoint(g,point,i,count){
 }
 
 export function requestInfantryCall(g,team,kind,target,account){
- const spec=INFANTRY_SUPPORT[kind],s=g.state.support,b=g.state.breakthrough;
+ const spec=factionSupportDefinition(g,team,kind,INFANTRY_SUPPORT[kind]),s=g.state.support,b=g.state.breakthrough;
  const reason=breachBlock(g,team,kind)||(spec.targeted&&breachTargetError(g,team,kind,target));
  if(reason)return {ok:false,reason};
  if(account.points<spec.cost)return {ok:false,reason:'积分不足'};
@@ -61,12 +64,14 @@ export function requestInfantryCall(g,team,kind,target,account){
  const point=spec.targeted?target:breachBase(g,team);
  const {x,z}=point,id=++g.id;
  s.points[team]-=spec.cost;s.spent[team]+=spec.cost;account.readyAt[kind]=g.time+spec.cooldown;
- const call={id,kind,team,x,z,radius:spec.radius,started:g.time,until:g.time+spec.duration};
+ markStrike(g,team,kind,spec,point);
+ const call={id,kind,team,x,z,radius:spec.radius,started:g.time,until:g.time+spec.duration},supportIds=[];
  if(spec.count){
   for(let i=0;i<spec.count;i++){
    const pos=landingPoint(g,point,i,spec.count);
    const u=g.spawnUnit(team,{x:pos.x,z:pos.z,reinforcement:true,...(kind==='assault'?
     {supportRole:'heavy',weapon:i?'HeavyRPG':'HeavyFlamethrower'}:{})});
+   supportIds.push(u.id);
    if(kind==='veterans')grantExperience(g,u,u.veteran.thresholds[1]);
    if(kind==='paradrop'){u.h=355+i*24;u.parachute=true;}
   }
@@ -82,6 +87,7 @@ export function requestInfantryCall(g,team,kind,target,account){
   if(kind==='mortar'){call.rounds=0;call.next=g.time+1.8;call.impact=mortarPoint(g,call);}
   b.calls.push(call);
  }
+ recordCall(g,call,spec,kind,{affectedUnits:spec.count,supportIds});
  g.emit('supportCalled',{team,kind,cost:spec.cost,x,z,passengers:spec.count});
  return {ok:true,kind,cost:spec.cost,supportId:id,passengers:spec.count};
 }
@@ -93,7 +99,7 @@ function mortarPoint(g,call){
 
 function mortarStrike(g,call){
  const point=call.impact;
- const attacker={...point,team:call.team,reportSupport:'mortar'};
+ const attacker={...point,team:call.team,callId:call.id,reportSupport:'mortar'};
  g.effect('explosion',point,{radius:177,life:.55,duration:.55});
  g.emit('explosion',point);
  for(const u of g.combatants()){
@@ -129,7 +135,7 @@ export function breachCommander(g,catalog){
  for(const team of [0,1]){
   if(g.time<b.nextAI[team])continue;
   b.nextAI[team]=g.time+1.25;
-  const human=team===Number(g.config.playerTeam),reserve=human?Number(g.config.supportReserve)||0:0;
+  const human=team===Number(g.config.playerTeam),policy=supportPolicy(g,human,g.faction?.(team)),reserve=reserveFor(g,policy,human);
   const auto=s.autoEnabled[team];
   const sites=b.active.filter(p=>p.status!=='destroyed');
   const own=g.units.filter(u=>u.team===team&&breachInfantry(u));
@@ -159,14 +165,20 @@ export function breachCommander(g,catalog){
   const saving=!team&&b.line>0&&g.time>260&&(!human||auto.tank)&&g.time>=s.readyAt[0].tank&&
    !s.pending.some(p=>p.team===0&&p.kind==='tank')&&!g.units.some(u=>u.team===0&&u.kind==='tank'&&u.hp>0);
   if(saving)candidates.unshift(['tank',point]);
+  const passes=policy?conditionsAt(g,policy,team,own,foes):()=>true;
+  if(policy){
+   const order=orderedSkills(policy,breachKinds(team),true);
+   if(policy.style!=='balanced')candidates.sort((a,b)=>order.indexOf(a[0])-order.indexOf(b[0]));
+  }
   for(const [kind,target] of candidates){
+   if(!passes(kind)||kind==='mortar'&&!availableTargets(g,team,[target]).length)continue;
    if(b.unlockAt>g.time&&!team&&!['assault','armor','veterans','aid'].includes(kind))continue;
    if(human&&!auto[kind]||g.time<s.readyAt[team][kind])continue;
    if(team&&['veterans','paradrop','assault'].includes(kind)&&own.length>17)continue;
    if(!team&&b.gatherAt!=null&&['aid','paradrop','drone','mortar'].includes(kind))continue;
    if(!team&&kind==='veterans'&&(own.length>=15||b.gatherAt!=null))continue;
-   const cost=INFANTRY_SUPPORT[kind]?.cost??(catalog?factionSupportDefinition(g,team,kind,catalog[kind]).cost:kind==='tank'?500:160);
-   if(saving&&kind==='tank'&&s.points[team]<cost+reserve)break;
+   const cost=INFANTRY_SUPPORT[kind]?factionSupportDefinition(g,team,kind,INFANTRY_SUPPORT[kind]).cost:(catalog?factionSupportDefinition(g,team,kind,catalog[kind]).cost:kind==='tank'?500:160);
+   if((saving&&kind==='tank'||policy?.style==='custom'||policy?.style==='save')&&s.points[team]<cost+reserve)break;
    if(s.points[team]<cost+reserve)continue;
    const result=g.requestSupport(team,kind,target);
    if(!result.ok)continue;

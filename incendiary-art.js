@@ -274,7 +274,8 @@ export function drawBurningZone(r,zone){
  const fade=clamp(life/(assault?1.25:2)),warmup=clamp(age/.36),heightScale=.76+.24*warmup;
  const patchSize=assault?Math.min(radius,truck?472:348):radius;
  const total=assault?(truck?44:21):GROUND_FLAMES;
- const stride=assault?Math.min(3,r.effectParticleStep?.()??1):1;
+ const far=r.massBattle&&age>.66&&distantDetail(r,p);
+ const stride=Math.max(far?2:1,assault?Math.min(3,r.effectParticleStep?.()??1):1);
  const patches=[];
  for(let i=0;i<total;i+=stride){
   const angle=i*2.399963+seed*.026+.73*jitter(seed,100+i);

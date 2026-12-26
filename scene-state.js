@@ -1,3 +1,5 @@
+import {addShelter,roadside,classifyFall} from './field-debris.js';
+import {validScale} from './match-options.js';
 import {easeSky,skyFrame,skySight} from './scene-weather.js';
 import {WEATHER} from './operations.js';
 import {SCENE_RULES as RULES,sceneOptions,themeOf,noise,soilAreas,indoorLeaks,streetFixtures,hordeStage,isBuilding} from './scene-plan.js';
@@ -14,6 +16,8 @@ export function initializeScene(g){
   fixtures:training?[]:streetFixtures(map),soil:training?[]:soilAreas(map),leaks:training?[]:indoorLeaks(map),
   revision:0,ruins:[],collapses:[],pieces:[],structures:[],serial:0,wornGrass:new Map()
  };
+ scene.verge=roadside(g);
+ scene.shootable=[...scene.verge,...scene.fixtures.filter(p=>!p.anchor)];
  // Pick the first different condition once. Skipping a time step has no effect on the sequence.
  if(weatherCycle[scene.weatherIndex]===scene.initial)scene.weatherIndex++;
  if(!training)for(const c of g.covers){
@@ -35,11 +39,11 @@ export function updateSceneClock(g){
  if(!s.options.dayCycle&&!s.options.variableWeather){
   s.sun=g.weather;s.darkness=g.weather==='night'?1:0;s.sunset=g.weather==='dusk'?1:0;return;
  }
- const step=s.options.variableWeather?Math.floor(t/RULES.weatherSeconds):0;
+ const step=s.options.variableWeather?Math.floor(t*validScale(g.config.weatherRate)/RULES.weatherSeconds):0;
  if(step!==s.change){
   const initial=s.options.dayCycle&&!air.includes(s.initial)?'clear':s.initial;
   const condition=i=>i>0?weatherCycle[(s.weatherIndex+i-1)%weatherCycle.length]:initial;
-  s.lastWeather=condition(step-1);s.changedAt=step*RULES.weatherSeconds;s.change=step;
+  s.lastWeather=condition(step-1);s.changedAt=step*RULES.weatherSeconds/validScale(g.config.weatherRate);s.change=step;
   g.weather=condition(step);
  }
  if(s.options.dayCycle){
@@ -76,7 +80,7 @@ const glass=['#b5cfc0','#6c9493','#e8bd76','#44535a'];
 const rock=['#c1b5a0','#807568','#524f48','#ab9a82'];
 const wood=['#d0a367','#765437','#a57951','#c59867'];
 function scatter(g,x,z,h,kind,total){
- const s=g.scene,t=g.time,colors=kind==='crate'||kind==='sign'?wood:kind==='lamp'?glass:rock;
+ const s=g.scene,t=g.time,colors=kind==='crate'||kind==='sign'||kind==='tree'?wood:kind==='lamp'?glass:rock;
  for(let i=0;i<total;i++){
   const n=++s.serial,a=noise(n,11)*Math.PI*2,v=28+noise(n,54)*141;
   if(s.pieces.length>=140)s.pieces.shift();
@@ -88,7 +92,7 @@ function sfx(g,p,kind){
  if(s.lastBreak?.at===g.time&&s.lastBreak.kind==='terrain')return;
  s.lastBreak={at:g.time,x:p.x,z:p.z,kind};
 }
-function breakProp(g,p){
+export function breakProp(g,p){
  if(p.broken)return;
  p.broken=true;p.brokenAt=g.time;
  sfx(g,p,p.kind);
@@ -100,7 +104,9 @@ export function ruinCover(g,o,contact){
  s.ruins.push({x:o.x,z:o.z,w:o.w,d:o.d,type:o.type,kind:o.kind,seed:++s.serial,born:g.time});
  if(o.terrainSolid&&isBuilding(o)){
   const origin=Number.isFinite(contact?.x)?clamp(.5+(contact.x-o.x)/o.w):.25+noise(s.serial,306)*.5;
-  s.collapses.push({building:o,seed:s.serial,born:g.time,origin});
+  const profile=classifyFall(o);
+  s.collapses.push({building:o,profile,seed:s.serial,born:g.time,origin});
+  addShelter(g,o,'rubble');
  }
  s.revision++;
  sfx(g,o,o.type);
@@ -115,6 +121,9 @@ export function damageStructure(g,o,amount,contact,impact=contact){
  }
  if(!(o.structureHP>0)||!g.covers.includes(o))return 0;
  const loss=Math.min(o.structureHP,amount);
+ if(o.terrainSolid&&Number.isFinite(impact?.x)&&!o.fracture){
+  o.fracture={u:clamp((impact.x-o.x)/o.w,-.39,.39),h:clamp((impact.h??36)/(o.h||74),.19,.78)};
+ }
  o.structureHP-=loss;
  o.weathering=Math.max(o.weathering||0,1-o.structureHP/o.structureMax);
  if(o.structureHP===0){
@@ -139,6 +148,9 @@ export function disturbScene(g,type,p,e={}){
  for(const a of s.fixtures){
   if(!a.broken&&Math.abs(a.x-p.x)<r&&Math.hypot(p.x-a.x,p.z-a.z)<r)breakProp(g,a);
  }
+ for(const a of s.verge??[])if(!a.broken&&Math.abs(a.x-p.x)<r&&Math.hypot(a.x-p.x,a.z-p.z)<r){
+  a.lean=Math.sign(a.x-p.x)||a.lean;breakProp(g,a);
+ }
  const strength=clamp((e.radius??130)*4.8,180,1420);
  for(const o of s.structures){
    if(o.structureHP===0||e.coverBlast&&o.structureHP>0)continue;
@@ -155,6 +167,7 @@ export function tickScenery(g){
  const s=g.scene;
  if(!s||g.winner!=null||g.time<(s.nextSweep||0))return;
  s.nextSweep=g.time+.12;
+ if(g.front?.debris?.some(o=>o.until<=g.time))g.front.debris=g.front.debris.filter(o=>o.until>g.time);
  let count=0;
  for(const q of s.pieces)if(q.born+q.life>=g.time)s.pieces[count++]=q;
  s.pieces.length=count;

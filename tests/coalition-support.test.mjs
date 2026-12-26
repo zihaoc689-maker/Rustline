@@ -333,7 +333,14 @@ test('all coalition commanders can order one tank and skip the tank card at thei
  g.state.time=90;updateSupportCommander(g);
  assert.equal(orders().length,3);
  assert.deepEqual(factions.map(faction=>tankSupportCount(g,0,faction)),[1,1,1]);
- assert.deepEqual(g.events.filter(e=>e.type==='supportAI'&&e.kind==='a10').map(e=>e.ownerFaction),['US','Europe']);
+ const strikes=()=>g.events.filter(e=>e.type==='supportAI'&&e.kind==='a10').map(e=>e.ownerFaction);
+ assert.deepEqual(strikes(),['US'],'do not repeat a second airstrike on the same isolated enemy');
+ target(g,2150,620);
+ const eu=account(g,'Europe').slot;
+ g.state.support.ai.plan[eu]=3;g.state.support.ai.nextThink[eu]=g.state.support.ai.nextCall[eu]=93;
+ fund(g,'Europe',500);
+ g.state.time=93;updateSupportCommander(g);
+ assert.deepEqual(strikes(),['US','Europe']);
  assert.equal(account(g).points,500);
 });
 

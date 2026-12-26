@@ -160,6 +160,13 @@ export function supportFaction(game,team,ownerFaction){
 }
 
 export function factionSupportDefinition(game,team,kind,definition,ownerFaction){
+ const card=baseSupportCard(game,team,kind,definition,ownerFaction);
+ const price=Number(game.config?.supportPrice);
+ if(!Number.isFinite(price)||price===1||price<.5||price>2)return card;
+ const cost=Math.round(card.cost*price);
+ return {...card,cost,description:kind==='nuke'?card.description.replace('5000 积分',cost+' 积分'):card.description};
+}
+function baseSupportCard(game,team,kind,definition,ownerFaction){
  if(game.coalition&&kind==='nuke')return {...definition,description:'5000 积分启动 10 秒倒计时。引爆后只留下最远的一只怪物，后续怪物会继续涌入。'};
  const faction=factionForSupport(game,team,ownerFaction),profile=Object.hasOwn(models,faction)?models[faction]:null,name=profile?.[kind];
  const factionKey=profile?.key??'us';

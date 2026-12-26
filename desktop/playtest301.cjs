@@ -76,7 +76,7 @@ async function inspectTroops(){
  s.g.state.time+=HIT_SIGHT_SECONDS+.05;
  seen.push(detectable(s.g,s.enemy));field.contact=seen;
  check(seen.join()==='false,true,false,false','outside normal sight');
- check(/v3\.(?:0[123456789]|1[012345])\b/.test(field.title),'title');
+ check(/v3\.(?:0[123456789]|1[0123456])\b/.test(field.title),'title');
  // Read the actual decoded sheets, including both axes of motion and both armour classes.
  {
   const {INFANTRY_MASK_ANIMATIONS:seq,INFANTRY_MASKS:data}=await import('./infantry-silhouette-data.js');

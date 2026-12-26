@@ -35,7 +35,7 @@ export const isZtz100DefenseShell=round=>round.weapon==='AbramsCannon'||round.we
 function canIntercept(game,tank,round){
  const specialShell=round.weapon==='AbramsCannon'&&(round.penetrating||round.leopardCriticalShot);
  return !specialShell&&!game.usesLegacyFactions&&!game.state.paused&&game.state.winner===null&&active(tank)&&
-  tank.team!==round.team&&!tank.invulnerable&&(tank.h??0)<=100&&tank.ztz100Defense?.charges>0;
+  tank.team!==round.team&&!tank.faults?.aps&&!tank.invulnerable&&(tank.h??0)<=100&&tank.ztz100Defense?.charges>0;
 }
 
 const INTERCEPT_SECONDS=.88;

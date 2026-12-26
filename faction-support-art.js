@@ -121,6 +121,7 @@ export function drawArmorDamageSmoke(r,e){
  const h=e.h+age*(59+seed%7*4);
  const p=r.project(x,z,h),size=(26+seed%13+progress*34)*p.scale;
  if(p.x<-size||p.x>r.width+size||p.y<-size||p.y>r.height+size)return;
+ if(r.massBattle&&age>.38&&overlappingEffect(r,p,15,Math.max(8,size*.52)))return;
  const alpha=.79*(1-progress)**1.22;
  r.ctx.save();
  armorSmokePuff(r,p,size,seed%2?'#272629':'#222426',alpha);

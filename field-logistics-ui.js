@@ -93,6 +93,7 @@ function targetSelect(spec,kind,status,change){
  return select;
 }
 
+import {journal} from './battle-archive.js';
 export function drawLogistics(g,team,owner,{save,place,selection}){
  const a=logisticsAccount(g,team,owner),list=$('lg-list');
  if(!a)return;
@@ -119,7 +120,9 @@ export function drawLogistics(g,team,owner,{save,place,selection}){
   toggle.type='checkbox';toggle.dataset.autoLogistics=key;toggle.checked=a.auto[key];
   toggle.setAttribute('aria-label',spec.label+'自主呼叫');
   toggle.onchange=()=>{
-   if(setAutomaticLogistics(g,team,key,toggle.checked,owner))save();
+   if(setAutomaticLogistics(g,team,key,toggle.checked,owner)){
+    journal(g,'supplyAuto',team,key,toggle.checked,owner);save();
+   }
    toggle.checked=a.auto[key];
   };
   auto.append(toggle,el('span',null,'自主呼叫'));

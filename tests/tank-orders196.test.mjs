@@ -52,7 +52,9 @@ test('Armor Conflict tanks charge, reverse and follow while the order stays acti
 
  game.state.time=3;
  assert.equal(game.issueOrder(leader,'follow'),2);
- assert.equal(far.order,null,'distant tanks stop following their previous order');
+ assert.equal(far.order.kind,'retreat','a local follow must not cancel an order on a different front');
+ assert.equal(far.order.leaderId,infantry.id);
+ assert.equal(far.order.until,2+SUPPORT_RULES.ORDER_DURATION);
  assert.equal(tank.order.leaderId,leader.id);
  assert.equal(tank.order.until,3+SUPPORT_RULES.ORDER_DURATION);
  leader.x+=180;

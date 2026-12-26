@@ -84,7 +84,7 @@ module.exports=async function playtest310(win,folder){
  });
  await snap('hyena');
  banner.exit=exit;
- banner.ok=/v3\.1[012345]/.test(banner.title)&&banner.counts.join()==='8,1'&&banner.hp.join()==='1200,4000'&&
+ banner.ok=/v3\.1[0123456]/.test(banner.title)&&banner.counts.join()==='8,1'&&banner.hp.join()==='1200,4000'&&
   banner.shots===4&&banner.maxError<1e-6&&banner.limits.join()==='4,5'&&banner.depth&&banner.width===1200&&
   banner.blind&&banner.sight===0&&Math.abs(banner.spreadRatio-3.5)<1e-6&&banner.onlyEnemy&&
   exit.observed&&Math.abs(exit.spread-3.5)<1e-6&&exit.expired&&!exit.errors.length;

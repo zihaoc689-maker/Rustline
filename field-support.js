@@ -1,3 +1,4 @@
+import {TEAM_TASKS,TASK_POINTS,queueSquadOrder,escortTarget,orderedFire} from './platoons.js';
 import {mistCanSee} from './banner-rules.js';
 import {rankOf} from './veterancy.js';
 import {distance,clamp} from './catalog.js';
@@ -146,6 +147,7 @@ export function resolveOrderPoint(game,player,kind,point){
 export function orderDestination(game,u){
  const order=u.order;
  if(!order?.point)return null;
+ if(order.fixed)return order.point;
  const large=u.kind!=='human',n=order.slot;
  const radius=large?130+75*Math.sqrt(n):n===0?0:Math.min(200,44*Math.sqrt(n));
  const angle=n*2.4+(large?Math.PI/2:0);
@@ -154,16 +156,27 @@ export function orderDestination(game,u){
 }
 export function issueOrder(game,player,kind,target){
  const armorMode=game.config.mode==='ArmorConflict';
- if(!canCommandUnit(player)||game.state.paused||game.state.winner!==null||!Object.hasOwn(ORDER_LABELS,kind))return 0;
- const directed=POINT_ORDERS.includes(kind);
- const point=directed?resolveOrderPoint(game,player,kind,target):null;
+ const advanced=game.front&&Object.hasOwn(TEAM_TASKS,kind);
+ if(!canCommandUnit(player)||game.state.paused||game.state.winner!==null||!advanced&&!Object.hasOwn(ORDER_LABELS,kind))return 0;
+ const directed=POINT_ORDERS.includes(kind)||TASK_POINTS.includes(kind);
+ const point=kind==='escort'?escortTarget(game,target):directed?resolveOrderPoint(game,player,kind,target):null;
+ const members=game.front&&Array.isArray(target?.ids)?new Set(target.ids):null;
  if(directed&&!point)return 0;
  const source=target?.source&&Number.isFinite(target.source.x)&&Number.isFinite(target.source.z)?{x:target.source.x,z:target.source.z}:player;
  updateFieldSupport(game,0);
  const t=now(game),slots={human:0,tank:0,armor:0},units=game.combatants();
  for(const u of units){
-  if(!canCommandUnit(u)||u.kind==='tank'&&!armorMode||u.team!==player.team||game.coalition&&u.ownerFaction!==player.ownerFaction||u===player||u.player||u.garrisonRole)continue;
-  if(directed&&(distance(u,source)>COMMAND_RADIUS||kind==='rescue'&&(u.kind!=='human'||u.medkits<=0)))continue;
+  if(!canCommandUnit(u)||u.kind==='tank'&&!armorMode&&!members||u.team!==player.team||game.coalition&&u.ownerFaction!==player.ownerFaction||u===player||u.player||u.garrisonRole)continue;
+  if(members&&!members.has(u.id)||!members&&(directed||advanced||target?.source)&&distance(u,source)>COMMAND_RADIUS)continue;
+  if(kind==='rescue'&&(u.kind!=='human'||u.medkits<=0)||kind==='repair'&&u.kind==='human'||kind==='escort'&&u.id===point.targetId)continue;
+  if(game.front){
+   if(!members&&kind==='follow'&&distance(u,player)>SUPPORT_RULES.FOLLOW_RADIUS)continue;
+   if(queueSquadOrder(game,u,{task:kind,leaderId:player.id,selected:!!members,slot:slots[u.kind],unitIndex:slots.human+slots.tank+slots.armor,point:point&&{...point}},!!target?.queue)){
+    slots[u.kind]++;
+    if(kind==='charge'&&infantryTacticsEnabled(game,u))u.fieldCoverNextAt=t;
+   }
+   continue;
+  }
   removeOrder(u);
   if(kind==='follow'&&distance(u,player)>SUPPORT_RULES.FOLLOW_RADIUS)continue;
   if(u.mounted)game.dismount(u);
@@ -230,6 +243,7 @@ function updateOrder(game,u,dt,enemy){
  if(!order||order.until<=t){removeOrder(u);return false;}
  const leader=game.findControllable(order.leaderId);
  if(!leader||leader.hp<=0||leader.state==='death'){removeOrder(u);return false;}
+ if(order.directive&&orderedFire(game,u,dt))return true;
  if(order.point){
   if(order.kind==='focus'){
    const target=game.combatants().find(a=>a.id===order.point.targetId&&a.hp>0&&!['death','ride','wounded'].includes(a.state));

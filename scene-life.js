@@ -281,6 +281,10 @@ export function animateSite(r,o){
  const {x,z,w,d,h,kind}=o,b=z+d/2;
  const poleData=props(r.game).roofs.get(o.id);
  if(poleData&&!r.cutaways?.get(o)?.size)pole(r,poleData,t,q,o);
+ if(o.structureHP===0||o.structureHP>0&&o.structureHP<=o.structureMax*.22){
+  if(q&&t&&r.graphics.smoke)shimmer(r,x+(o.fracture?.u??0)*w,b,h*.48,artSeed(o),t,1.3,true);
+  return;
+ }
  if(kind==='blastFurnace'){
   for(const j of [-1,0,1]){
    const u=x+j*w*.275;

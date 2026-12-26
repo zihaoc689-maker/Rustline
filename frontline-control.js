@@ -70,7 +70,6 @@ export function updateFrontline(game,dt){
 
 // Spread the screen across the existing six lanes. Direct commands, nearby
 // threats, aid, retreat, and the map's own objective take precedence.
-const positions=new WeakMap();
 export function containmentPost(game,u,enemy){
  const line=game.state.frontline;
  if(!line?.warning||u.team===line.team||u.order||u.player||!fit(u))return;
@@ -78,13 +77,13 @@ export function containmentPost(game,u,enemy){
  const R=FRONTLINE_RULES;
  const assaultGroup=Math.floor((line.elapsed+1e-8-R.LOCK)/R.ROTATION)%R.GROUPS;
  if(line.escorted&&u.id%R.GROUPS===assaultGroup)return;
- let post=positions.get(u);
+ let post=u.containmentPost;
  if(!post){
   const forward=.52+(u.id%11)*.011;
   const goal={x:game.width*(u.team?1-forward:forward),
    z:Math.max(65,Math.min(game.depth-65,(u.laneZ??u.z)+((u.id*7)%13-6)*29))};
   post=game.route(u,goal).at(-1);
-  if(post)positions.set(u,post);
+  if(post)u.containmentPost=post;
  }
  return post;
 }

@@ -124,7 +124,7 @@ function blast(game,strike,piece,insideAirstrike){
   game.emit('explosion',{...point,team,weapon:'TyphoonBomblet',kind:'typhoon',support:true,
    supportId:strike.id,planeId,radius,bombletIndex:piece.index,payloadId:piece.payloadId});
  }
- for(const unit of game.combatants?.()||game.units){
+ for(const unit of game.blastCandidates?.(point,radius)||game.combatants?.()||game.units){
   if(unit.team===team||unit.hp<=0||['death','ride'].includes(unit.state)||(unit.h??0)>100||!insideAirstrike(strike,unit)||!airstrikeRearClear(game,team,unit))continue;
   const d=Math.hypot(unit.x-point.x,unit.z-point.z);
   if(d>=radius)continue;

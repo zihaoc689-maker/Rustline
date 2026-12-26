@@ -51,7 +51,11 @@ function weaponActor(tank,slot,key,forward,height){
  return initializeVehicleAim({id:`${tank.id}:${slot}`,supportVehicleId:tank.id,team:tank.team,ownerFaction:tank.ownerFaction,x:tank.x-(slot==='remote'?18:0),z:tank.z,h:0,hp:1,maxHp:1,state:'idle',kind:'human',faction:'Normal',weapon:key,ammo:99999,magSize:99999,cooldown:0,reloadTime:0,radius:28,muzzleForward:forward,muzzleHeight:height,aimX:tank.aimX,aimZ:tank.aimZ,facing:tank.direction},tank);
 }
 
+import {directionFor,reserveShell} from './front-director.js';
+import {suppressionAim} from './platoons.js';
+import {repairModules} from './armor-systems.js';
 export function initializeTank(game,tank,options={}){
+ if(game.front)tank.systemsReady=game.time+4;
  if(game.coalition)tank.ownerFaction=options.ownerFaction??options.faction??tank.ownerFaction??game.config.playerFaction;
  Object.assign(tank,{name:'艾布拉姆斯主战坦克',supportRole:'tank',kind:'tank',faction:'Normal',hp:TANK_RULES.HEALTH,maxHp:TANK_RULES.HEALTH,radius:62,weapon:'AbramsCannon',grenades:0,medkits:0,shield:false,crouched:false,direction:tank.team?-1:1,movementDirection:0,trackDistance:0,cannonShots:0,coaxShots:0,remoteShots:0,lastCannonShotAt:-Infinity,lastCoaxShotAt:-Infinity,lastRemoteShotAt:-Infinity,deployTarget:{x:clamp(options.targetX??game.width/2,62,game.width-62),z:clamp(options.targetZ??tank.z,62,game.depth-62)},deploymentComplete:false});
  tank.cannon=weaponActor(tank,'cannon','AbramsCannon',260,66);
@@ -64,9 +68,7 @@ export function initializeTank(game,tank,options={}){
   tank.name='铁棺';tank.maxHp=tank.hp=BANNER.IRON_HP;
   tank.cannon.explosiveRadius=BANNER.IRON_BLAST;
   tank.cannon.damageMultiplier=.90;
-  Object.defineProperty(tank.cannon,'shotSpreadMultiplier',{
-   get:()=>ironSteadyShotActive(tank)?.8:1,
-  });
+
  }
  if(tank.supportFaction==='wp'){
   tank.maxHp=TANK_RULES.HEALTH*PACIFIC_TANK_RULES.HEALTH_MULTIPLIER;
@@ -84,6 +86,24 @@ export function initializeTank(game,tank,options={}){
   tank.cannon.explosiveRadius=VEHICLE_PASSIVE_RULES.t90MainBlastRadius;
   tank.t90ConfirmedKills=0;
   tank.coax.t90TeamFire=tank.remote.t90TeamFire=true;
+ }
+ if(!game.usesLegacyFactions&&tank.supportFaction==='eu'){
+  tank.leopardCalibrationTime=0;
+  tank.leopardOpeningCriticalPending=false;
+  tank.cannon.tracerStyle='leopardCannon';
+ }
+ tank.stationaryTime=0;
+ bindTankTraits(game,tank);
+ return tank;
+}
+
+// Also used after a structured-clone restore. Keep persistent values such as
+// calibration time, critical-shot readiness, health and veteran stacks intact.
+export function bindTankTraits(game,tank){
+ if(tank.supportFaction===BANNER.KEY){
+  Object.defineProperty(tank.cannon,'shotSpreadMultiplier',{get:()=>ironSteadyShotActive(tank)?.8:1});
+ }
+ if(!game.usesLegacyFactions&&tank.supportFaction==='ru'){
   for(const actor of [tank.cannon,tank.remote])Object.defineProperty(actor,'traverseSpeedMultiplier',{
    get:()=>t90FlexibleTrackingActive(tank)?VEHICLE_PASSIVE_RULES.t90FlexibleTrackingTraverseMultiplier:1,
   });
@@ -98,8 +118,6 @@ export function initializeTank(game,tank,options={}){
   });
  }
  if(!game.usesLegacyFactions&&tank.supportFaction==='eu'){
-  tank.leopardCalibrationTime=0;
-  tank.leopardOpeningCriticalPending=false;
   for(const actor of [tank.cannon,tank.coax,tank.remote]){
    Object.defineProperty(actor,'weaponRangeMultiplier',{
     enumerable:true,
@@ -117,10 +135,7 @@ export function initializeTank(game,tank,options={}){
     return 1;
    }},
   });
-  tank.cannon.tracerStyle='leopardCannon';
  }
- tank.stationaryTime=0;
- return tank;
 }
 
 export function creditT90VeteranProgress(game,sourceId,target){
@@ -407,6 +422,8 @@ function tankReplanDelay(tank,faction,path){
 
 function updateTankRoam(game,tank,enemies,targetOrder,dt,faction){
  if(dt<=0)return;
+ const directed=directionFor(game,tank);
+ if(directed){navigateTank(game,tank,directed,dt);return;}
  const roam=tank.roam??(tank.roam={replanAt:game.time,path:[]});
  if(game.time>=roam.replanAt){
   const styledPath=faction?tankStylePath(game,tank,enemies,{targetOrder}):null;
@@ -421,7 +438,7 @@ function updateTankRoam(game,tank,enemies,targetOrder,dt,faction){
 
 function updateTankOrder(game,tank,station,enemies,targetOrder,dt,faction){
  const {order}=tank;
- if(!freeTankMovement(game)||!order)return false;
+ if(!order||!order.selected&&!freeTankMovement(game))return false;
  const leader=game.findControllable(order.leaderId);
  if(order.until<=game.time||!canCommandUnit(leader)||leader.team!==tank.team){
   tank.order=null;
@@ -539,6 +556,7 @@ export function updateTank(game,tank,dt,input=null){
  }
  const repairStation=nearestSupplyStation(game,tank);
  const atRepairStation=repairStation&&tank.h<=1&&distance(tank,repairStation)<=repairRadius;
+ repairModules(game,tank,dt,atRepairStation);
  const repairMultiplier=faction==='us'?VEHICLE_PASSIVE_RULES.abramsRepairMultiplier:1;
  if(dt>0&&atRepairStation&&tank.hp<tank.maxHp){
   tank.hp=Math.min(tank.maxHp,tank.hp+stationRepairTime(game,repairStation,dt)*TANK_RULES.REPAIR_HP_PER_SECOND*repairMultiplier);
@@ -588,8 +606,13 @@ export function updateTank(game,tank,dt,input=null){
    ({aim,cannonTrigger,coaxTrigger,remote}=selectTankAiFire(game,tank,enemies,{faction,canFireMain,repairRouteActive,targetOrder,dt:cannonDt}));
   }
  }
+ if(!disabled&&!input&&tank.order?.directive==='suppress'){
+  aim=suppressionAim(game,tank);cannonTrigger=distance(tank,aim)<=weaponRange(tank.cannon,WEAPONS.AbramsCannon);coaxTrigger=distance(tank,aim)<WEAPONS.AbramsCoax.range;
+ }
  const mainTarget=input?aim:armoredFiringPoint(aim)??infantryFiringPoint(game,tank.cannon,aim)??aim;
+ const previousShot=game.bullets.at(-1);
  const mainAxis=fireMount(game,tank,'cannon',mainTarget,cannonTrigger,dt,null,cannonDt);
+ if(!input&&game.bullets.at(-1)!==previousShot)reserveShell(game,tank,aim,game.bullets.at(-1));
  advanceTankMuzzleSmoke(game,tank);
  fireMount(game,tank,'coax',mainTarget,coaxTrigger&&!!mainTarget,dt,mainAxis);
  fireMount(game,tank,'remote',armoredFiringPoint(remote)??infantryFiringPoint(game,tank.remote,remote)??remote,!!remote,dt);

@@ -215,13 +215,13 @@ function impact(game,s,p){
   game.effect('cannonExplosion',point,{radius:p.radius,life:.55,duration:.55,team:s.team,kind:'a10',sourceId:s.id});
   game.effect('cameraShake',point,{life:.16,duration:.16,strength:3,startedAt:game.time,sourceId:s.id});
   game.emit('explosion',{...point,team:s.team,weapon:p.weapon,kind:'a10',support:true,supportId:s.id,planeId:p.planeId,radius:p.radius});
-  for(const u of game.combatants?.()||game.units){if(!live(u)||u.team===s.team||(u.h??0)>100||!insideAirstrike(s,u)||!airstrikeRearClear(game,s.team,u))continue;const d=Math.hypot(u.x-point.x,u.z-point.z);if(d<=p.radius)game.hit(u,damageAgainst(p,u)*(1-d/p.radius),{attacker,kind:'blast',knockback:.45});}
+  for(const u of game.blastCandidates?.(point,p.radius)||game.combatants?.()||game.units){if(!live(u)||u.team===s.team||(u.h??0)>100||!insideAirstrike(s,u)||!airstrikeRearClear(game,s.team,u))continue;const d=Math.hypot(u.x-point.x,u.z-point.z);if(d<=p.radius)game.hit(u,damageAgainst(p,u)*(1-d/p.radius),{attacker,kind:'blast',knockback:.45});}
   damageAirstrikeCover(game,point,p.radius,p.damage,attacker,{within:cover=>insideAirstrike(s,cover)});
  }else{
   const {CANNON_SPLASH_RADIUS:radius,CANNON_SPLASH_MULTIPLIER:multiplier}=A10_RULES;
   const targets=[];
   let target,directContact,directDistance=Infinity;
-  for(const u of game.combatants?.()||game.units){
+  for(const u of game.blastCandidates?.(point,radius,true)||game.combatants?.()||game.units){
    if(u.team===s.team||!stand(u))continue;
    const isArmor=armored(u),isMonster=u.kind==='monster';
    if(!isArmor&&!isMonster&&(Math.abs(u.x-point.x)>=radius||Math.abs(u.z-point.z)>=radius))continue;

@@ -2,11 +2,14 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import vm from 'node:vm';
+import {population} from '../match-options.js';
+import {STRATEGIES} from '../support-plan.js';
+import {journal} from '../battle-archive.js';
 import {Game} from '../engine.js';
 import {breachCatalog,breachTargetError,breachBlock,INFANTRY_SUPPORT} from '../breakthrough-support.js';
 import {infantrySummary} from '../breakthrough-ui.js';
 import {BANNER,bannerMist,bannerWall} from '../banner-rules.js';
-import {ARMOR_CONFLICT_RULES,allowsTacticalSupport} from '../game-modes.js';
+import {ARMOR_CONFLICT_RULES,BREACH_RULES,allowsTacticalSupport} from '../game-modes.js';
 import {ABRAMS_PENETRATOR_RULES,TANK_TARGET_DAMAGE,BULLET_SPEEDS,BURNING_ARMOR_SPREAD_MULTIPLIER} from '../ballistics.js';
 import {WEAPONS} from '../arsenal.js';
 import {SUPPORTS,SUPPORT_POINT_VALUES,SUPPORT_KILL_POINT_VALUES,STEEL_FLOOD_RULES,MISSILE_RULES,BRADLEY_RULES,BRADLEY_MISSILE_RULES,NUCLEAR_RULES,INCENDIARY_RULES,airstrikeTargetRearClear,normalizeIncendiaryTarget,setAutomaticSupport,supportAccount,supportCooldownSeconds,tankSupportLimit,tankSupportCount,tankSupportCallSize,armorVehiclesPerCall,armorSupportLimit,armorSupportCount,armorSupportCallSize,heavySupportLimit,heavySupportCount} from '../tactical-support.js';
@@ -45,7 +48,7 @@ function scene(points,leftFaction='US',config={}){
  const game=new Game({mode:'Battle',playerTeam:0,seed:133,leftFaction,...config}),nodes=new Map(),calls=[],messages=[],events=[];
  game.state.support.points[supportAccount(game,0).slot]=points;game.state.paused=true;
  const original=game.requestSupport.bind(game);game.requestSupport=(...args)=>{calls.push(args);return original(...args);};
- const context={game,BANNER,bannerMist,bannerWall,breachCatalog,breachTargetError,breachBlock,INFANTRY_SUPPORT,infantrySummary,lightGain,config:{...game.config},savePreferences(){context.saved=JSON.parse(JSON.stringify(context.config));},ARMOR_CONFLICT_RULES,allowsTacticalSupport,armorVehiclesPerCall,armorSupportLimit,armorSupportCount,armorSupportCallSize,SUPPORTS,SUPPORT_POINT_VALUES,SUPPORT_KILL_POINT_VALUES,STEEL_FLOOD_RULES,ABRAMS_PENETRATOR_RULES,TANK_TARGET_DAMAGE,BULLET_SPEEDS,WEAPONS,FACTIONS,MISSILE_RULES,BRADLEY_RULES,BRADLEY_MISSILE_RULES,NUCLEAR_RULES,INCENDIARY_RULES,normalizeIncendiaryTarget,A10_RULES,TYPHOON_RULES,RAFALE_RULES,THERMOBARIC_RULES,TANK_RULES,tankStationRepairRadius,nuclearFlashAlpha,heavySupportLimit,tankSupportLimit,tankSupportCount,tankSupportCallSize,supportCooldownSeconds,setAutomaticSupport,supportAccount,factionSupportDefinition,supportFaction,VEHICLE_PASSIVE_RULES,COALITION_ARMOR_ROUTE,
+ const context={game,population,BREACH_RULES,controlsFor:text=>text,STRATEGIES,journal,office:{remember(){}},BANNER,bannerMist,bannerWall,breachCatalog,breachTargetError,breachBlock,INFANTRY_SUPPORT,infantrySummary,lightGain,config:{...game.config},savePreferences(){context.saved=JSON.parse(JSON.stringify(context.config));},ARMOR_CONFLICT_RULES,allowsTacticalSupport,armorVehiclesPerCall,armorSupportLimit,armorSupportCount,armorSupportCallSize,SUPPORTS,SUPPORT_POINT_VALUES,SUPPORT_KILL_POINT_VALUES,STEEL_FLOOD_RULES,ABRAMS_PENETRATOR_RULES,TANK_TARGET_DAMAGE,BULLET_SPEEDS,WEAPONS,FACTIONS,MISSILE_RULES,BRADLEY_RULES,BRADLEY_MISSILE_RULES,NUCLEAR_RULES,INCENDIARY_RULES,normalizeIncendiaryTarget,A10_RULES,TYPHOON_RULES,RAFALE_RULES,THERMOBARIC_RULES,TANK_RULES,tankStationRepairRadius,nuclearFlashAlpha,heavySupportLimit,tankSupportLimit,tankSupportCount,tankSupportCallSize,supportCooldownSeconds,setAutomaticSupport,supportAccount,factionSupportDefinition,supportFaction,VEHICLE_PASSIVE_RULES,COALITION_ARMOR_ROUTE,
   BATTLE_RULES,heavySupportCount,supportTeam:()=>0,supportTarget:null,supportSelection:null,renderer:{supportTarget:null},lastSupportPoints:0,
   coalitionFaction:()=>game.coalition?game.config.playerFaction:undefined,label:item=>item?.label||item?.name||'',
   document:{createElement:tag=>new Element(tag)},$:selector=>{if(!nodes.has(selector))nodes.set(selector,new Element('div'));return nodes.get(selector);},supportIcon:()=>{},
@@ -471,4 +474,18 @@ test('zero-cooldown nuclear purchases never enter the cooldown-ready reminder de
 test('battle events sync priority voices and use the current audio listener',()=>{
  const calls=[],events=[{type:'nuclearArmed',team:1,supportId:7}],game={player:{team:0}};const context={game,SUPPORTS,speed:3,supportTeam:()=>0,coalitionFaction:()=>undefined,audio:{updateVoices(g,speed){calls.push(['voices',g,speed]);},handle(...args){calls.push(['events',...args]);}}};vm.createContext(context);vm.runInContext(section('function handleBattleEvents(events){','\nfunction drawSupportNotices(stamp){'),context);context.handleBattleEvents(events);
  assert.deepEqual(calls,[['voices',game,3],['events',events]]);
+});
+
+test('Breakthrough call, deployment and menu share the selected roster and rounded heavy limit',()=>{
+ for(const [armyScale,cap,limit] of [[.75,27,3],[1,36,4],[1.25,45,5],[1.5,54,6]]){
+  const {game:g,context,nodes}=scene(2000,'Europe',{mode:'Breakthrough',armyScale});
+  assert.equal(population(g),cap);assert.equal(heavySupportLimit(g),limit);
+  const blue=g.units.filter(u=>u.team===0&&u.hp>0);
+  blue.forEach((u,i)=>{u.supportRole=i<limit-2?'heavy':undefined;});
+  assert.equal(breachBlock(g,0,'assault'),'');
+  blue[limit-2].supportRole='heavy';
+  assert.match(breachBlock(g,0,'assault'),/2 个重甲兵空位/);
+  context.drawSupport();
+  assert.ok(nodes.get('#support-feedback').textContent.includes(' / '+cap+'　重甲兵 '+(limit-1)+' / '+limit+'　'));
+ }
 });

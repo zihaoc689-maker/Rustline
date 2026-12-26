@@ -1,4 +1,5 @@
 // Shared, pixel-pitched cloud stamps. All variation is independent of the combat RNG.
+import {distantDetail} from './battle-lighting.js';
 import {noise} from './scene-plan.js';
 import {clamp01} from './scene-draw.js';
 
@@ -98,12 +99,13 @@ export function drawSmokeScreen(r,zone){
  if(r.worldBoundsVisible&&!r.worldBoundsVisible(x,z,R*1.48,R*1.42,-.32*R,170+.46*R))return 0;
  const {age,thinning,opacity,spread}=phase;
  const c=r.ctx,alpha=c.globalAlpha*opacity;
- const detail=Math.max(0,(r.graphics?.smoke??2)-(r.detailDrop||0));
+ const far=r.massBattle&&distantDetail(r,r.project(x,z));
+ const detail=far?0:Math.max(0,(r.graphics?.smoke??2)-(r.detailDrop||0));
  const clock=r.graphics?.motion===false?0:age;
  const seed=(Math.round(x)*37+Math.round(z)*59+Math.round(zone.startedAt*10))|0;
  c.save();
  c.imageSmoothingEnabled=false;
- if(r.game.time<zone.endsAt){
+ if(!r.cinema&&r.game.time<zone.endsAt){
   c.globalAlpha=alpha*.33;
   r.groundRing(x,z,R,'#b5d0d4','#26394448');
  }

@@ -1,4 +1,4 @@
-import {isAce} from './veterancy.js';
+import {isAce,grantExperience} from './veterancy.js';
 import {distance} from './catalog.js';
 import {hasUpgrade,income,sample} from './operations.js';
 
@@ -24,6 +24,25 @@ export function coalitionProtection(game,target){
  const allied=u=>u.team===0&&u.ownerFaction&&target.ownerFaction!==u.ownerFaction&&present(u)&&near(u,target,240);
  return game.units.some(allied)||game.supports.some(u=>u.persistentArmor&&allied(u));
 }
+export function dutyCredit(g,u,kind,quantity){
+ if(!g.front||!u||u.kind!=='human'||!(quantity>0))return;
+ const values={aid:40,repairs:120,sandbags:400,ammunition:.55,relay:1,rescues:.125,assists:.25};
+ const work=u.service??={};
+ work[kind]=(work[kind]??0)+quantity;
+ work.balance=(work.balance??0)+quantity/values[kind];
+ const xp=Math.floor(work.balance);
+ if(xp){work.balance-=xp;work.earned=(work.earned??0)+xp;grantExperience(g,u,xp);}
+ if(u.veteran)u.veteran.service=work;
+}
+export function ammoSupplier(game,u){
+ return game.units.find(a=>a!==u&&a.duty==='ammo'&&a.team===u.team&&present(a)&&near(a,u,180));
+}
+export function completeAmmoAssist(g,u){
+ if(!u.ammoSource)return;
+ const a=g.units.find(s=>s.id===u.ammoSource.id);
+ if(a&&present(a))dutyCredit(g,a,'ammunition',u.ammoSource.portion);
+ delete u.ammoSource;
+}
 function restore(u,amount){
  u.hp=Math.min(u.maxHp,u.hp+amount);
 }
@@ -48,23 +67,33 @@ export function updateDuties(game,dt){
  for(const slot of radio){
   if(slot<0)continue;
   clocks[slot]+=seconds;
-  if(clocks[slot]>=5-1e-8){clocks[slot]-=5;income(game,slot,2,'radio');}
+  if(clocks[slot]>=5-1e-8){
+   clocks[slot]-=5;income(game,slot,2,'radio');
+   const staff=humans.filter(u=>u.duty==='radio'&&(game.coalition?game.coalitionFactions.indexOf(u.ownerFaction):u.team)===slot);
+   for(const a of staff)dutyCredit(game,a,'relay',2/staff.length);
+  }
  }
  for(const u of humans){
   if(u.hp>=u.maxHp)continue;
   if(medical&&u.team===0&&!(u.veteran?.role==='infantry'&&isAce(u))&&game.time-(u.lastInjury??0)>=5)restore(u,u.maxHp*.02*seconds);
-  if(medics.some(a=>u!==a&&u.team===a.team&&near(u,a,145))){
+  const provider=medics.find(a=>u!==a&&u.team===a.team&&near(u,a,145));
+  if(provider){
+   dutyCredit(game,provider,'aid',Math.min(u.maxHp-u.hp,10*seconds));
    restore(u,10*seconds);u.treatedUntil=game.time+.3;
   }
  }
  if(engineers.length){
   for(const c of game.covers){
-   if(c.type==='sandbag'&&c.hp>0&&c.hp<c.maxHp&&engineers.some(a=>a.team===c.team&&near(a,c,165))){
+   if(c.type==='sandbag'&&c.hp>0&&c.hp<c.maxHp){
+    const helper=engineers.find(a=>a.team===c.team&&near(a,c,165));if(!helper)continue;
+    dutyCredit(game,helper,'sandbags',Math.min(c.maxHp-c.hp,100*seconds));
     restore(c,100*seconds);c.mendingUntil=game.time+.3;
    }
   }
   for(const list of [game.units,game.supports])for(const u of list){
-   if(u.kind!=='tank'&&!u.persistentArmor||!present(u)||u.hp>=u.maxHp||!engineers.some(a=>a.team===u.team&&near(a,u,165)))continue;
+   if(u.kind!=='tank'&&!u.persistentArmor||!present(u)||u.hp>=u.maxHp&&!u.faults)continue;
+   const helper=engineers.find(a=>a.team===u.team&&near(a,u,165));if(!helper)continue;
+   dutyCredit(game,helper,'repairs',Math.min(u.maxHp-u.hp,36*seconds));
    restore(u,36*seconds);u.mendingUntil=game.time+.3;
   }
  }

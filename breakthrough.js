@@ -4,7 +4,8 @@ import {grantExperience} from './veterancy.js';
 
 export const lineName=line=>['A 线','B 线','指挥中心'][line];
 export const breachInfantry=u=>u?.kind==='human'&&u.hp>0&&!['wounded','death','ride'].includes(u.state);
-export const breachSeats=(g,team)=>Math.max(0,Math.min(R.CAP-g.armorConflictInfantryCount(team),g.state.reserves[team]));
+import {population,pace,heavySlotsFor} from './match-options.js';
+export const breachSeats=(g,team)=>Math.max(0,Math.min(population(g)-g.armorConflictInfantryCount(team),g.state.reserves[team]));
 export const rangeTo=(u,p)=>Math.hypot(u.x-p.x,u.z-p.z);
 
 export function initBreakthrough(g){
@@ -12,7 +13,7 @@ export function initBreakthrough(g){
  s.reserves=[R.RESERVES,Infinity];
  const sites=g.map.breakthrough.sites.map(p=>({...p,status:p.line?'locked':'open',work:0,operator:null,fuseAt:null,plants:0,defuses:0}));
  s.breakthrough={line:0,sites,active:sites.slice(0,2),endAt:R.TIME,unlockAt:0,cleared:0,overtime:false,
-  events:[],calls:[],nextPlan:0,nextSupply:[13,20],nextAI:[.9,7],planted:0,disarmed:0,
+  events:[],calls:[],nextPlan:0,nextSupply:[pace(g,13),pace(g,20)],nextAI:[.9,7],planted:0,disarmed:0,
   byTeam:[{actions:0,rescues:0,received:0},{actions:0,rescues:0,received:0}]};
 }
 
@@ -106,7 +107,7 @@ export function reinforceBreach(g){
   if(open<1)continue;
   const alive=g.units.filter(u=>u.team===team&&breachInfantry(u)).length;
   const n=Math.min(open,team?alive<12?10:5:alive<12?11:7);
-  if(g.dispatchVehicle(team,n))b.nextSupply[team]=g.time+(team?(b.line?19:25):39);
+  if(g.dispatchVehicle(team,n))b.nextSupply[team]=g.time+pace(g,team?(b.line?19:25):39);
  }
 }
 
@@ -182,14 +183,14 @@ function blast(g,p){
  // A line change calls up fresh defenders at the next command post. Existing
  // survivors, riders and casualties still occupy their normal roster slots.
  const reinforcements=Math.min(b.line===2?R.CAP:29,breachSeats(g,1));
- const heavySlots=R.HEAVY_CAP-g.units.filter(u=>u.team===1&&u.hp>0&&u.supportRole==='heavy').length;
+ const heavySlots=heavySlotsFor(g)-g.units.filter(u=>u.team===1&&u.hp>0&&u.supportRole==='heavy').length;
  for(let i=0;i<reinforcements;i++){
   const p=b.active[i%2]??b.active[0];
   g.spawnUnit(1,{x:p.x+(b.line===2?415:316)+Math.floor(i/8)*72,z:p.z+(Math.floor(i/2)%4-1.5)*101+(b.line===2?(i%2?255:-255):0),reinforcement:true,
    ...(i<Math.min(b.line===2?4:2,heavySlots)?{supportRole:'heavy',weapon:b.line===2&&i>=2?'HeavyFlamethrower':'HeavyRPG'}:{})});
  }
  b.byTeam[1].received+=reinforcements;
- b.nextSupply=[g.time+10,g.time+R.REGROUP];b.focusAt=0;b.reliefReady=0;
+ b.nextSupply=[g.time+pace(g,10),g.time+pace(g,R.REGROUP)];b.focusAt=0;b.reliefReady=0;
  // Each new command post opens with a budget for counter-battery fire.
  const s=g.state.support;
  if(b.line===2){

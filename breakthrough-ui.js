@@ -55,7 +55,7 @@ export function infantryIcon(canvas,kind){
 
 const $=id=>document.getElementById(id);
 const countdown=seconds=>String(Math.floor(seconds/60)).padStart(2,'0')+':'+String(seconds%60).padStart(2,'0');
-export function renderBreachHud(g,visible){
+export function renderBreachHud(g,visible,controls=s=>s){
  const b=g.state.breakthrough,strip=$('breach-strip'),action=$('breach-action');
  strip.hidden=!(b&&visible);action.hidden=true;
  if(!b)return;
@@ -88,12 +88,12 @@ export function renderBreachHud(g,visible){
  if(!u||u.kind!=='human'||u.hp<=0||u.state==='wounded'||u.mounted||u.parachute)return;
  const p=workableSite(g,u);
  if(!b.active.some(p=>p.status!=='destroyed'))return;
- $('movement-hint').textContent='靠近目标按住 F '+(u.team?'拆弹':'安放炸药')+' · 长按 Q 下令';
+ $('movement-hint').textContent=controls('靠近目标按住 F '+(u.team?'拆弹':'安放炸药')+' · 长按 Q 下令');
  if(!p)return;
  action.hidden=false;
  const teammate=p.operator!=null&&p.operator!==u.id;
  const label=u.team?'拆除炸药':'安放炸药',total=u.team?R.DEFUSE:R.PLANT;
  action.firstElementChild.textContent=p.id+'  '+p.name;
- action.children[1].textContent=teammate?'掩护队友'+label:(p.operator===u.id?'保持按住 F':'按住 F')+'  '+label+'  '+Math.max(0,total-p.work).toFixed(1)+' 秒';
+ action.children[1].textContent=teammate?'掩护队友'+label:controls(p.operator===u.id?'保持按住 F':'按住 F')+'  '+label+'  '+Math.max(0,total-p.work).toFixed(1)+' 秒';
  action.style.setProperty('--work',Math.min(100,p.work/total*100)+'%');
 }

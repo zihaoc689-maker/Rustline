@@ -129,12 +129,14 @@ export function depotArt(r,o,col){
  }
  movingFlag(r,x-dir*63,z,97,-dir,39,23,col,12*dir);
  stamp(r,x-dir*81,z,57,code,hi,15);
+ if(r.cinema)return;
  const boost=o.boostUntil>g.time&&g.state.winner===null;
  const top=r.project(x,z,109),tw=boost?Math.max(118*s,95):Math.max(83*s,68);
  r.rect(top.x-tw/2,top.y-10,tw,20,'#10252ceb');r.rect(top.x-tw/2,top.y-10,3,20,col);
  const c=r.ctx;c.save();c.textAlign='center';c.textBaseline='middle';
  c.fillStyle=boost?'#89ffc2':active?led:'#f0ecd3';c.font='bold '+Math.max(10,Math.floor(13*s))+'px "Microsoft YaHei",sans-serif';
- c.fillText(boost?'抢修 +50% · F':active?'维修中 · F':'补给 · F',r.snap(top.x+2),r.snap(top.y));c.restore();
+ const label=boost?'抢修 +50% · F':active?'维修中 · F':'补给 · F';
+ c.fillText(r.controlsFor?.(label)??label,r.snap(top.x+2),r.snap(top.y));c.restore();
  if(boost)r.rect(top.x-tw/2,top.y+10,tw*Math.min(1,(o.boostUntil-g.time)/15),2,'#89ffc2');
 }
 

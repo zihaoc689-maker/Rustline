@@ -87,7 +87,7 @@ module.exports=async function playtest312(win,folder){
  });
  await capture('vulnerability');
  const {blast:b,mist:m}=data;
- data.ok=data.title.includes('v3.15')&&data.count===8&&data.braced&&data.airborne===8&&data.lengths[0]>1&&data.lengths[1]>3&&
+ data.ok=data.title.includes('v3.16')&&data.count===8&&data.braced&&data.airborne===8&&data.lengths[0]>1&&data.lengths[1]>3&&
   b.parts===36&&b.truckFire===8&&b.reports===1&&b.impact>7000&&b.friendlySafe&&b.enemyBurns&&
   m.shown&&m.gone&&m.ratio===2&&m.restored===1&&m.friendSafe&&m.hyena===1.2&&!m.errors.length;
  report.banner312=data;report.ok=report.ok&&data.ok;return report;

@@ -158,10 +158,44 @@ function freeGoal(game,u,target,walls,padding,margin){
  }
  return best;
 }
+// A visibility search can test thousands of edges. Keep their rectangles
+// uniform and reuse the geometry label, even on mixed maps. Evaluate
+// occupancy on every query, including a seat vacated earlier this tick.
+const routingMaps=new WeakMap();
+function routingGeometry(game,team){
+ let teams=routingMaps.get(game);
+ if(!teams)routingMaps.set(game,teams=[]);
+ let list=teams[team],count=0,changed=!list;
+ const covers=game.covers;
+ for(let i=0;i<covers.length;i++){
+  const c=covers[i];
+  if(!game.blocksCoverFor(c,team))continue;
+  const r=list?.[count];
+  if(!r||c.id!==r.id||c.x!==r.x||c.z!==r.z||c.w!==r.w||c.d!==r.d){
+   if(!changed)list=list.slice(0,count);
+   (list??=[]).push({id:c.id,x:c.x,z:c.z,w:c.w,d:c.d});changed=true;
+  }
+  count++;
+ }
+ if(changed||list.length!==count){
+  if(!changed)list=list.slice(0,count);
+  teams[team]=list??[];
+ }
+ return teams[team];
+}
+const geometryLabels=new WeakMap();
 function graphFor(game,walls,padding,margin){
- const signature=[padding,margin.x,margin.z,game.width,game.depth,...walls.map(c=>`${c.id}:${c.x},${c.z},${c.w},${c.d}`)].join('|');
+ let label=geometryLabels.get(walls);
+ if(!label){
+  label=walls.map(c=>`${c.id}:${c.x},${c.z},${c.w},${c.d}`).join('|');
+  geometryLabels.set(walls,label);
+ }
+ const signature=[padding,margin.x,margin.z,game.width,game.depth,label].join('|');
  const cache=game._navigationGraphs??(game._navigationGraphs=new Map()),stats=game.navigationStats??(game.navigationStats={queries:0,builds:0,hits:0});
- if(cache.has(signature)){stats.hits++;return cache.get(signature);}
+ // A restored game retains the order and shared routes, not the large
+ // visibility graphs. Materialize their geometry on the first query.
+ const saved=cache.get(signature);
+ if(saved?.nodes){stats.hits++;return saved;}
  const nodes=[],seen=new Set();
  for(const c of walls)for(const x of [c.x-c.w/2-padding-3,c.x+c.w/2+padding+3])for(const z of [c.z-c.d/2-padding-3,c.z+c.d/2+padding+3]){
   const key=x+':'+z;if(seen.has(key)||!insideField(game,{x,z},margin)||walls.some(w=>contains({x,z},w,padding)))continue;
@@ -174,7 +208,8 @@ function graphFor(game,walls,padding,margin){
  const graph={nodes,edges,goalLinks:new Map(),unreachable:new WeakMap()};stats.builds++;stats.nodes=nodes.length;stats.edges=edgeCount;
  // Occupied cover can change collision geometry during a match. Bound the
  // cache while retaining common team/radius configurations and recent seats.
- if(cache.size>=16)cache.delete(cache.keys().next().value);cache.set(signature,graph);return graph;
+ if(saved?.approaches)graph.approaches=saved.approaches;
+ if(!saved&&cache.size>=16)cache.delete(cache.keys().next().value);cache.set(signature,graph);return graph;
 }
 
 /** Exact rectangle navigation with visibility edges shared by matching bodies. */
@@ -183,7 +218,7 @@ export function routeGround(game,u,target){
  // A route remains clear if the driver reverses or faces the other way at a bend.
  const footprint=groundVehicleClearance(u),radius=footprint?0:u.radius||18;
  const margin=footprint?{x:footprint.x,z:footprint.z}:{x:radius,z:radius};
- const obstacles=game.covers.filter(c=>game.blocksCoverFor(c,u.team));
+ const obstacles=routingGeometry(game,u.team);
  const walls=footprint?expandedWalls(obstacles,margin):obstacles,padding=radius+8;
  const stats=game.navigationStats??(game.navigationStats={queries:0,builds:0,hits:0});stats.queries++;
  const goal=freeGoal(game,u,target,walls,padding,margin);if(!goal)return [];
@@ -219,7 +254,10 @@ export function routeGround(game,u,target){
   if(goalLinks.size>=32)goalLinks.delete(goalLinks.keys().next().value);
   goalLinks.set(goalKey,toGoal);
  }
- const costs=new Float64Array(n),prev=new Int32Array(n),closed=new Uint8Array(n);costs.fill(Infinity);prev.fill(-2);
+ // Scratch arrays are query-local to this synchronous search. Results
+ // contain only immutable waypoints; later searches cannot overwrite them.
+ const {costs,prev,closed}=graph.scratch??={costs:new Float64Array(n),prev:new Int32Array(n),closed:new Uint8Array(n)};
+ costs.fill(Infinity);prev.fill(-2);closed.fill(0);
  for(let i=0;i<n;i++){
   if(segmentClear(u,nodes[i],walls,padding,radius,true)){costs[i]=distance(u,nodes[i]);prev[i]=-1;}
  }

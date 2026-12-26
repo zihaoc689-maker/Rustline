@@ -1,0 +1,178 @@
+/* 3.16. Extensions to the iron/ember interface. */
+.ops-links{display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin-bottom:-8px}
+.ops-links button{color:#e9eff1;border-color:#617985;background:#12232ee8;padding:9px 13px}
+.ops-links #enter-hq{border-left:3px solid var(--amber)}
+.ops-links small{color:#b6cad4;font-size:12px;margin-left:6px;font-weight:400}
+#continue-battle{color:var(--good);border-color:#6da18b}
+#support-plan{border:1px solid #866b4b;background:#3b3026;color:#ffce86}
+#field-hub{width:min(980px,94vw);height:min(726px,91dvh);overflow:hidden;padding:24px 28px}
+#field-hub[open]{display:grid;grid-template-rows:auto auto minmax(0,1fr);gap:15px}
+#field-hub::backdrop{background:#020b14b8;backdrop-filter:blur(4px)}
+#field-hub header,#field-hub .office-row{display:flex;align-items:center;justify-content:space-between;gap:15px}
+#field-hub header{background:none;padding:0;box-shadow:none;border:none;height:auto}
+#office-mode{font:600 11px var(--mono);color:var(--amber);letter-spacing:2px}
+#office-notice{color:var(--good);margin-left:auto;font-size:13px}
+#office-title{font-size:24px;letter-spacing:2px;margin:1px 0 0}
+#office-tabs{display:flex;border-bottom:1px solid #455768;gap:18px}
+#office-tabs button{padding:8px 16px;border-radius:0;font-size:15px;background:none;border:none;border-bottom:3px solid transparent;color:#a5bbc8}
+#office-tabs button[aria-pressed=true]{border-bottom-color:var(--amber);color:var(--amber)}
+#office-tabs button:hover{color:#ecf4f6}
+#office-body{min-height:0;overflow:auto;overscroll-behavior:contain;padding:1px 7px 12px 1px}
+#office-body h3{font-size:16px;letter-spacing:.7px;margin:8px 0;color:#fff1d3}
+#office-body p{margin:8px 0 16px;font-size:13px;line-height:1.7;color:#abc2cc}
+#office-body small,#office-body td em,#office-body b em{font:12px/1.6 var(--mono),"Microsoft YaHei UI",sans-serif;color:#93adb8}
+#office-body select{width:auto;min-width:122px;height:34px;font-size:13px}
+#office-body button{padding:7px 13px}
+#office-body button[aria-pressed=true],#squad-panel button[aria-pressed=true]{color:var(--amber);background:#3d3025;border-color:#be8e52}
+#office-body #watch-full,.archive-cards button:not(:disabled){background:#ecb36a;border-color:#ffcc83;color:#171d22}
+#office-body #watch-full:hover,.archive-cards button:not(:disabled):hover{background:#ffd18c}
+#office-body :is(.archive-cards,.key-matrix,.career-numbers,.medal-list,.plan-list,.honor-line){display:grid;gap:11px;margin:14px 0 19px;grid-template-columns:repeat(3,minmax(0,1fr))}
+#office-body :is(.archive-cards,.key-matrix){grid-template-columns:repeat(2,minmax(0,1fr))}
+#office-body .career-numbers{grid-template-columns:repeat(4,minmax(0,1fr))}
+#office-body :is(.archive-cards,.career-numbers) section,#office-body article,.plan-list button{
+ position:relative;display:flex;flex-direction:column;align-items:flex-start;text-align:left;background:linear-gradient(120deg,#203545,#172632);border:1px solid #415668;border-radius:5px;padding:14px;gap:4px
+}
+#office-body .archive-cards section{padding:23px;gap:10px;border-top:3px solid #78c7de}
+#office-body .archive-cards section+section{border-top-color:#92d7ab}
+#office-body .archive-cards h3{font-size:22px;margin:5px 0}
+#office-body .archive-cards button{align-self:stretch;padding:11px 18px}
+#office-body .key-matrix{gap:8px 16px;grid-template-columns:repeat(3,minmax(0,1fr))}
+#office-body .key-matrix button{display:flex;justify-content:space-between;align-items:center;padding:10px 14px;color:#d6e5ed;font-weight:500}
+#office-body .key-matrix kbd{min-width:38px;text-align:center}
+.career-numbers b{font-size:19px;color:#fcf1db}
+#office-body .medal-list article{display:grid;grid-template-columns:40px 1fr;gap:10px;background:#142330;border-color:#2f4453;color:#adc2cb}
+#office-body .medal-list article.unlocked{border-color:#9c7c50;background:linear-gradient(125deg,#392e22,#172633);color:#ffe4b1}
+.medal-list article i{font:700 18px/40px var(--mono);text-align:center;display:block;height:46px;clip-path:polygon(2% 4%,98% 4%,98% 73%,50% 99%,2% 73%);background:#304759;color:#9db6c7;border-top:4px solid #587185}
+.medal-list article.unlocked i{background:#ffbe60;border-color:#ffe9b4;color:#593414}
+#office-body article span,.plan-list button span,.load-shift span{display:block;margin-top:4px;font-size:12px;line-height:1.55;font-weight:400;color:#adc3ce}
+.rule-list section,.load-shift{padding:19px 15px;display:flex;gap:12px;align-items:center;border-bottom:1px solid #3a4e5f}
+.rule-list section{justify-content:space-between}
+.rule-list section label{color:#ffedd6;font-weight:700}
+.rule-list section div{display:flex;gap:5px}
+.rule-list small{display:block;margin-top:4px}
+.rule-list section button{font:600 14px var(--mono);min-width:64px}
+.load-shift{cursor:pointer;color:var(--good)}
+.load-shift input{width:18px;height:18px}
+#office-body .plan-list button{padding:12px 16px;gap:0}
+.plan-list b{font-size:14px}
+.plan-order>div,.time-events button{display:flex;align-items:center;gap:10px;border-bottom:1px solid var(--rule);padding:6px;background:none}
+.plan-order>div i,.time-events time{color:#94b8c8;font:14px var(--mono)}
+.plan-order>div span,.time-events button span{margin-left:auto;font-size:12px;color:#a8c2cf}
+.plan-order button{font:16px/1 var(--mono)}
+.time-events button{width:100%;border-width:0 0 1px;border-radius:0;padding:11px;gap:21px}
+.time-events i{font-style:normal}
+#office-body table{width:100%;border-collapse:collapse;text-align:right;font:13px/1.6 var(--mono),"Microsoft YaHei",sans-serif}
+#office-body table :is(td,th){padding:7px;border-bottom:1px solid #304453;white-space:nowrap}
+#office-body table th{background:#1f3240;position:sticky;top:0;color:#b2c5ce}
+#office-body table tr:nth-child(even) td{background:#1d2f3b7d}
+#office-body table th button{background:none;border:none;padding:3px 5px}
+#office-body table :is(td,th):first-child{text-align:left}
+#office-body table tbody tr:hover td{background:#394955}
+#office-body .honor-line{margin:9px 0 15px}
+#office-body .honor-line article{padding:10px 14px;border-top:2px solid #839aab;gap:0}
+#office-body .honor-line article b{font-size:16px;color:#fff0d5}
+.graph-tabs button{margin-right:6px}
+#chart-readout{color:#dbcdb9;font:14px var(--mono)}
+#chart-readout strong{color:var(--blue)}
+#office-body #chart-readout em{color:var(--orange);font:inherit}
+#front-chart,#chart-time{display:block;width:100%;margin:4px auto;cursor:ew-resize;touch-action:none}
+#chart-time{width:94%;margin:3px 1% 6px 5%}
+#lane-history{display:grid;gap:4px}
+#lane-history>div{display:grid;align-items:center;grid-template-columns:45px 45px 1fr 45px;gap:6px;font:13px var(--mono)}
+#lane-history i{background:var(--orange);height:6px}
+#lane-history em{height:6px;display:block;background:var(--blue)}
+#lane-history span:first-of-type{text-align:right;color:var(--blue)}
+#lane-history span:last-of-type{color:var(--orange)}
+/* Field command */
+#war-map{max-height:96dvh;padding:18px 21px}
+#war-map .ops-heading{margin-bottom:12px}
+#war-map .strategy-layout{grid-template-columns:minmax(0,1fr) clamp(295px,24vw,345px)}
+#war-map .strategy-data{padding:12px 14px;min-height:285px;height:min(55vh,35vw,572px)}
+#war-map #map-board{max-height:min(52vh,35vw)}
+#war-map .strategy-map{justify-content:center}
+#war-map .map-key{margin-top:8px;gap:4px 14px}
+#war-map .lane{grid-template-columns:28px 30px 1fr 30px 28px 44px}
+#war-map .lane small{color:#d4c8a6;text-align:right;font:12px var(--mono)}
+#war-map #lane-bars{margin-bottom:5px;padding-bottom:9px}
+#front-convoy{font-size:12px;color:#90d4bb;margin:3px 0 11px}
+#armor-roster>div{grid-template-columns:minmax(0,1fr) 54px 33px 40px;align-items:center;gap:5px}
+#armor-roster button{font-size:12px;line-height:1.5;padding:1px 3px;text-align:center;min-height:0}
+#armor-roster button.find-armor{border:none;background:none;text-overflow:ellipsis;white-space:nowrap;overflow:hidden;text-align:left}
+#armor-roster button.find-armor:hover{text-decoration:underline}
+#armor-roster button.take-armor{color:var(--good)}
+#war-map .strategy-actions{display:grid;gap:9px;grid-template-columns:auto 1fr;margin-top:11px;padding-top:11px}
+#squad-panel{display:grid;grid-template-columns:repeat(5,1fr);gap:5px;align-items:center}
+#squad-n{font-size:12px;min-width:62px;color:var(--good);text-align:center}
+#war-map #map-orders{display:grid;grid-template-columns:repeat(7,1fr);gap:5px}
+#war-map :is(#squad-panel,#map-orders) button{padding:7px 3px;min-height:0;font-size:13px}
+.cmd-hints{grid-column:1/-1;display:flex;align-items:center;justify-content:space-between}
+.cmd-hints small{font-size:12px;color:#a4bbc8}
+#war-map #map-hint{color:#ffdc9c;text-align:left}
+#drag-squad{position:absolute;pointer-events:none;z-index:9;border:1px solid #a2f6cf;background:#78dcbe26}
+#command-hud,#loss-note,#field-feedback{position:absolute;z-index:7;pointer-events:none;font-size:12px}
+#command-hud{bottom:51px;left:13px;display:flex;flex-direction:column;gap:4px;align-items:flex-start}
+#arena:has(#fps-meter:not([hidden]):not(:empty)) #command-hud{bottom:91px}
+#armor-health,#team-summary,#loss-note{padding:6px 10px;color:#e6eceb;border:1px solid #507080;border-left:3px solid #82d9ce;border-radius:3px;background:#101c26e6}
+#armor-health{display:flex;gap:9px;align-items:center}
+#armor-health svg{width:81px;height:40px;fill:#88dac0;stroke:#0d1b24;stroke-width:1.5}
+#armor-health svg .steel{fill:#516875}
+#armor-health svg .red{fill:#ff7448}
+#armor-health span,#armor-health b{display:block}
+#armor-health .failed{color:#ffae74}
+#armor-health i{display:block;background:#4d3637;height:3px}
+#armor-health em{display:block;height:100%;background:#ffb366}
+#team-summary b{color:#a2f1cf}
+#loss-note{top:27%;left:14px;border-left-color:#fa9265;min-width:180px;padding:10px 12px}
+#loss-note>div{display:flex;gap:14px;justify-content:space-between;margin:4px 0}
+#loss-note strong{color:#ff9969}
+#loss-note small{color:#afc2cc}
+#field-feedback{bottom:6%;left:50%;transform:translateX(-50%);display:grid;justify-items:center;gap:3px}
+#field-feedback span{color:#e7f1f4;background:#0c1923de;text-shadow:0 1px #06121d;letter-spacing:.4px;border-radius:3px;padding:3px 12px;animation:fieldIn .15s ease-out}
+#field-feedback .warn{color:#ff9869}
+#field-feedback .good{color:var(--good)}
+#field-feedback .gold{color:#ffdb8b}
+@keyframes fieldIn{from{opacity:0;transform:translateY(3px)}}
+/* Camera-only presentation */
+body:is(.cinematic,.replaying) #arena{position:fixed;inset:0;border:none;z-index:9;width:100vw;height:100dvh}
+body:is(.cinematic,.replaying) #arena>:not(#battle),
+body:is(.cinematic,.replaying)>:is(header,footer,#nuclear-countdown),
+body.cinematic #replay-console{display:none!important}
+#replay-console{position:fixed;z-index:12;inset:0;pointer-events:none}
+.replay-rail,.replay-top{position:absolute;display:flex;align-items:center;gap:13px;pointer-events:auto;border:1px solid #61778688;border-radius:4px;padding:8px 13px;background:#0e1c27ed;box-shadow:0 2px 16px #00111a66}
+.replay-top{top:16px;left:16px;right:16px}
+.replay-top b{font-size:16px;color:var(--amber)}
+.replay-top span{color:#a7bec8;font-size:12px}
+#replay-status{margin-right:auto;color:var(--good)}
+.replay-rail{bottom:20px;left:50%;transform:translateX(-50%);width:min(90vw,980px)}
+#replay-clock{font:14px var(--mono);min-width:101px}
+#replay-console button{font-size:13px;padding:6px 11px;white-space:nowrap}
+#replay-seek{flex:1;min-width:75px;cursor:pointer}
+#replay-speed{width:85px;height:34px}
+@media(max-height:790px),(max-width:1150px){
+ #field-hub{padding:15px 20px;gap:10px}
+ #war-map{padding:11px 15px}
+ #war-map .strategy-actions{padding-top:8px;margin-top:8px}
+ #war-map .strategy-data{padding:8px 10px}
+ #war-map .strategy-data h3{margin-bottom:6px;font-size:13px}
+ #war-map #lane-bars{gap:5px}
+ #objective-note{font-size:11px;line-height:1.55;padding-top:6px}
+ #war-map :is(#squad-panel,#map-orders) button{padding:6px 3px;font-size:12px}
+ .ops-links button{padding:8px 10px;font-size:12px}
+ .ops-links small{display:none}
+ #support-plan{padding:7px 10px;font-size:12px}
+}
+@media(max-width:975px){
+ #war-map .strategy-layout{grid-template-columns:minmax(0,1fr) 264px}
+ #war-map .strategy-actions{grid-template-columns:1fr}
+ #squad-panel{grid-template-columns:repeat(10,1fr)}
+ .cmd-hints small,.replay-top span:last-of-type{display:none}
+ #office-body .key-matrix,#office-body .medal-list{grid-template-columns:repeat(2,minmax(0,1fr))}
+ .rule-list section{align-items:flex-start;flex-direction:column}
+}
+
+/* Keep the whole manual index visible with long translated key labels. */
+#guide-tabs{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:6px}
+#guide-tabs button{padding:6px 2px;min-height:32px}
+#guide-text>div>b{overflow-wrap:anywhere}
+@media(max-width:760px){#guide-tabs{grid-template-columns:repeat(4,minmax(0,1fr))}}
+@media(max-width:540px){#guide-tabs{grid-template-columns:repeat(3,minmax(0,1fr))}}

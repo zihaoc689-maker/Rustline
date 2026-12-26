@@ -30,7 +30,8 @@ export function fallingFacade(c,img,data,fall,age,shear,wallHeight){
   if(!opacity)continue;
   const split=clamp01((age-.018)*10);
   const x=pitch*i-cx,dx=(u-.5)*(split*4+drop*23)+(noise(k,5)-.5)*drop*39;
-  const tilt=(noise(k,7)-.5)*drop*.36;
+  const tilt=fall.profile==='stack'?(fall.origin<.5?1:-1)*drop*.34:
+   (noise(k,7)-.5)*drop*(fall.profile==='light'?.84:fall.profile==='plant'?.16:.36);
   const sink=wallHeight*drop*(.75+noise(k,20)*.19);
   c.save();
   c.globalAlpha*=opacity;

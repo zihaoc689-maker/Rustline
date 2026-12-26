@@ -114,7 +114,7 @@ export function detonateBannerAssault(game,u){
  }
  const point={x,z,h:truck?43:Math.max(24,(u.h||0)+24)};
  delete u.pounce;
- const attacker={team,x,z,ownerFaction,hostileOnly:true,reportSupport:truck?'truckBlast':'runnerBlast'};
+ const attacker={team,x,z,ownerFaction,callId:id,hostileOnly:true,reportSupport:truck?'truckBlast':'runnerBlast'};
  const duration=truck?3.1:1.4;
  game.effect('explosion',point,{kind:'banner',truck:!!truck,sourceId:id,facing:u.direction||u.facing,team,radius:r.radius,duration,life:duration});
  game.effect('cameraShake',point,{duration:.42,life:.42,strength:truck?14:7,maxPixels:truck?14:7,sourceId:id,startedAt:game.time});
@@ -325,7 +325,7 @@ export function advanceBannerMist(game,s){
    let ticks=0;
    while(coat.nextPulse<=now+1e-8&&coat.nextPulse<coat.until-1e-8){ticks++;coat.nextPulse+=gas.step;}
    if(ticks){
-    const attacker={team:s.team,x:s.x,z:s.z,ownerFaction:s.ownerFaction,reportSupport:'bannerMist'};
+    const attacker={team:s.team,x:s.x,z:s.z,ownerFaction:s.ownerFaction,callId:s.id,reportSupport:'bannerMist'};
     game.hit(u,gas.damage*ticks,{attacker,kind:'mist'});
    }
   }

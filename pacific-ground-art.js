@@ -227,6 +227,7 @@ function paintZtz100Gun(c,pose,root,art,extent,heightScale,pedestal){
  return {root,muzzle:{...tip,originalAsset:true,sharedBore:true},angle,physicalMuzzle:tip,connected:true,visible:true};
 }
 
+import {throwTurret} from './front-art.js';
 export function drawPacificGroundArtwork(r,v,model,cannon,coax,roof,dead){
  const source=r.assets?.pacificVehicleSources?.[model];
  if(!source)return null;
@@ -265,6 +266,7 @@ export function drawPacificGroundArtwork(r,v,model,cannon,coax,roof,dead){
    if(damaged)paintDamage(c,profile,'hull',damageVisual);
   });
   if(tilt)c.restore();
+  const detached=throwTurret(r,v,pose);
   const axialScale=Math.hypot(muzzle.x-pivot.x,muzzle.y-pivot.y)/(sprite.pivot[0]-sprite.tip[0]);
   const [gx,gy,gw,gh]=profile.gunLayer,barrelX=gx-sprite.pivot[0],barrelY=gy-sprite.pivot[1];
   c.save();c.translate(pivot.x,pivot.y);c.rotate(angle+(dead?turretFacing*.09:0));
@@ -283,6 +285,7 @@ export function drawPacificGroundArtwork(r,v,model,cannon,coax,roof,dead){
    c.drawImage(parts.turret,0,0);
    if(damaged)paintDamage(c,profile,'turret',damageVisual);
   });
+  if(detached)c.restore();
   const a=transformPoint(anchor,sprite,hullFacing,zoom,[left,top]);
   const b=transformPoint(anchor,sprite,hullFacing,zoom,[right,bottom]);
   art={originalAsset:true,visualBounds:{x:Math.min(a.x,b.x),y:a.y,w:Math.abs(a.x-b.x),h:b.y-a.y}};
@@ -296,7 +299,7 @@ export function drawPacificGroundArtwork(r,v,model,cannon,coax,roof,dead){
  if(dead&&layers){
   damageVisual.brokenGuns+=2;
   const root=roof?.boreScreenOrigin;
-  if(root)paintMark(c,root.x,root.y+3*pose.scale,pose.scale*1.3,rippedPanel);
+  if(root&&(!v.turretEjected||r.game.time<v.cookoffAt))paintMark(c,root.x,root.y+3*pose.scale,pose.scale*1.3,rippedPanel);
   return {...result,mainBarrel,mainBarrelConnected:true,visibleCoaxialBarrel:false};
  }
  const coaxialBarrel=coax?.coaxScreenRoot&&layers?paintZtz100Gun(c,coax,coax.coaxScreenRoot,coaxArt,16,1.12):

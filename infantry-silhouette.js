@@ -1,3 +1,4 @@
+import {proneFrame} from './prone-art.js';
 import {runnerDiveFrame} from './runner-dive.js';
 import {HEAVY_INFANTRY_HEIGHT_SCALE,HEAVY_INFANTRY_WIDTH_SCALE} from './battle-rules.js';
 import {INFANTRY_ANIMATION_FPS,INFANTRY_GAIT_TRAVEL,INFANTRY_MASK_ANIMATIONS,INFANTRY_MASKS,INFANTRY_THROW} from './infantry-silhouette-data.js';
@@ -100,7 +101,8 @@ export function advanceInfantryGait(u,dx,dz){
  if(Math.abs(dx)>travel*.12)u.gaitFacing=Math.sign(dx);
  else u.gaitFacing??=u.facing||1;
  const phase=u.gaitPhase??((u.id&1)*.5+(u.variation??0)/40);
- const next=phase+travel/stride;
+ const step=u.limping&&u.hp>0?1+.35*Math.cos(phase*2*Math.PI):u.sprinting?1.17:1;
+ const next=phase+travel*step/stride;
  u.gaitPhase=next-Math.floor(next);
 }
 
@@ -125,7 +127,7 @@ function animatedHands(u,faction,weapon,gameTime,mapDepth,facing){
  // Express the aim angle in the soldier's local presentation plane. Camera
  // movement does not change collision; rendering uses the same body frame.
  const x=u.x??0,z=u.z??0,h=u.h??0,aimZ=u.aimZ??z;
- const pivotHeight=(23-(u.crouched&&!u.moving?7:0))*INFANTRY_SPRITE_SCALE*
+ const pivotHeight=(u.prone?9:23-(u.crouched&&!u.moving?7:0))*INFANTRY_SPRITE_SCALE*
   (u.supportRole==='heavy'&&!u.mounted?HEAVY_INFANTRY_HEIGHT_SCALE:1);
  const basePerspective=groundPerspective(z,mapDepth),targetPerspective=groundPerspective(aimZ,mapDepth);
  const vertical=(aimZ-z)*.68+(h+pivotHeight)*basePerspective-65*targetPerspective;
@@ -170,7 +172,8 @@ export function infantrySpritePose(u,gameTime=0,teamFaction,mapDepth=1140,includ
  // mask recover together. Mounted and downed figures stay at their anchors.
  const flinch=!dead&&!u.mounted&&u.state!=='wounded'&&u.startledUntil>gameTime?
   Math.sin(Math.min(1,(u.startledUntil-gameTime)/.28)*Math.PI)*.074:0;
- const scaleY=INFANTRY_SPRITE_SCALE*(heavy?HEAVY_INFANTRY_HEIGHT_SCALE:1)*(1-flinch);
+ const limp=u.limping&&!dead&&stepping&&!u.prone?.065*Math.max(0,Math.sin((u.gaitPhase??0)*Math.PI*2)):0;
+ const scaleY=INFANTRY_SPRITE_SCALE*(heavy?HEAVY_INFANTRY_HEIGHT_SCALE:1)*(1-flinch-limp);
  const bodyKey=heavyKey||`${faction}/Body`;
  if(u.casualty&&(dead||u.state==='wounded')){
   if(INFANTRY_MASK_ANIMATIONS[bodyKey]?.fall)return casualtyPose(u,bodyKey,gameTime,scaleX,scaleY,dead);
@@ -193,6 +196,11 @@ export function infantrySpritePose(u,gameTime=0,teamFaction,mapDepth=1140,includ
      scaleX,scaleY:height,facing:look,footFacing:feet,
     silhouette:maskFrame(bodyKey,pose,time,1,amount)};
   }
+ }
+ if(u.prone&&!dead&&u.state!=='wounded'&&!u.mounted){
+  const prone=proneFrame(u);
+  return {key,anim:'prone',bodyAnim:'prone',time,rate,layered:true,heavyKey,scaleX,scaleY,facing:aimFacing,footFacing,prone,silhouette:prone.mask,
+   layers:includeHands?animatedHands(u,faction,weapon,gameTime,mapDepth,aimFacing):undefined};
  }
  const silhouette=maskFrame(maskKey,anim,time,rate,progress);
  return {key,anim,bodyAnim,time,rate,progress,layered,heavyKey,scaleX,scaleY,facing,footFacing,silhouette,

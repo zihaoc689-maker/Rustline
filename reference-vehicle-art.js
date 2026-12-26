@@ -337,6 +337,7 @@ export function drawRedTruck(r,v,dead,health){
   y:p.y+(t-sprite.origin[1])*zoom,w:(right-l)*zoom,h:(b-t)*zoom}};
 }
 
+import {throwTurret} from './front-art.js';
 export function drawReferenceGroundArtwork(r,v,model,cannon,coax,roof,dead,health){
  const sprite=REFERENCE_GROUND_SPRITES[model],source=r.assets.referenceGroundSources[model],c=r.ctx;
  const image=fineGroundVehicleImage(source,sprite.scale,!!sprite.rightFacingWidth);
@@ -371,6 +372,7 @@ export function drawReferenceGroundArtwork(r,v,model,cannon,coax,roof,dead,healt
   drawHyenaMount(c,art.mount,cannon,zoom);
   if(damaged)inSource(c,turretAnchor,sprite,turretFacing,zoom,()=>scars(c,sprite.damage?.turret,damageVisual));
  }else if(art&&!art.wreckMount){
+  const detached=throwTurret(r,v,ground);
   barrel(c,art.cannon,{layer:sprite.gunLayer,pivot:sprite.pivot},cannon,zoom,dead);
   if(dead)damageVisual.brokenGuns++;
   inSource(c,turretAnchor,sprite,turretFacing,zoom,()=>{
@@ -378,6 +380,7 @@ export function drawReferenceGroundArtwork(r,v,model,cannon,coax,roof,dead,healt
    if(art.roof&&!roof)c.drawImage(art.roof,sprite.roof.layer[0],sprite.roof.layer[1]);
    if(damaged)scars(c,sprite.damage?.turret,damageVisual);
   });
+  if(detached)c.restore();
  }else if(damaged&&!sprite.articulatedGun){
   inSource(c,turretAnchor,sprite,turretFacing,zoom,()=>scars(c,sprite.damage?.turret,damageVisual));
  }

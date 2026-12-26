@@ -6,7 +6,7 @@ export const EXPERIENCE=Object.freeze({infantry:20,heavy:60,armor:100,tank:200,r
 export const THRESHOLDS=Object.freeze({
  infantry:[0,20,60,120],heavy:[0,40,100,160],armor:[0,100,240,480],tank:[0,200,400,700],
 });
-const models={us:['布莱德利','艾布拉姆斯'],ru:['BMPT','T-90M'],eu:['CV90','豹 2'],wp:['ZBL','ZTZ100']};
+const models={us:['布莱德利','艾布拉姆斯'],ru:['BMPT','T-90M'],eu:['CV90','豹 2'],wp:['ZBL','ZTZ100'],bb:['鬣狗','铁棺']};
 const base=Object.freeze({damage:1,protection:1,rate:0,spread:1,reload:1,speed:1,traverse:1,disable:1,launch:1});
 function ranks(rows){
  return [base,...rows.map(([damage,reduction,rate,spread,speed,reload=0,traverse=0,disable=0,launch=0])=>Object.freeze({

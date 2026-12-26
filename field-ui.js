@@ -12,6 +12,7 @@ const labels={
  weather:['天气特效','关闭','简化','完整'],
  fps:['帧率上限','30','60','90','120','不限制'],
 };
+import {journal} from './battle-archive.js';
 export function setupGraphics(r,preferences,save){
  const state=r.graphics=graphicsSettings(preferences.graphics);
  const saveChanges=()=>{preferences.graphics={...state};r.detailDrop=0;$('#fps-meter').hidden=!state.meter;save();};
@@ -78,6 +79,7 @@ export function growthDialog(game,toast){
  dialog.addEventListener('cancel',e=>e.preventDefault());
  function take(key){
   if(!dialog.open||!chooseGrowth(game,key))return;
+  journal(game,'growth',key);
   dialog.close();game.state.paused=false;toast('联军强化 · '+UPGRADES[key].name+' 已生效');
  }
  function open(){

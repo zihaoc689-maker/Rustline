@@ -1,5 +1,5 @@
 import {monsterProfile} from './monster-horde.js';
-import {MONSTER_BOSS_MAX_HORIZONTAL_REACH,monsterBossSpritePose} from './monster-boss-art.js';
+import {MONSTER_BOSS_ART_BOUNDS,MONSTER_BOSS_MAX_HORIZONTAL_REACH,monsterBossSpritePose} from './monster-boss-art.js';
 import {LEGACY_MONSTER_ANIMATION_FPS,LEGACY_MONSTER_MASKS,MONSTER_MASKS,MONSTER_VARIANT_MASKS} from './monster-silhouette-data.js';
 
 const MONSTER_ATLAS_VARIANTS=['walker','runner','brute','titan'];
@@ -9,6 +9,18 @@ const MONSTER_ATLAS_ANIMATIONS={
 };
 export const MONSTER_SPRITE_SCALE=1.94;
 const LEGACY_MONSTER_SCALE=2.65;
+// Conservative extents for a cheap rejection before posing any limbs.
+// Generated from every atlas frame, with both directions included.
+const extents=(masks,scale)=>({
+ side:Math.max(...masks.map(m=>Math.max(-m.left,m.right)))*scale,
+ top:Math.max(...masks.map(m=>-m.top))*scale,bottom:Math.max(...masks.map(m=>m.bottom))*scale
+});
+const variantBounds=extents(MONSTER_VARIANT_MASKS.map(i=>MONSTER_MASKS[i]),MONSTER_SPRITE_SCALE);
+const originalBounds=extents(MONSTER_MASKS,LEGACY_MONSTER_SCALE);
+export function monsterFrameBounds(u){
+ if(u.monsterVariant==='overlord')return MONSTER_BOSS_ART_BOUNDS;
+ return MONSTER_ATLAS_VARIANTS.includes(u.monsterVariant)?variantBounds:originalBounds;
+}
 const clamp01=value=>Math.max(0,Math.min(1,value));
 const frameIndex=(anim,time,gait,progress,count,fps)=>{
  if(Number.isFinite(progress))return Math.min(count-1,Math.floor(clamp01(progress)*count));

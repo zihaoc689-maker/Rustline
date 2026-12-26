@@ -1,5 +1,6 @@
 // Field Logistics has its own cooldowns, decisions and accounting detail. The
 // support ledger remains the single source of truth for unspent combat points.
+import {population} from './match-options.js';
 import {BATTLE_RULES,COALITION_INFANTRY_CAP} from './battle-rules.js';
 import {breachKinds,INFANTRY_SUPPORT} from './breakthrough-support.js';
 import {ARMOR_CONFLICT_RULES,BREACH_RULES} from './game-modes.js';
@@ -99,8 +100,8 @@ function defenseChoices(g,a){
 }
 
 function openSeats(g,a){
- if(g.coalition)return Math.max(0,COALITION_INFANTRY_CAP-g.coalitionCount(a.owner));
- const free=g.state.breakthrough?BREACH_RULES.CAP-g.armorConflictInfantryCount(a.team):g.config.mode==='ArmorConflict'?ARMOR_CONFLICT_RULES.INFANTRY_CAP-g.armorConflictInfantryCount(a.team):
+ if(g.coalition)return Math.max(0,population(g)-g.coalitionCount(a.owner));
+ const free=g.state.breakthrough?population(g)-g.armorConflictInfantryCount(a.team):g.config.mode==='ArmorConflict'?population(g)-g.armorConflictInfantryCount(a.team):
   BATTLE_RULES.BATTLE_CAP-g.units.filter(u=>u.team===a.team&&u.hp>0&&!u.steelFlood).length;
  return Math.max(0,Math.min(free,g.state.reserves[a.team]));
 }

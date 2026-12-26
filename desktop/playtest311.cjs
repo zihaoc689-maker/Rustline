@@ -90,7 +90,7 @@ module.exports=async function playtest311(win,folder){
    credits:g.state.kills[1]-initial,errors:__errors.slice()};
  });
  await capture('interception');
- field.ok=field.title.includes('v3.15')&&field.count>=3&&field.air&&field.before&&field.count===field.landed.impacts&&field.landed.onlyEnemy&&
+ field.ok=field.title.includes('v3.16')&&field.count>=3&&field.air&&field.before&&field.count===field.landed.impacts&&field.landed.onlyEnemy&&
   field.pickup.range===1500&&field.pickup.streaks>=2&&field.pickup.wreckGuns===0&&field.intercept.radii.join()==='800,420'&&
   field.intercept.interceptions===2&&field.intercept.credits===2&&!field.intercept.errors.length;
  report.banner311=field;report.ok=report.ok&&field.ok;return report;
