@@ -58,7 +58,8 @@ module.exports=async function verifyLogisticsAndSignals(win,folder){
   const off=!$(toggle).checked&&!g.state.logistics.accounts[0].auto.rush;
   key('KeyB');
   const switched=$('#support-menu').dataset.desk==='support'&&!$('#support-cards').hidden&&g.state.paused;
-  const independent=$('#logistics-reserve-control').hidden&&!$('#support-reserve-control').hidden&&$('#reserve').value==='0';
+  // The first deployment in playtest290 saved 500 for this commander.
+  const independent=$('#logistics-reserve-control').hidden&&!$('#support-reserve-control').hidden&&$('#reserve').value==='500';
   reserve('#reserve',850);
   click('#tab-logistics');
   const retained=!$(toggle).checked&&$('#logistics-reserve').value==='4150'&&g.config.supportReserve===850;
