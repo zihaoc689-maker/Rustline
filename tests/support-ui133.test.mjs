@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import vm from 'node:vm';
 import {population} from '../match-options.js';
-import {STRATEGIES} from '../support-plan.js';
+import {STRATEGIES,reserveFor,supportPolicy} from '../support-plan.js';
 import {journal} from '../battle-archive.js';
 import {Game} from '../engine.js';
 import {breachCatalog,breachTargetError,breachBlock,INFANTRY_SUPPORT} from '../breakthrough-support.js';
@@ -55,7 +55,7 @@ function scene(points,leftFaction='US',config={}){
  const game=new Game({mode:'Battle',ultimateMode:'classic',playerTeam:0,seed:133,leftFaction,...config}),nodes=new Map(),calls=[],messages=[],events=[];
  game.state.support.points[supportAccount(game,0).slot]=points;game.state.paused=true;
  const original=game.requestSupport.bind(game);game.requestSupport=(...args)=>{calls.push(args);return original(...args);};
- const context={game,population,BREACH_RULES,controlsFor:text=>text,STRATEGIES,journal,office:{remember(){}},BANNER,bannerMist,bannerWall,breachCatalog,breachTargetError,breachBlock,INFANTRY_SUPPORT,infantrySummary,lightGain,config:{...game.config},savePreferences(){context.saved=JSON.parse(JSON.stringify(context.config));},ARMOR_CONFLICT_RULES,allowsTacticalSupport,armorVehiclesPerCall,armorSupportLimit,armorSupportCount,armorSupportCallSize,SUPPORTS,SUPPORT_POINT_VALUES,SUPPORT_KILL_POINT_VALUES,STEEL_FLOOD_RULES,ABRAMS_PENETRATOR_RULES,TANK_TARGET_DAMAGE,BULLET_SPEEDS,WEAPONS,FACTIONS,MISSILE_RULES,BRADLEY_RULES,BRADLEY_MISSILE_RULES,NUCLEAR_RULES,INCENDIARY_RULES,normalizeIncendiaryTarget,A10_RULES,TYPHOON_RULES,RAFALE_RULES,THERMOBARIC_RULES,TANK_RULES,tankStationRepairRadius,nuclearFlashAlpha,heavySupportLimit,tankSupportLimit,tankSupportCount,tankSupportCallSize,supportCooldownSeconds,setAutomaticSupport,supportAccount,factionSupportDefinition,supportFaction,VEHICLE_PASSIVE_RULES,COALITION_ARMOR_ROUTE,
+ const context={game,population,reserveFor,supportPolicy,refreshLogisticsReserve(){},BREACH_RULES,controlsFor:text=>text,STRATEGIES,journal,office:{remember(){}},BANNER,bannerMist,bannerWall,breachCatalog,breachTargetError,breachBlock,INFANTRY_SUPPORT,infantrySummary,lightGain,config:{...game.config},savePreferences(){context.saved=JSON.parse(JSON.stringify(context.config));},ARMOR_CONFLICT_RULES,allowsTacticalSupport,armorVehiclesPerCall,armorSupportLimit,armorSupportCount,armorSupportCallSize,SUPPORTS,SUPPORT_POINT_VALUES,SUPPORT_KILL_POINT_VALUES,STEEL_FLOOD_RULES,ABRAMS_PENETRATOR_RULES,TANK_TARGET_DAMAGE,BULLET_SPEEDS,WEAPONS,FACTIONS,MISSILE_RULES,BRADLEY_RULES,BRADLEY_MISSILE_RULES,NUCLEAR_RULES,INCENDIARY_RULES,normalizeIncendiaryTarget,A10_RULES,TYPHOON_RULES,RAFALE_RULES,THERMOBARIC_RULES,TANK_RULES,tankStationRepairRadius,nuclearFlashAlpha,heavySupportLimit,tankSupportLimit,tankSupportCount,tankSupportCallSize,supportCooldownSeconds,setAutomaticSupport,supportAccount,factionSupportDefinition,supportFaction,VEHICLE_PASSIVE_RULES,COALITION_ARMOR_ROUTE,
   BATTLE_RULES,heavySupportCount,supportTeam:()=>0,supportTarget:null,supportSelection:null,renderer:{supportTarget:null},lastSupportPoints:0,
   coalitionFaction:()=>game.coalition?game.config.playerFaction:undefined,label:item=>item?.label||item?.name||'',
   document:{createElement:tag=>new Element(tag)},$:selector=>{if(!nodes.has(selector))nodes.set(selector,new Element('div'));return nodes.get(selector);},supportIcon:()=>{},
@@ -66,7 +66,7 @@ function scene(points,leftFaction='US',config={}){
   ultimatePreview,ultimateInstructions,ultimateStats,ultimateSummary,styleUltimateCard,confirmUltimate,paintUltimateCard(){},
   normalizeAirstrikeTarget,airstrikeTargetRules,SU25_PATTERN,SU25_RULES,WZ10_PATTERN,normalizeWz10Target,
   BURNING_ARMOR_SPREAD_MULTIPLIER,PACIFIC_TANK_RULES,airstrikeTargetRearClear,AIRSTRIKE_REAR_NOTICE});
- vm.createContext(context);vm.runInContext(section('function supportCardSummary(','\nfunction openSupport(){')+'\n'+section('function chooseSupport(kind){',"\n$('#support-open').onclick")+'\n'+section('function drawNuclearUI(){','\nlet hudElapsed')+'\n'+section('function battleClock(','\nfunction hud(){'),context);
+ vm.createContext(context);vm.runInContext(section('function supportCardSummary(','\nfunction openSupport(){')+'\n'+section('function refreshReserveHints(){','function bindReserve(')+'\n'+section('function chooseSupport(kind){',"\n$('#support-open').onclick")+'\n'+section('function drawNuclearUI(){','\nlet hudElapsed')+'\n'+section('function battleClock(','\nfunction hud(){'),context);
  return {game,context,nodes,calls,messages,events};
 }
 test('3.20 · each faction uses its own enabled call and cost, not the legacy blast or its copy',()=>{

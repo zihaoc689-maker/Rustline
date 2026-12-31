@@ -48,15 +48,22 @@ module.exports=async function verifyLogisticsAndSignals(win,folder){
   const {g,$,key,click,size}=test290;
   const all=[...document.querySelectorAll('.lg-call')];
   const locked=all.length===5&&all.every(b=>b.disabled)&&g.state.paused&&size();
+  const reserve=(id,value)=>{
+   const field=$(id);field.value=String(value);field.dispatchEvent(new Event('input',{bubbles:true}));
+  };
+  const defaultReserve=$('#logistics-reserve').value==='5000'&&$('#support-reserve-control').hidden;
+  reserve('#logistics-reserve',4150);
   const toggle='[data-auto-logistics=rush]';
   click(toggle);
   const off=!$(toggle).checked&&!g.state.logistics.accounts[0].auto.rush;
   key('KeyB');
   const switched=$('#support-menu').dataset.desk==='support'&&!$('#support-cards').hidden&&g.state.paused;
+  const independent=$('#logistics-reserve-control').hidden&&!$('#support-reserve-control').hidden&&$('#reserve').value==='0';
+  reserve('#reserve',850);
   click('#tab-logistics');
-  const retained=!$(toggle).checked;
+  const retained=!$(toggle).checked&&$('#logistics-reserve').value==='4150'&&g.config.supportReserve===850;
   key('Escape');
-  return {locked,off,switched,retained,resumed:!g.state.paused};
+  return {locked,defaultReserve,off,switched,independent,retained,resumed:!g.state.paused};
  });
  logistics.actions=await run(()=>{
   const {g,$,click,key}=test290;
@@ -136,10 +143,11 @@ module.exports=async function verifyLogisticsAndSignals(win,folder){
  // Opening the tower defence screen must preserve it without applying it to the new mode.
  logistics.preferences=await run(async()=>{
   const prefs=await window.desktop.readSettings();
-  return prefs.formations?.['ArmorConflict/Europe']?.automaticLogistics?.rush===false&&
+  const profile=prefs.formations?.['ArmorConflict/Europe'];
+  return profile?.automaticLogistics?.rush===false&&profile.supportReserve===850&&profile.logisticsReserve===4150&&
    prefs.matchConfig?.mode==='Monster'&&prefs.matchConfig?.automaticLogistics?.rush!==false;
  });
- logistics.noErrors=await run(()=>!__errors.length&&/v(?:2\.9[3456789]|3\.(?:0[0123456789]|1[0123456]|20|21))\b/.test(document.title));
+ logistics.noErrors=await run(()=>!__errors.length&&/v(?:2\.9[3456789]|3\.(?:0[0123456789]|1[0123456]|2[012]))\b/.test(document.title));
  const matches=[['opening','menu'],['win','victory'],['restart','menu'],['loss','defeat'],['neutral','ceasefire']];
  report.ok=!!report.ok&&Object.values(logistics).every(v=>v===true||v&&typeof v==='object'&&Object.values(v).every(Boolean))&&
   matches.every(([k,name])=>signals[k].playing===name&&signals[k].duration>2&&signals[k].level<.5&&signals[k].loaded>=54&&

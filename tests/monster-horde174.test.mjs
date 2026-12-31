@@ -174,7 +174,7 @@ test('the wave timer neither advances nor creates offspring while paused or afte
  assert.equal(game.state.nextMonster,HORDE_RULES.INITIAL_INTERVAL);
 });
 
-test('whole elapsed minutes strengthen both existing monsters and new waves by 2% of base health',()=>{
+test('whole elapsed minutes strengthen both existing monsters and new waves by 6% of base health',()=>{
  const game=new Game({mode:'Monster',playerFaction:'US',seed:220});
  const monster=game.units.find(unit=>unit.monsterVariant==='walker');
  const human=game.player,base=MONSTER_VARIANTS.walker.hp,playerHealth=human.maxHp;
@@ -190,22 +190,22 @@ test('whole elapsed minutes strengthen both existing monsters and new waves by 2
  game.state.paused=false;
  game.state.time=60-1/60-1e-12;
  game.step(1/60,{});
- assert.equal(monster.maxHp,base*1.02);
+ assert.equal(monster.maxHp,base*1.06);
  assert.ok(Math.abs(monster.hp/monster.maxHp-.4)<1e-10);
  game.state.time=60.1;
  game.updateMode(1/60);
- assert.equal(monster.maxHp,base*1.02,'same-minute updates do not stack');
+ assert.equal(monster.maxHp,base*1.06,'same-minute updates do not stack');
  const known=new Set(game.units);
  game.state.time=game.state.nextMonster=120;
  game.updateMode(1/60);
  const newWave=game.units.filter(unit=>unit.kind==='monster'&&!known.has(unit));
  assert.ok(newWave.length>0);
- for(const spawned of newWave)assert.equal(spawned.hp,monsterProfile(spawned).hp*1.04);
- assert.ok(Math.abs(monster.maxHp-base*1.04)<1e-10);
+ for(const spawned of newWave)assert.equal(spawned.hp,monsterProfile(spawned).hp*1.12);
+ assert.ok(Math.abs(monster.maxHp-base*1.12)<1e-10);
  assert.ok(Math.abs(monster.hp/monster.maxHp-.4)<1e-10);
  assert.equal(human.maxHp,playerHealth);
- assert.equal(monsterHealthMultiplier(119.99),1.02);
- assert.equal(monsterHealthMultiplier(120),1.04);
+ assert.equal(monsterHealthMultiplier(119.99),1.06);
+ assert.equal(monsterHealthMultiplier(120),1.12);
 });
 
 test('surviving monsters keep strengthening during cleanup and dead monsters stay dead',()=>{
@@ -219,16 +219,16 @@ test('surviving monsters keep strengthening during cleanup and dead monsters sta
  game.state.time=game.state.nextMonster=900;
  game.updateMode(1/60);
  assert.ok(game.state.signalTower.spawnClosed);
- assert.ok(Math.abs(live.maxHp-base*1.3)<1e-10);
+ assert.ok(Math.abs(live.maxHp-base*1.9)<1e-10);
  const boss=game.units.find(unit=>unit.id===game.state.horde.bossId);
  assert.equal(game.monsterCount(),2);
- assert.equal(boss.maxHp,189000);
+ assert.equal(boss.maxHp,264600);
  game.state.time=960;
  game.updateMode(1/60);
- assert.ok(Math.abs(live.maxHp-base*1.32)<1e-10);
+ assert.ok(Math.abs(live.maxHp-base*1.96)<1e-10);
  assert.ok(Math.abs(live.hp/live.maxHp-.55)<1e-10);
  assert.equal(game.monsterCount(),2);
- assert.equal(boss.maxHp,189000,'boss max HP stays fixed during cleanup');
+ assert.equal(boss.maxHp,264600,'boss max HP stays fixed during cleanup');
  assert.equal(dead.hp,0);
  assert.equal(dead.maxHp,deadMax);
  game.killUnit(live);

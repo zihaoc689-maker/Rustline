@@ -69,7 +69,7 @@ export function drawSiegeUnit(r,u,p){
  const c=r.ctx,now=r.game.time,dir=u.facing===-1?-1:1;
  c.save();c.translate(Math.round(p.x),Math.round(p.y));c.scale(p.scale*dir,p.scale);
  if(u.siegeRole==='breacher'){
-  const t=u.breachWindup?clamp((now-u.breachWindup.startedAt)/1.5,0,1):0;
+  const t=u.breachWindup?clamp((now-u.breachWindup.startedAt)/(u.breachWindup.endsAt-u.breachWindup.startedAt),0,1):0;
   const pulse=t>0&&Math.cos(t*TAU*5)>0;
   c.translate(u.breachWindup?1:0,u.moving?Math.round(Math.cos(now*11)*2):0);
   polygon(c,'#191d20',[-9,-115,4,-131,25,-128,35,-114,29,-99,7,-98,-8,-106]);

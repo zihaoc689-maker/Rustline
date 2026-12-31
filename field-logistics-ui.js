@@ -158,8 +158,8 @@ export function refreshLogisticsReserve(g,team,owner){
  const a=logisticsAccount(g,team,owner);
  if(!a)return;
  const reserve=logisticsReserve(g,a);
- $('lg-safety').textContent='后勤 AI 至少保留 '+score(reserve)+' 分';
- $('reserve-hint').textContent='后勤 AI 可用 '+score(Math.max(0,g.state.support.points[a.slot]-reserve))+' 分';
+ $('lg-safety').textContent=reserve?'后勤 AI 至少保留 '+score(reserve)+' 分':'后勤 AI 不预留积分';
+ $('logistics-reserve-hint').textContent='AI 可用 '+score(Math.max(0,g.state.support.points[a.slot]-reserve))+' 分';
 }
 
 export function logisticsHud(g,team,owner,disabled){

@@ -33,7 +33,7 @@ test('the enlarged final boss enters once from the center east gate when the vic
  assert.equal(tower.spawnClosed,true);
  assert.equal(game.state.nextMonster,null);
  assert.equal(boss.monsterVariant,HORDE_BOSS_RULES.VARIANT);
- assert.equal(boss.hp,189000);
+ assert.equal(boss.hp,264600);
  assert.equal(boss.maxHp,boss.hp);
  assert.equal(boss.radius,104);
  assert.equal(boss.hordeFront,'east');
@@ -51,7 +51,7 @@ test('the enlarged final boss enters once from the center east gate when the vic
  }
  assert.ok(nearest<=1600&&nearest>1000);
  assert.equal(boss.siegeAttempts,1);
- assert.equal(tower.maxHp-tower.hp,8000);
+ assert.equal(tower.maxHp-tower.hp,12000);
  // The first throw must not replace the original close-range advance.
  for(let frame=0;frame<60*30&&nearest>=1000;frame++){
   game.step(1/60,{});
@@ -122,7 +122,7 @@ for(const [phase,expectedStrikes] of empoweredStrikes.entries()){
   const game=battle(),boss=spawnBoss(game),tower=game.state.signalTower;
   game.covers=[];
   Object.assign(boss,{x:tower.x+235,z:tower.z,cooldown:0});
-  if(phase===1)boss.hp=94500;
+  if(phase===1)boss.hp=boss.maxHp/2;
   const dt=1/60,attacks=['slam','fissure','barrage'];
   game.updateHordeAI(boss,dt);
   for(const [index,kind] of attacks.entries()){

@@ -1,6 +1,7 @@
 // Field Logistics has its own cooldowns, decisions and accounting detail. The
 // support ledger remains the single source of truth for unspent combat points.
 import {population} from './match-options.js';
+import {reservePoints} from './support-plan.js';
 import {BATTLE_RULES,COALITION_INFANTRY_CAP} from './battle-rules.js';
 import {breachKinds,INFANTRY_SUPPORT} from './breakthrough-support.js';
 import {ARMOR_CONFLICT_RULES,BREACH_RULES} from './game-modes.js';
@@ -10,7 +11,7 @@ import {tankStationRepairRadius} from './tank-support.js';
 import {nearestSupplyStation,STATION_BOOST} from './fortifications.js';
 
 export const LOGISTICS_OPEN_AT=300;
-export const LOGISTICS_RESERVE=3000;
+export const LOGISTICS_RESERVE=5000;
 const RUSH_SECONDS=15,REBUILD_LIMIT=6,CARE_FRACTION=.30,TOWER_FRACTION=.10,TOWER_USES=2;
 const action=(label,cost,cooldown,hint,verb,duration=0)=>Object.freeze({label,cost,cooldown,hint,verb,duration});
 export const LOGISTICS=Object.freeze({
@@ -31,12 +32,13 @@ const patient=(u,a)=>u.kind==='human'&&belongs(u,a)&&alive(u);
 const fail=reason=>({ok:false,reason});
 const clockLeft=(until,t)=>Math.max(0,Math.ceil((until||0)-t-EPS));
 export const logisticsKinds=g=>g.coalition?[...regular,'tower']:regular;
-export const logisticsReserve=(g,account)=>Math.max(LOGISTICS_RESERVE,
- playerAccount(g,account.team,account.owner)?Math.floor(Number(g.config.supportReserve)||0):0);
+export const logisticsReserve=(g,account)=>playerAccount(g,account.team,account.owner)?
+ reservePoints(g.config.logisticsReserve,LOGISTICS_RESERVE):LOGISTICS_RESERVE;
 
 export function initializeLogistics(game){
  const s=game.state;
  if(game.config.training||game.usesLegacyFactions||!['Breakthrough','Battle','ArmorConflict','Monster'].includes(game.config.mode))return;
+ game.config.logisticsReserve=reservePoints(game.config.logisticsReserve,LOGISTICS_RESERVE);
  const keys=logisticsKinds(game);
  const accounts=(game.coalition?game.coalitionFactions:[0,1]).map((side,slot)=>{
   const team=game.coalition?0:side,owner=game.coalition?side:undefined;

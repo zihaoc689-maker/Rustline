@@ -65,7 +65,7 @@ async function checkSiege(win,folder){
   const a=spawn('thrower','titan',829,-5),n=spawn('thrower','titan',0,-1208,'north');
   Object.assign(probe302,{a,n});
   updateStoneThrow(g,a,t);updateStoneThrow(g,n,t);
-  b.breachWindup={startedAt:g.time,endsAt:g.time+1.5};
+  b.breachWindup={startedAt:g.time,endsAt:g.time+1.2};
   r.rushWindup={startedAt:g.time,endsAt:g.time+.8};
   g.state.time+=.65;g.hit(a,a.siegeCast.threshold*.6,{kind:'blast'});
   camera(t.x+439,t.z-100,1.35);
@@ -102,9 +102,9 @@ async function checkSiege(win,folder){
  });
  await snap('boss');
  const {start:a,wave:w,battle:b,hud:h,compact:c,rock:r,end:e}=result;
- result.ok=/v3\.(?:0[23456789]|1[0123456]|20|21)\b/.test(a.title)&&a.mode==='Monster'&&a.opening===60&&a.waves===20&&a.throwers===48&&
+ result.ok=/v3\.(?:0[23456789]|1[0123456]|2[012])\b/.test(a.title)&&a.mode==='Monster'&&a.opening===60&&a.waves===23&&a.throwers===58&&
   w.at===600&&w.groups.filter(x=>x==='thrower').length===3&&result.map&&b.mapClosed&&b.live===2&&Math.abs(b.ratio-.6)<.01&&
-  [h,c].every(o=>o.fit&&o.stage.includes('三面合围')&&o.text.includes('5000')&&o.text.includes('打断')&&o.warning.includes('主攻'))&&
-  r.cut&&r.air===1&&r.hp===100000&&e.damage===5000&&e.seconds===4&&e.threshold===9450&&e.cost===8000&&!e.errors.length;
+  [h,c].every(o=>o.fit&&o.stage.includes('三面合围')&&o.text.includes('6500')&&o.text.includes('打断')&&o.warning.includes('主攻'))&&
+  r.cut&&r.air===1&&r.hp===100000&&e.damage===6500&&e.seconds===4&&e.threshold===13230&&e.cost===12000&&!e.errors.length;
  return result;
 }

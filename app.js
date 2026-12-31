@@ -35,7 +35,7 @@ import {SUPPORTS,SUPPORT_POINT_VALUES,SUPPORT_KILL_POINT_VALUES,STEEL_FLOOD_RULE
 import {AIRSTRIKE_REAR_NOTICE} from './fortifications.js';
 import {Renderer} from './renderer.js';
 import {GameAudio,resultCue} from './audio.js';
-import {LOGISTICS,logisticsAccount} from './field-logistics.js';
+import {LOGISTICS,LOGISTICS_RESERVE,logisticsAccount} from './field-logistics.js';
 import {drawLogistics,logisticsHud,refreshLogisticsReserve} from './field-logistics-ui.js';
 import {MusicPlayer,MUSIC_TRACKS} from './music.js';
 import {canCommandUnit,resupplyAtStation,ORDER_LABELS,POINT_ORDERS} from './field-support.js';
@@ -56,7 +56,7 @@ import {drawHeavyWeaponGraphic} from './heavy-weapon-art.js';
 import {TEAM_TASKS} from './platoons.js';
 import {journal,recordInput,restore} from './battle-archive.js';
 import {fieldOffice,prepareBattle,controlText} from './field-hub.js';
-import {STRATEGIES} from './support-plan.js';
+import {STRATEGIES,reserveFor,reservePoints,supportPolicy} from './support-plan.js';
 import {fieldOverlays} from './field-panels.js';
 import {recordRoom} from './record-room.js';
 import {ultimateTarget,commandUltimate,ultimateBlockReason} from './ultimates.js';
@@ -125,7 +125,7 @@ form.addEventListener('change',event=>{
  descriptions();
 });
 descriptions();
-let config={supportReserve:0,ultimateMode:'faction',weather:'clear',map:MAPS[0]?.id??0,mode:'Breakthrough',...DEFAULT_FACTIONS,playerTeam:0,weapon:'AK',seed:Math.floor(Date.now()%1e9)};
+let config={supportReserve:0,logisticsReserve:LOGISTICS_RESERVE,ultimateMode:'faction',weather:'clear',map:MAPS[0]?.id??0,mode:'Breakthrough',...DEFAULT_FACTIONS,playerTeam:0,weapon:'AK',seed:Math.floor(Date.now()%1e9)};
 try{
  preferences=window.desktop?await window.desktop.readSettings():JSON.parse(localStorage.getItem('rustline-preferences')||'{}');
  const saved=preferences.matchConfig,mode=normalizeMode(saved?.mode),coalition=mode==='Monster';
@@ -468,6 +468,7 @@ function drawSupport(logistics=false){
   (line.relief?'封锁奖励暂停':'封锁中 · 每 '+FRONTLINE_RULES.INTERVAL+' 秒 +'+FRONTLINE_RULES.INCOME+' 分'):
   ownerFaction?'各阵营独立结算':'本方全员共享';
  $('#support-balance').textContent=game.training?'∞':points;$('#support-earned').textContent=account?.earned||0;$('#support-spent').textContent=account?.spent||0;
+ refreshReserveHints();
  if(logistics){$('#support-title').textContent=ownerFaction?name+' · 战地后勤':'战地后勤';return;}
  const airFaction=supportFaction(game,team,ownerFaction),armorCount=armorVehiclesPerCall(game),armorConflict=game.config.mode==='ArmorConflict';
  $('.support-footnote p').textContent='指定地点的支援在确认后扣分，取消定位不扣分。开启自主呼叫后，AI 会自动选择时机和地点，沿用卡片上的费用和冷却时间。';
@@ -585,7 +586,10 @@ function showDesk(logistics=false,message=''){
  const team=supportTeam(),owner=coalitionFaction(),available=!!logisticsAccount(game,team,owner);
  logistics=available&&logistics;
  supportDialog.dataset.desk=logistics?'logistics':'support';
- $('.reserve-control').hidden=!!game.training;
+ $('#support-reserve-control').hidden=logistics||!!game.training;
+ $('#logistics-reserve-control').hidden=!logistics;
+ $('#reserve').value=String(reservePoints(game.config.supportReserve));
+ $('#logistics-reserve').value=String(reservePoints(game.config.logisticsReserve,LOGISTICS_RESERVE));
  $('#desk-tabs').hidden=!available;
  $('#tab-support').setAttribute('aria-pressed',String(!logistics));
  $('#tab-logistics').setAttribute('aria-pressed',String(logistics));
@@ -607,7 +611,6 @@ function showDesk(logistics=false,message=''){
    },
   });
  }
- refreshReserve(false);
  supportDialog.scrollTop=0;
 }
 function openSupport(){return openDesk(false);}
@@ -617,18 +620,26 @@ function openDesk(logistics){
  if(!started||dialog.open||pauseDialog.open||draft.active||tactics.active||hasResult())return false;if(supportTeam()<0){toast('选择并控制一方后可兑换该方的战术支援。');return false;}
  if(logistics&&!logisticsAccount(game,supportTeam(),coalitionFaction()))return false;
  cancelSupport();closeSupply();clearControls();supportPreviousPause=game.state.paused;
- $('#reserve').value=String(config.supportReserve||0);
  logisticsSelection={};
  showDesk(logistics);supportDialog.showModal();game.state.paused=true;keys.clear();mouse.down=false;return true;
 }
-function refreshReserve(update=true){
- const field=$('#reserve'),n=Math.min(99999,Math.max(0,Math.floor(Number(field.value)||0)));
- if(update){game.config.supportReserve=config.supportReserve=n;journal(game,'reserve',n);office.remember(config);savePreferences();}
- const points=supportAccount(game,supportTeam(),coalitionFaction())?.points||0;
- $('#reserve-hint').textContent='AI 可用 '+Math.max(0,points-n)+' 分';
- if(supportDialog.dataset.desk==='logistics')refreshLogisticsReserve(game,supportTeam(),coalitionFaction());
+function refreshReserveHints(){
+ const team=supportTeam(),owner=coalitionFaction(),points=supportAccount(game,team,owner)?.points||0;
+ const floor=reserveFor(game,supportPolicy(game,true,owner),true);
+ $('#reserve-hint').textContent='AI 可用 '+Math.max(0,points-floor).toLocaleString('zh-CN')+' 分';
+ refreshLogisticsReserve(game,team,owner);
 }
-$('#reserve').oninput=()=>refreshReserve();$('#reserve').onchange=()=>{$('#reserve').value=String(config.supportReserve);};
+function bindReserve(field,key,event,fallback){
+ field.oninput=()=>{
+  const n=reservePoints(field.value,fallback);
+  game.config[key]=config[key]=n;
+  journal(game,event,n);office.remember(config);savePreferences();
+  refreshReserveHints();
+ };
+ field.onchange=()=>{field.value=String(reservePoints(game.config[key],fallback));};
+}
+bindReserve($('#reserve'),'supportReserve','reserve',0);
+bindReserve($('#logistics-reserve'),'logisticsReserve','logisticsReserve',LOGISTICS_RESERVE);
 function chooseSupport(kind){
  const team=supportTeam(),ownerFaction=coalitionFaction();const catalog=breachCatalog(game,team,SUPPORTS);
  if(!Object.hasOwn(catalog,kind)||!allowsTacticalSupport(game.config.mode,kind,game.config.training)||team<0||(kind==='nuke'&&game.config.ultimateMode==='off'))return;

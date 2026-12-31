@@ -46,7 +46,7 @@ import {PACIFIC_SUPPORT_RULES,advanceTransportPath,advanceTransportLeg,pacificSm
 import {initializeMissileSmoke,updateMissileSmoke} from './missile-smoke.js';
 import {burningArmorSpeedMultiplier,clearIncendiaryFire,thermobaricDisabled} from './incendiary-support.js';
 import {SIEGE_RULES,advanceSiege,updateSiegeRole,recordSiegeDamage,interruptSiege} from './horde-siege.js';
-import {HORDE_BOSS_RULES,MONSTER_VARIANTS,SIGNAL_TOWER_RULES,isHordeBoss,monsterProfile,monsterHealthMultiplier,initializeMonsterHorde,updateMonsterHorde,updateHordeBoss,monsterCount,closeMonsterSpawn,damageSignalTower} from './monster-horde.js';
+import {HORDE_RULES,HORDE_BOSS_RULES,MONSTER_VARIANTS,SIGNAL_TOWER_RULES,isHordeBoss,monsterProfile,monsterHealthMultiplier,initializeMonsterHorde,updateMonsterHorde,updateHordeBoss,monsterCount,closeMonsterSpawn,damageSignalTower} from './monster-horde.js';
 import {ZTZ100_PASSIVES,ztz100ImpactSpeedActive} from './ztz100-passives.js';
 import {planBreach,imminentBreachTask,updateBreachInfantry} from './breakthrough-ai.js';
 import {BREACH_RULES} from './game-modes.js';
@@ -416,7 +416,11 @@ export class Game {
  moveSpeed(u,run=false){
   const gas=bannerGasSpeed(u,this.time);
   if(u.supportRole==='runner')return BANNER.runners.speed*gas*soilSpeed(this,u);
-  if(u.kind==='monster')return (monsterProfile(u)?.speed??78)*TUNING.MOVEMENT_MULTIPLIER*(u.bossEnraged?HORDE_BOSS_RULES.ENRAGE_SPEED:1)*(this.time<(u.rushUntil??0)?SIEGE_RULES.RUSH_SPEED:1)*soilSpeed(this,u)*gas;
+  if(u.kind==='monster'){
+   const profile=monsterProfile(u);
+   const pace=profile?.boss?(u.bossEnraged?HORDE_BOSS_RULES.ENRAGE_SPEED:1):this.state.horde?HORDE_RULES.ADVANCE_SPEED:1;
+   return (profile?.speed??78)*TUNING.MOVEMENT_MULTIPLIER*pace*(this.time<(u.rushUntil??0)?SIEGE_RULES.RUSH_SPEED:1)*soilSpeed(this,u)*gas;
+  }
   const offenseBoost=allOutAttackMovementMultiplier(u,this.time)*gas;
   const smokeBoost=pacificSmokeMovementMultiplier(this,u)*soilSpeed(this,u)*bonuses(u).speed;
   if(u.kind==='tank'){

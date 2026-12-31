@@ -21,7 +21,8 @@ export const HORDE_RULES=Object.freeze({
  THIRD_FRONT_AT:360,
  ELITE_WAVE_START:720,
  FINAL_WAVE_START:810,
- HEALTH_GAIN_PER_MINUTE:.02,
+ ADVANCE_SPEED:1.12,
+ HEALTH_GAIN_PER_MINUTE:.06,
 });
 
 export const SIGNAL_TOWER_RULES=Object.freeze({
@@ -34,7 +35,7 @@ export const SIGNAL_TOWER_RULES=Object.freeze({
 });
 
 export const HORDE_BOSS_RULES=Object.freeze({
- VARIANT:'overlord',LABEL:'裂城巨兽',ENTRY_SECONDS:SIGNAL_TOWER_RULES.DEFENSE_SECONDS,HEALTH:189000,ENRAGE_FRACTION:.5,
+ VARIANT:'overlord',LABEL:'裂城巨兽',ENTRY_SECONDS:SIGNAL_TOWER_RULES.DEFENSE_SECONDS,HEALTH:264600,ENRAGE_FRACTION:.5,
  BODY_SCALE:1.6,ENRAGE_SPEED:1.2,NUCLEAR_DAMAGE_FRACTION:.25,
  ATTACKS:Object.freeze([
   Object.freeze({kind:'slam',label:'震地重击',phases:Object.freeze([
@@ -57,7 +58,7 @@ export const MONSTER_VARIANTS=Object.freeze({
  runner:Object.freeze({label:'疾袭者',hp:460,speed:144,radius:20,meleeRange:94,attackInterval:.69,damageMin:30,damageMax:59,widthScale:.78,heightScale:.84,gaitRate:1.55}),
  brute:Object.freeze({label:'重甲怪',hp:1725,speed:72,radius:33,meleeRange:123,attackInterval:1.45,damageMin:86,damageMax:138,widthScale:1.29,heightScale:1.12,gaitRate:.87}),
  titan:Object.freeze({label:'泰坦',hp:2760,speed:58,radius:39,meleeRange:148,attackInterval:2.05,damageMin:138,damageMax:201,widthScale:1.49,heightScale:1.53,gaitRate:.71,damagesArmor:true}),
- overlord:Object.freeze({label:HORDE_BOSS_RULES.LABEL,hp:HORDE_BOSS_RULES.HEALTH,speed:96,
+ overlord:Object.freeze({label:HORDE_BOSS_RULES.LABEL,hp:HORDE_BOSS_RULES.HEALTH,speed:112,
   radius:65*HORDE_BOSS_RULES.BODY_SCALE,meleeRange:250,widthScale:2.04*HORDE_BOSS_RULES.BODY_SCALE,
   heightScale:2.15*HORDE_BOSS_RULES.BODY_SCALE,gaitRate:.7,damagesArmor:true,boss:true}),
 });

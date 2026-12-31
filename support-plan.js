@@ -30,7 +30,12 @@ export function orderedSkills(policy,kinds,breach=false){
  const order=[...new Set([...(Array.isArray(leading)?leading:[]),...(breach?ground:balanced),...kinds])];
  return order.filter(k=>kinds.includes(k));
 }
-export const reserveFor=(g,p,player)=>Math.max(p?.style==='save'?500:0,player?Number(g.config.supportReserve)||0:0);
+// The two desks share a balance, but each automatic caller has its own floor.
+export function reservePoints(value,fallback=0){
+ const n=value==null||value===''?NaN:Number(value);
+ return Number.isFinite(n)?Math.min(99999,Math.max(0,Math.floor(n))):fallback;
+}
+export const reserveFor=(g,p,player)=>Math.max(p?.style==='save'?500:0,player?reservePoints(g.config.supportReserve):0);
 export function conditionsAt(g,p,team,own,foes){
  const emergency=foes.some(a=>g.coalition?g.state.signalTower&&Math.hypot(a.x-g.state.signalTower.x,a.z-g.state.signalTower.z)<1060:
     (team?g.width-a.x:a.x)<g.width*.4);

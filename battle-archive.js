@@ -7,7 +7,7 @@ import {bindTankTraits} from './tank-support.js';
 import {chooseGrowth} from './operations.js';
 import {resupplyAtStation} from './field-support.js';
 import {setAutomaticSupport} from './tactical-support.js';
-import {setAutomaticLogistics} from './field-logistics.js';
+import {LOGISTICS_RESERVE,setAutomaticLogistics} from './field-logistics.js';
 
 // Use native structured clone (not JSON) for cross-linked actors, Maps, Sets,
 // shared shot counters and infinite timers. Never persist functions or render caches.
@@ -25,6 +25,7 @@ export function restore(g,save){
  if(!save?.game?.front||save.format!==RECORD_FORMAT||!save.game.state)throw Error('此存档与当前版本不兼容');
  const b=save.game;
  b.config.ultimateMode??='classic';b.state.ultimates??=[];
+ b.config.logisticsReserve??=LOGISTICS_RESERVE;
  // A prior Armor Conflict save may have already spent its last use.
  if(b.config.mode==='ArmorConflict'&&b.state.support)delete b.state.support.nukeRemaining;
  b.roundStats=Object.assign(new BattleReport(),b.roundStats);
@@ -98,6 +99,7 @@ function perform(g,[,key,value]){
   case 'growth':chooseGrowth(g,args[0]);break;
   case 'plan':g.config.supportPlan=args[0];break;
   case 'reserve':g.config.supportReserve=args[0];break;
+  case 'logisticsReserve':g.config.logisticsReserve=args[0];break;
   case 'release':if(g.player)g.player.detonateHold=0;break;
   case 'group':Object.assign(g.front,{selection:args[0],groups:args[1],formation:args[2]??0,selecting:!!args[3]});break;
  }

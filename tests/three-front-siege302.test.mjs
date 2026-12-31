@@ -32,10 +32,10 @@ function toss(g,u){
  return g.state.horde.siege.stones.at(-1);
 }
 
-test('four capped phases, three merged assault windows, one rehearsal, 19 siege waves and 48 designated titans',()=>{
+test('four capped phases, three merged assault windows, one rehearsal, 22 siege waves and 58 designated titans',()=>{
  assert.deepEqual([0,179.98,180,359.98,360,599.99,600,899.99,900].map(t=>siegeStage(t).activeCap),[108,108,144,144,168,168,198,198,198]);
  const {waves}=createSiege();
- assert.deepEqual(waves.map(w=>w.at),[10,180,240,300,360,405,450,495,540,585,600,630,660,690,720,750,780,810,840,870]);
+ assert.deepEqual(waves.map(w=>w.at),[10,90,135,180,225,270,315,360,400,440,480,520,560,600,630,660,690,720,750,780,810,840,870]);
  assert.deepEqual([750,810,870].map(t=>waves.find(w=>w.at===t).primary),['north','south','east']);
  let count=0;
  for(const wave of waves){
@@ -48,7 +48,39 @@ test('four capped phases, three merged assault windows, one rehearsal, 19 siege 
   }
   if(wave.at>=360)assert.equal(wave.groups.find(g=>g.role==='raider').count,5);
  }
- assert.equal(count,48);
+ assert.equal(count,58);
+});
+
+test('the vanguard warns before arrival and late raiders split rather than queuing on one lane',()=>{
+ const g=battle(),s=g.state.horde.siege;
+ g.state.nextMonster=2000;
+ for(let i=120;i<=400;i++){g.state.time=i/5;updateMonsterHorde(g);}
+ assert.equal(s.alert.at,90);
+ assert.equal(s.alert.groups.filter(group=>group.role==='thrower').length,1);
+ const release=s.waves[1].groups.find(group=>group.role==='thrower');
+ assert.ok(release.launchAt>80&&release.launchAt<90);
+ for(let i=401;i<=450;i++){g.state.time=i/5;updateMonsterHorde(g);}
+ assert.ok(release.deployedAt<90);
+ assert.equal(release.deployed,1);
+ for(const wave of s.waves){
+  const packs=wave.groups.filter(group=>group.role==='raider');
+  const expected=wave.at>=720?2:wave.at>=360?1:0;
+  assert.equal(packs.length,expected);
+  assert.equal(new Set(packs.map(p=>p.front)).size,expected);
+  assert.equal(packs.reduce((sum,p)=>sum+p.count,0),expected*5);
+ }
+});
+
+test('ordinary monsters get the siege movement bonus only in tower defense',()=>{
+ const g=battle(),siege=g.state.horde;
+ for(const variant of ['walker','runner','brute','titan','overlord']){
+  const u=unit(g,'east',null,1550,variant);
+  g.state.horde=null;
+  const outside=g.moveSpeed(u);
+  g.state.horde=siege;
+  const ratio=g.moveSpeed(u)/outside;
+  assert.ok(Math.abs(ratio-(variant==='overlord'?1:1.12))<1e-8);
+ }
 });
 
 test('10 second warning is one-shot, includes real approaches, remains on both maps and closes on time',()=>{
@@ -101,7 +133,7 @@ test('real terrain and speeds synchronize three fronts; unattended breaches allo
  const pack=g.units.filter(u=>u.siegeRole==='raider');
  assert.equal(new Set(pack.map(u=>u.siegeGate)).size,1);assert.equal(bagAt(g,pack[0].siegeGate),undefined);
  assert.ok(pack.every(u=>u.rushHit));
- assert.equal(byType(g,'signalTowerHit').filter(e=>e.damage===600).length,5);
+ assert.equal(byType(g,'signalTowerHit').filter(e=>e.damage===900).length,5);
  assert.ok(t.hp<t.maxHp-15000);
 });
 
@@ -125,7 +157,7 @@ test('focus orders use real gunfire: an in-range squad interrupts, the opposite 
   for(let i=0;i<310;i++)g.step(step,{});
   assert.equal(byType(g,'siegeInterrupted').length,station>0?1:0);
   assert.equal(byType(g,'siegeImpact').length,station>0?0:1);
-  assert.equal(tower.maxHp-tower.hp,station>0?0:5000);
+  assert.equal(tower.maxHp-tower.hp,station>0?0:6500);
  }
 });
 
@@ -151,7 +183,7 @@ test('no spawn debt after saturation, even when a new wave opens a larger cap',(
  assert.ok(monsterCount(g)>0&&monsterCount(g)<=60);
 });
 
-test('no ordinary titan throws; exactly one unarmored 5,000 point tower hit follows actual projectile flight',()=>{
+test('no ordinary titan throws; exactly one unarmored 6,500 point tower hit follows actual projectile flight',()=>{
  const g=battle(),tower=g.state.signalTower,u=unit(g,'east','thrower',1601);
  g.state.time=409;
  assert.equal(updateStoneThrow(g,u,tower),false);
@@ -163,9 +195,9 @@ test('no ordinary titan throws; exactly one unarmored 5,000 point tower hit foll
  for(const key of ['x','z','h'])assert.equal(stone[key],origin[key]);
  assert.equal(g.state.horde.siege.casts.length,0);
  elapse(g,stone.endsAt-.01);assert.equal(tower.hp,100000);
- elapse(g,stone.endsAt);assert.equal(tower.hp,95000);
+ elapse(g,stone.endsAt);assert.equal(tower.hp,93500);
  assert.equal(updateStoneThrow(g,u,tower),false);
- elapse(g,stone.endsAt+12);assert.equal(tower.hp,95000);
+ elapse(g,stone.endsAt+12);assert.equal(tower.hp,93500);
  assert.equal(byType(g,'siegeImpact').length,1);
  tower.hp=29000;g.state.growth.levels.push('lastStand');
  assert.equal(predictedTowerDamage(g,5000),4000);
@@ -201,26 +233,26 @@ for(const reason of ['damage','killed','launched','disabled']){
 }
 test('the half-health boss still needs range, a four-second window and eight seconds between starts',()=>{
  const g=battle(),t=g.state.signalTower;
- g.state.time=900;updateMonsterHorde(g);const b=g.units[0];assert.equal(b.maxHp,189000);
+ g.state.time=900;updateMonsterHorde(g);const b=g.units[0];assert.equal(b.maxHp,264600);
  b.hp=b.maxHp*.46;
  assert.equal(arrive(g,b),undefined);assert.equal(b.siegeAttempts,undefined);
  b.x=t.x+1599;
- const first=arrive(g,b);assert.equal(first.duration,4);assert.equal(first.threshold,9450);
- g.hit(b,9449,{kind:'blast'});assert.ok(b.siegeCast);
+ const first=arrive(g,b);assert.equal(first.duration,4);assert.equal(first.threshold,13230);
+ g.hit(b,13229,{kind:'blast'});assert.ok(b.siegeCast);
  g.hit(b,1,{kind:'blast'});assert.equal(b.siegeCast,undefined);
  elapse(g,907.99);assert.equal(arrive(g,b),undefined);
  elapse(g,908);const second=arrive(g,b);assert.equal(second.startedAt,908);
  const rock=toss(g,b);assert.equal(b.siegeAttempts,2);
  g.killUnit(b);g.checkVictory();assert.equal(g.winner,null,'in-flight stone survives launcher death');
  elapse(g,rock.endsAt);g.checkVictory();
- assert.equal(t.hp,t.maxHp-8000);assert.equal(g.winner,0);
+ assert.equal(t.hp,t.maxHp-12000);assert.equal(g.winner,0);
 });
 
 test('simultaneous tower loss and final kill cannot grant a false victory',()=>{
  const g=battle(),t=g.state.signalTower;
  g.state.time=900;updateMonsterHorde(g);const b=g.units[0];b.x=t.x+1560;
  arrive(g,b);const rock=toss(g,b);
- t.hp=8000;g.killUnit(b);g.checkVictory();assert.equal(g.winner,null);
+ t.hp=12000;g.killUnit(b);g.checkVictory();assert.equal(g.winner,null);
  elapse(g,rock.endsAt);g.checkVictory();assert.equal(t.hp,0);assert.equal(g.winner,g.state.monsterTeam);
 });
 
@@ -247,13 +279,13 @@ test('the opening demonstration uses three of the starting sixty and announces t
  assert.ok(lead.every(u=>Math.abs(u.x-siege.alert.groups[0].x)<230));
 });
 
-test('an uninterrupted shoulder strike takes 1.5 seconds per half of the original wall',()=>{
+test('an uninterrupted shoulder strike takes 1.2 seconds per half of the original wall',()=>{
  const g=battle(),b=unit(g,'north','breacher'),bag=bagAt(g,b.siegeGate);
  Object.assign(b,gateAt(g.state.signalTower,b.siegeGate,486));
  const full=bag.hp;
  for(let i=0;i<2;i++){
   arrive(g,b);const {startedAt,endsAt}=b.breachWindup;
-  assert.equal(endsAt-startedAt,1.5);
+  assert.equal(endsAt-startedAt,1.2);
   elapse(g,endsAt-.001);arrive(g,b);assert.equal(bag.hp,full*(1-i*.5));
   elapse(g,endsAt);arrive(g,b);assert.equal(bag.hp,full*(.5-i*.5));
  }

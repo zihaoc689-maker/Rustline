@@ -3,8 +3,9 @@ import {clamp} from './catalog.js';
 
 export const SIEGE_STAGES=Object.freeze([
  {at:0,name:'摸清方向',activeCap:108,fronts:1,period:0,throwers:0},
- {at:180,name:'双路佯攻',activeCap:144,fronts:2,period:60,throwers:2},
- {at:360,name:'夹击缺口',activeCap:168,fronts:3,period:45,throwers:2},
+ {at:90,name:'先锋突袭',activeCap:108,fronts:1,period:45,throwers:1},
+ {at:180,name:'双路佯攻',activeCap:144,fronts:2,period:45,throwers:2},
+ {at:360,name:'夹击缺口',activeCap:168,fronts:3,period:40,throwers:3},
  {at:600,name:'三面合围',activeCap:198,fronts:3,period:30,throwers:3},
  {at:900,name:'首领决战',activeCap:198,fronts:1,period:0,throwers:0},
 ].map(Object.freeze));
@@ -42,7 +43,9 @@ function waveAt(at,id){
    if(lanes[i]==='south'&&stage.at>=360)add(lanes[i],'titan',null,2,delay-1.2);
   }
  }
- if(stage.at===180){
+ if(stage.fronts===1){
+  add(primary,'brute','breacher',3);
+ }else if(stage.fronts===2){
   add(lanes[1],'walker',null,10);
   add(primary,'brute','breacher',3,6);
  }else{
@@ -51,6 +54,9 @@ function waveAt(at,id){
   add(lanes[1],'walker',null,5);
   const raid=at===810?'south':lanes[2];
   add(raid,'runner','raider',SIEGE_RULES.PACK_LIMIT);
+  // A second pack follows the main breachers after minute twelve. Keep the
+  // two packs on distinct approaches, even in the southern themed assault.
+  if(at>=720)add(raid===primary?lanes[1]:primary,'runner','raider',SIEGE_RULES.PACK_LIMIT,3);
  }
  return wave;
 }

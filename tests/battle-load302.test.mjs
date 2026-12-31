@@ -91,7 +91,7 @@ test('distant low quality still shows every throw timer, impact amount and inter
   u.siegeRole='thrower';u.hordeFront=front;updateStoneThrow(game,u,t);u.siegeCast.loss=u.siegeCast.threshold*.6;
  }
  drawSiegeOverlay(r);
- assert.equal(labels.filter(x=>x==='塔 −5000').length,2);
+ assert.equal(labels.filter(x=>x==='塔 −6500').length,2);
  assert.equal(labels.filter(x=>x==='打断 60%').length,2);
 });
 

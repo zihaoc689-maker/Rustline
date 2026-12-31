@@ -68,7 +68,7 @@ async function verify(){
  field('#ultimate-mode','faction');field('#player-team','0');field('#left-faction','Russia');field('#right-faction','US');
  start('ArmorConflict',10,'clear');
  const g=__game,checks={};
- checks.label=document.title.includes('v3.21')&&g.config.ultimateMode==='faction';
+ checks.label=document.title.includes('v3.22')&&g.config.ultimateMode==='faction';
  checks.opener=g.state.support.readyAt[0].nuke===180;
  $('#support-open').click();
  checks.card=$('[data-ultimate="leviathan"]')?.innerText.includes('利维坦')===true;

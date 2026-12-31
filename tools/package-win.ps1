@@ -85,7 +85,9 @@ if($LASTEXITCODE -ne 0){throw 'Update helper build failed'}
 $appFiles=Get-ChildItem -LiteralPath $appRoot -Recurse -File
 if($appFiles | Where-Object {$_.Extension -eq '.swf' -or $_.FullName -match 'web-v36|FFDec|_decompiled|assets[\\/]raw'}){throw 'Forbidden original assets or build inputs found in output'}
 $note=@'
-铁锈前线 · 像素版 v3.21 · 战线重整
+铁锈前线 · 像素版 v3.22 · 三路强袭
+按 B 调整战术支援预留，按 L 调整战地后勤预留。后勤默认预留 5000 分，手动呼叫可使用预留。
+怪物守塔从第 90 秒开始投石。看地图上的提前预警，集中火力打断投石，优先封堵沙袋缺口。
 火线指挥
 
 启动「铁锈前线.exe」。在作战部署选择模式、阵营、地图和天气。训练场可以练习换装和接管载具。

@@ -1,6 +1,7 @@
 import {defaultCareer,MEDALS,CAPTIONS,SCALES,rulesFor,headLimit} from './match-options.js';
 import {FACTIONS} from './factions.js';
-import {STRATEGIES,TRIGGERS,orderedSkills} from './support-plan.js';
+import {STRATEGIES,TRIGGERS,orderedSkills,reservePoints} from './support-plan.js';
+import {LOGISTICS_RESERVE} from './field-logistics.js';
 import {journal,readArchive,RECORD_FORMAT} from './battle-archive.js';
 import {clock,number,safe,reportPanel} from './field-panels.js';
 
@@ -28,17 +29,21 @@ const best=items=>Object.keys(items).sort((a,b)=>items[b]-items[a])[0];
 const select=(choices,now)=>Object.entries(choices).map(([k,v])=>'<option value="'+safe(k)+'" '+(k===now?'selected':'')+'>'+safe(v)+'</option>').join('');
 const factionKey=c=>c.mode==='Monster'?c.playerFaction:c.playerTeam===1?c.rightFaction:c.playerTeam===0?c.leftFaction:'viewer';
 const profileKey=c=>c.mode+'/'+factionKey(c);
+const reserves=c=>({
+ supportReserve:reservePoints(c.supportReserve),
+ logisticsReserve:reservePoints(c.logisticsReserve,LOGISTICS_RESERVE)
+});
 export function prepareBattle(config,prefs){
  if(config.training||!Object.hasOwn(modeNames,config.mode))return;
  const key=profileKey(config),profile=prefs.formations?.[key]??prefs.inheritedOrders??{};
  Object.assign(config,rulesFor(prefs.matchRules),{
   supportPlan:structuredClone(profile.supportPlan??{style:'balanced'}),
   automaticSupport:{...profile.automaticSupport},automaticLogistics:{...profile.automaticLogistics},
-  supportReserve:Number(profile.supportReserve)||0
+  ...reserves(profile)
  });
 }
 const keep=c=>({
- supportReserve:c.supportReserve||0,automaticSupport:{...c.automaticSupport},automaticLogistics:{...c.automaticLogistics},
+ ...reserves(c),automaticSupport:{...c.automaticSupport},automaticLogistics:{...c.automaticLogistics},
  supportPlan:structuredClone(c.supportPlan??{style:'balanced'})
 });
 export function fieldOffice(g,r,prefs,{save,config,room,options,refresh}){
