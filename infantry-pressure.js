@@ -35,6 +35,8 @@ export function passingFire(g,cells,b,length){
 }
 export function pressInfantry(g,u,n){
  if(!g.front||u.kind!=='human'||u.supportRole==='runner'||u.hp<=0||u.state==='wounded'||g.time<(u.pressureAt??-1)+.065)return;
+ if(g.time<u.tideRushUntil)n*=.3;
+ if(g.time<u.levEscortUntil)n*=.6;
  const was=u.pressure??0;
  u.pressure=Math.min(100,was+n*(u.covering||u.prone?.58:u.crouched?.8:1)*(u.supportRole==='heavy'?.72:1));
  u.pressureAt=g.time;
@@ -43,7 +45,7 @@ export function pressInfantry(g,u,n){
 export const suppression=u=>u.pressure>=72?3:u.pressure>=45?2:u.pressure>=20?1:0;
 export function infantryPace(u){
  const level=suppression(u);
- return (u.prone?.64:u.sprinting?1.38:1)*(u.limping?.82:1)*(level===3?.72:level===2?.85:1);
+ return (u.tidePace??1)*(u.prone?.64:u.sprinting?1.38:1)*(u.limping?.82:1)*(level===3?.72:level===2?.85:1);
 }
 export function handlingMultiplier(actor){
  const v=actor.weaponVehicle;

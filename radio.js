@@ -33,8 +33,13 @@ export const FACTION_RADIO=Object.freeze(Object.fromEntries([
  ['bb-incendiary','毒雾轰击',0.888894],
  ['bb-steelFlood','废铁洪流',0.8595307],
 ].map(([id,label,normalizationGain])=>[id,Object.freeze({id,label,file:'./assets/support-radio/'+id+'.mp3',gain:RADIO_GAIN,normalizationGain})])));
-const profiles=Object.freeze({...RADIO_AUDIO,...FACTION_RADIO});
+import {ULTIMATES} from './ultimate-rules.js';
+export const ULTIMATE_RADIO=Object.freeze(Object.fromEntries([...Object.values(ULTIMATES),{kind:"last",label:"黑潮冲锋"}].map(({kind,label})=>[kind,Object.freeze({
+ id:kind,label,file:'./assets/ultimate/'+kind+'.mp3',gain:RADIO_GAIN,normalizationGain:.84
+})])));
+const profiles=Object.freeze({...RADIO_AUDIO,...FACTION_RADIO,...ULTIMATE_RADIO});
 function arrivalClip(event){
+ if(event.kind===event.ultimateKind&&Object.hasOwn(ULTIMATE_RADIO,event.kind))return event.kind;
  const faction=event.supportFaction??'us';
  if(faction==='us')return Object.hasOwn(RADIO_AUDIO,event.kind)&&!RADIO_AUDIO[event.kind].warning?event.kind:null;
  // Steel Flood reuses the tank arrival event, but has a distinct formation call.

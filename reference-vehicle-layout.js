@@ -1,7 +1,7 @@
 import {REFERENCE_TANK_SPRITES} from './reference-tank-sprites.js';
 import {REFERENCE_IFV_SPRITES} from './reference-ifv-sprites.js';
 
-import {BANNER_VEHICLES} from './banner-vehicles.js';
+import {BANNER_VEHICLES,HYENA_SIZE_FACTOR} from './banner-vehicles.js';
 export const REFERENCE_GROUND_SPRITES={...REFERENCE_TANK_SPRITES,...REFERENCE_IFV_SPRITES,...BANNER_VEHICLES};
 
 const tankModels={bb:'T-62',us:'Abrams',ru:'T-90M',eu:'Leopard 2'};
@@ -15,6 +15,8 @@ export function registerReferenceWeapons(vehicle,actors,tank){
  const model=referenceGroundModel(vehicle.supportFaction,tank);
  if(!model)return;
  vehicle.referenceGroundModel=model;
+ // Registration also runs when restoring a battle. Never rescale a saved radius twice.
+ if(model==='Hyena')vehicle.radius=75*HYENA_SIZE_FACTOR;
  for(const actor of actors.filter(Boolean)){
   Object.defineProperty(actor,'referenceVehicle',{value:vehicle});
  }

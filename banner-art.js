@@ -1,4 +1,5 @@
 import {bannerCoated,BANNER,mistVisionProgress} from './banner-rules.js';
+import {bannerVehicleSize} from './banner-vehicles.js';
 import {drawTruckDebris} from './truck-debris.js';
 import {cloudStamp} from './grenade-art.js';
 import {flashLight,sparkLight,tracerLight} from './battle-lighting.js';
@@ -257,7 +258,7 @@ export function drawMistVision(r){
 export function drawBannerCoating(r,u){
  const t=r.game.time;
  if(!bannerCoated(u,t))return;
- const vehicle=u.bannerGas.vehicle,p=r.project(u.x,u.z,u.h||0),s=p.scale,c=r.ctx;
+ const vehicle=u.bannerGas.vehicle,p=r.project(u.x,u.z,u.h||0),s=p.scale*bannerVehicleSize(u.referenceGroundModel),c=r.ctx;
  const fade=clip01((u.bannerGas.until-t)*2),base=c.globalAlpha*fade;
  const width=vehicle?u.kind==='tank'?336:255:36;
  c.save();

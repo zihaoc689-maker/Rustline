@@ -111,6 +111,7 @@ export function directFront(g){
  }
 }
 export function directionFor(g,u){
+ if(u.tideGoal?.until>g.time&&free(u)&&dist(u,u.tideGoal)>65)return u.tideGoal;
  const p=u.directed;
  return g.front&&p?.until>g.time&&free(u)&&dist(u,p)>32?p:null;
 }

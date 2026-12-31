@@ -1,4 +1,5 @@
 import {WEAPONS} from './arsenal.js';
+import {swarmMarked} from './ultimate-air-swarm.js';
 import {ABRAMS_PENETRATOR_RULES,isNextAbramsPenetrator,terrainLineBlocked,weaponRange} from './ballistics.js';
 import {distance} from './catalog.js';
 import {
@@ -22,14 +23,20 @@ function withMarkedPriority(targetOrder,marked){
 
 function mountOrigin(tank,slot){
  const roof=slot==='remote'&&tank.supportFaction==='wp'?ztz100RoofRoot(tank,tank.cannon.facing):null;
- return {x:roof?.x??tank.x-(slot==='remote'?18:0),z:tank.z,team:tank.team,weapon:tank[slot].weapon,tankBoreFaction:tank[slot].tankBoreFaction};
+ const gun=tank[slot];
+ return {x:roof?.x??tank.x-(slot==='remote'?18:0),z:tank.z,team:tank.team,weapon:gun.weapon,tankBoreFaction:gun.tankBoreFaction,
+  muzzleHeight:roof?.h??gun.muzzleHeight,muzzleForward:gun.muzzleForward,referenceVehicle:gun.referenceVehicle};
 }
 
 export function selectTankRoofTarget(game,tank,enemies,{faction,targetOrder,marked=t90AlliedFireTargets(game,tank)}){
  const origin=mountOrigin(tank,'remote');
  const range=weaponRange(tank.remote,WEAPONS.AbramsRemote);
- const candidates=enemies.filter(unit=>game.aiCanAcquire(tank,unit,range,distance(origin,unit))&&vehicleAimWithinArc(origin,unit))
+ let candidates=enemies.filter(unit=>game.aiCanAcquire(tank,unit,range,distance(origin,unit))&&vehicleAimWithinArc(origin,unit))
   .sort(withMarkedPriority(targetOrder,marked));
+ if(candidates.some(a=>swarmMarked(game,tank.team,a)&&distance(origin,a)>range)){
+  const inRange=candidates.filter(a=>distance(origin,a)<=range);
+  if(inRange.length)candidates=inRange;
+ }
  const clear=unit=>!game.lineBlocked(origin,unit);
  const armor=candidates.find(unit=>armored(unit)&&clear(unit));
  if(armor)return armor;
@@ -150,8 +157,12 @@ import {coordinateFire} from './front-director.js';
 export function selectTankAiFire(game,tank,enemies,{faction,canFireMain,repairRouteActive,targetOrder,dt=0}){
  const marked=t90AlliedFireTargets(game,tank),order=withMarkedPriority(targetOrder,marked);
  const origin=mountOrigin(tank,'cannon'),range=weaponRange(tank.cannon,WEAPONS.AbramsCannon);
- const candidates=canFireMain?enemies.filter(unit=>game.aiCanAcquire(tank,unit,range,distance(origin,unit))
+ let candidates=canFireMain?enemies.filter(unit=>game.aiCanAcquire(tank,unit,range,distance(origin,unit))
   &&(faction==='eu'||vehicleAimWithinArc(origin,unit))).sort(order):[];
+ if(candidates.some(a=>swarmMarked(game,tank.team,a)&&distance(origin,a)>range)){
+  const inRange=candidates.filter(a=>distance(origin,a)<=range);
+  if(inRange.length)candidates=inRange;
+ }
  coordinateFire(game,tank,candidates);
  const coaxOrigin=mountOrigin(tank,'coax'),roofOrigin=mountOrigin(tank,'remote');
  const coaxRange=weaponRange(tank.coax,WEAPONS.AbramsCoax),roofRange=weaponRange(tank.remote,WEAPONS.AbramsRemote);
@@ -176,7 +187,11 @@ export function selectTankAiFire(game,tank,enemies,{faction,canFireMain,repairRo
    &&(faction!=='eu'||leopardAimWithinArc(game,tank,tank,a)));
   if(focus){aim=focus;cannonTrigger=true;}
  }
- const coaxTrigger=!!aim&&game.aiCanAcquire(tank,aim,coaxRange);
+ // A data-link contact can slew a mount early. It never extends ammunition
+ // range, and must not waste reloads or steal a nearer target's firing slot.
+ const linked=aim&&swarmMarked(game,tank.team,aim);
+ if(linked&&distance(origin,aim)>range)cannonTrigger=false;
+ const coaxTrigger=!!aim&&(!linked||distance(coaxOrigin,aim)<=coaxRange)&&game.aiCanAcquire(tank,aim,coaxRange);
  let remote=selectTankRoofTarget(game,tank,enemies,{faction,targetOrder,marked});
  const closeDefense=remote&&t90CloseDefenseActive(tank)&&t90CloseDefenseTarget(remote,tank);
  if(faction==='ru'&&!repairRouteActive&&aim&&armored(aim)&&!closeDefense

@@ -65,7 +65,7 @@ test('either army and an unaffiliated spectator receive one priority warning for
 
 test('all three coalition factions have nuclear warnings, while ordinary allied radio stays filtered',async()=>{
  for(const faction of ['US','Russia','Europe']){
-  const s=await scene(0,{mode:'Monster',playerFaction:'Europe'}),{g,audio}=s;
+  const s=await scene(0,{mode:'Monster',ultimateMode:'classic',playerFaction:'Europe'}),{g,audio}=s;
   assert.deepEqual(await audio.handle([{...arrival('missile',200),ownerFaction:'US'},{...arrival('missile',201),ownerFaction:'Europe'}]),[false,true]);
   await ready(audio);
   const ordinary=audio.radio.current.source;

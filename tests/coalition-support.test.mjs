@@ -11,8 +11,8 @@ import {segmentClear} from '../terrain-navigation.js';
 
 const factions=['US','Russia','Europe'];
 const close=(actual,expected)=>assert.ok(Math.abs(actual-expected)<1e-7,`${actual} != ${expected}`);
-function scene(playerFaction='Russia'){
- const game=new Game({mode:'Monster',playerFaction,seed:17419});
+function scene(playerFaction='Russia',ultimateMode='faction'){
+ const game=new Game({mode:'Monster',playerFaction,ultimateMode,seed:17419});
  game.units=[];game.covers=[];game.vehicles=[];game.events=[];
  return game;
 }
@@ -216,7 +216,7 @@ test('paid support cooldowns and nuclear availability follow the current mode',(
  const targets={missile:point,armor:point,tank:point,a10:{...point,width:1000,depth:550},incendiary:point,steelFlood:point};
  const cooldowns={Battle:[25,55,90,50,65,0,null],ArmorConflict:[25,35,60,50,65,0,120],Monster:[15,45,80,40,55,0,null]};
  for(const [mode,expected] of Object.entries(cooldowns)){
-  const g=new Game({mode,leftFaction:'Europe',playerFaction:'Europe',playerTeam:0,seed:176});
+  const g=new Game({mode,leftFaction:'Europe',playerFaction:'Europe',playerTeam:0,ultimateMode:"classic",seed:176});
   const {slot}=supportAccount(g,0);
   g.state.support.points[slot]=20000;
   g.state.time=10;
@@ -377,7 +377,7 @@ test('coalition commanders obey two armored vehicle slots and can replace destro
 });
 
 test('coalition nuclear blast saves the farthest monster and credits the faction paying for the strike',()=>{
- const g=scene('Europe'),ally=g.spawnUnit(0,{faction:'US',x:650,z:1450});
+ const g=scene('Europe','classic'),ally=g.spawnUnit(0,{faction:'US',x:650,z:1450});
  const a=target(g,g.width/2,g.depth/2),b=target(g,g.width-100,g.depth-100);
  fund(g,'Russia',5000);
  assert.equal(g.requestSupport(0,'nuke',undefined,'Russia').ok,true);

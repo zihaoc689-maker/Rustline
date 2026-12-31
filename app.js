@@ -28,6 +28,8 @@ import {PLAYABLE_MODES as MODES,ARMOR_CONFLICT_RULES,BREACH_RULES,allowsTactical
 import {breachCatalog,breachTargetError,breachBlock,INFANTRY_SUPPORT} from './breakthrough-support.js';
 import {renderBreachHud,infantryIcon,infantrySummary} from './breakthrough-ui.js';
 import {WEAPONS} from './arsenal.js';
+import {trainingUI} from './training-ui.js';
+import {trainingKey,refillTraining,COURSE_NAMES} from './training-drills.js';
 import {ABRAMS_PENETRATOR_RULES,TANK_TARGET_DAMAGE,BULLET_SPEEDS,BURNING_ARMOR_SPREAD_MULTIPLIER,isNextAbramsPenetrator,weaponRange} from './ballistics.js';
 import {SUPPORTS,SUPPORT_POINT_VALUES,SUPPORT_KILL_POINT_VALUES,STEEL_FLOOD_RULES,airstrikeTargetRearClear,armorVehiclesPerCall,armorSupportLimit,armorSupportCount,armorSupportCallSize,heavySupportLimit,heavySupportCount,tankSupportLimit,tankSupportCount,tankSupportCallSize,supportCooldownSeconds,MISSILE_RULES,BRADLEY_RULES,BRADLEY_MISSILE_RULES,NUCLEAR_RULES,INCENDIARY_RULES,normalizeIncendiaryTarget,setAutomaticSupport,supportAccount} from './tactical-support.js';
 import {AIRSTRIKE_REAR_NOTICE} from './fortifications.js';
@@ -57,7 +59,11 @@ import {fieldOffice,prepareBattle,controlText} from './field-hub.js';
 import {STRATEGIES} from './support-plan.js';
 import {fieldOverlays} from './field-panels.js';
 import {recordRoom} from './record-room.js';
+import {ultimateTarget,commandUltimate,ultimateBlockReason} from './ultimates.js';
+import {drawUltimateMap,ultimateById,ULTIMATE_LABELS} from './ultimate-overlay.js';
+import {paintUltimateCard,renderUltimateAlert,styleUltimateCard,ultimateSummary,ultimateInstructions,ultimatePreview,ultimateStats,confirmUltimate} from './ultimate-ui.js';
 const COOLDOWN_SUPPORTS=Object.freeze(Object.fromEntries(Object.entries(SUPPORTS).filter(([,definition])=>definition.cooldown>0)));
+const ULTIMATE_NOTICES=Object.freeze({...COOLDOWN_SUPPORTS,nuke:SUPPORTS.nuke});
 const $=selector=>document.querySelector(selector);
 const canvas=$('#battle');const dialog=$('#settings');const form=$('#config-form');
 const modeText={Breakthrough:'蓝方依次突破两道防线，再炸毁指挥中心。橙方拆弹防守。步兵进入目标圈后按住 F 操作。',ArmorConflict:'默认每方 32 名步兵、2 辆坦克开局，步兵上限 64 人。争夺中场，长期全军后撤会遭封锁。',Monster:'三路破围 · 守塔 15 分钟。集火打断投石，消灭裂城巨兽与余敌。'};
@@ -90,6 +96,7 @@ function descriptions(){
  $('#battle-map-field').hidden=mode!=='Breakthrough';$('#map').disabled=mode!=='Breakthrough';
  $('#armor-map').disabled=!armor;
  const breach=mode==='Breakthrough',roles=$('#player-team').options;
+ $('#ultimate-field').hidden=breach;$('#ultimate-mode').disabled=breach;
  roles[0].textContent=breach?'进攻方 · 蓝队':'蓝队战士';
  roles[1].textContent=breach?'防守方 · 橙队':'橙队战士';
  $('#left-faction').parentElement.firstChild.nodeValue=breach?'进攻方阵营':'蓝队阵营';
@@ -118,7 +125,7 @@ form.addEventListener('change',event=>{
  descriptions();
 });
 descriptions();
-let config={supportReserve:0,weather:'clear',map:MAPS[0]?.id??0,mode:'Breakthrough',...DEFAULT_FACTIONS,playerTeam:0,weapon:'AK',seed:Math.floor(Date.now()%1e9)};
+let config={supportReserve:0,ultimateMode:'faction',weather:'clear',map:MAPS[0]?.id??0,mode:'Breakthrough',...DEFAULT_FACTIONS,playerTeam:0,weapon:'AK',seed:Math.floor(Date.now()%1e9)};
 try{
  preferences=window.desktop?await window.desktop.readSettings():JSON.parse(localStorage.getItem('rustline-preferences')||'{}');
  const saved=preferences.matchConfig,mode=normalizeMode(saved?.mode),coalition=mode==='Monster';
@@ -128,7 +135,7 @@ try{
   const playerFaction=saved.playerFaction??(coalition?(Number(saved.playerTeam)===1?saved.rightFaction:saved.leftFaction):undefined);
   config=normalizeFactionConfig({...config,...saved,mode,playerFaction,map:battlefieldForMode(mode,saved.map).id,
    ...(coalition?{playerTeam:0}:{}),seed:Math.floor(Date.now()%1e9)});
-  for(const key of ['mode','leftFaction','rightFaction','weapon','playerTeam','playerLane','weather']){
+  for(const key of ['mode','leftFaction','rightFaction','weapon','playerTeam','playerLane','weather','ultimateMode']){
    const field=form.elements.namedItem(key);
    if(field&&config[key]!=null)field.value=String(config[key]);
   }
@@ -138,7 +145,7 @@ try{
 }catch{preferences={};}
 let preferencesWrite=Promise.resolve();
 window.flushGameSettings=async()=>{savePreferences();if(room.canSave)await room.save();return (await preferencesWrite)===true};
-function savePreferences(){preferences.matchConfig={...config};preferences.audioEnabled=audio.enabled;preferences.audioMix={voiceVolume:audio.voiceVolume,effectsVolume:audio.effectsVolume,ambienceVolume:ambience.volume};preferences.music={trackId:music.trackId,volume:music.volume};try{const snapshot=JSON.parse(JSON.stringify(preferences));if(window.desktop)preferencesWrite=preferencesWrite.then(()=>window.desktop.saveSettings(snapshot)).catch(()=>{});else localStorage.setItem('rustline-preferences',JSON.stringify(snapshot));}catch{}}
+function savePreferences(){if(!config.training)preferences.matchConfig={...config};preferences.audioEnabled=audio.enabled;preferences.audioMix={voiceVolume:audio.voiceVolume,effectsVolume:audio.effectsVolume,ambienceVolume:ambience.volume};preferences.music={trackId:music.trackId,volume:music.volume};try{const snapshot=JSON.parse(JSON.stringify(preferences));if(window.desktop)preferencesWrite=preferencesWrite.then(()=>window.desktop.saveSettings(snapshot)).catch(()=>{});else localStorage.setItem('rustline-preferences',JSON.stringify(snapshot));}catch{}}
 preferences.scene=sceneOptions(preferences.scene??config.scene);
 config.scene={...preferences.scene};
 let game=new Game(config);let renderer=new Renderer(canvas,game);const audio=new GameAudio();
@@ -189,7 +196,7 @@ function locate(u,drive=false){
  renderer.camera.follow=renderer.camera.followPlayer=drive;
  renderer.camera.x=u.x;renderer.camera.z=u.z;
 }
-const tactics=tacticalMap(game,sendOrder,locate),draft=growthDialog(game,toast);
+const tactics=tacticalMap(game,sendOrder,locate,commandUltimate),draft=growthDialog(game,toast);
 const present=setupGraphics(renderer,preferences,savePreferences);
 const guide=$('#guide-menu');
 function cancelDirected(){directed=null;$('#order-hint').hidden=true;}
@@ -197,7 +204,22 @@ function openTactics(held){
  if(game.state.paused||!started||hasResult()||dialog.open||draft.active||supportTarget||tactics.active)return;
  closeCommand();cancelDirected();keys.clear();releaseAssaultInput();renderer.drag=null;holdMap=held;tactics.open();
 }
-$('#open-tactics').onclick=$('#minimap').onclick=()=>openTactics(false);
+$('#open-tactics').onclick=()=>openTactics(false);
+const miniCanvas=$('#minimap');
+let miniAiming=false;
+miniCanvas.onclick=()=>{if(!miniAiming)openTactics(false);};
+miniCanvas.addEventListener('pointerdown',event=>{
+ miniAiming=!!(supportTarget?.ultimateKind||game.training&&supportTarget);
+ if(!miniAiming)return;
+ event.preventDefault();
+ if(event.button===2){cancelSupport();return;}
+ if(event.button!==0)return;
+ moveSupportTarget(event);
+ if(!supportSelection)confirmSupportTarget();
+});
+miniCanvas.addEventListener('pointermove',event=>{if(supportTarget?.ultimateKind||game.training&&supportTarget)moveSupportTarget(event);});
+miniCanvas.addEventListener('pointercancel',()=>{supportSelection=null;miniAiming=false;});
+miniCanvas.addEventListener('contextmenu',event=>{if(miniAiming)event.preventDefault();});
 const command={pressedAt:0,open:false,selected:null,leaderId:null,x:0,y:0};
 const supplyDialog=$('#supply-menu');let supplyPreviousPause=false;
 const supportDialog=$('#support-menu');let logisticsSelection={},supportPreviousPause=false,supportTarget=null,supportSelection=null;
@@ -319,6 +341,7 @@ function supportIcon(canvas,kind,team,ownerFaction,effectKind){
 }
 function supportCardSummary(kind,def,armorCount,armorConflict,tankName,coalition){
  if(def.summary)return def.summary;
+ if(def.ultimateKind)return ultimateSummary[def.ultimateKind];
  if(def.infantryCall)return infantrySummary[kind];
  if(def.effectKind==='pacific-transport')return `从己方侧翼投送 ${PACIFIC_SUPPORT_RULES.TRANSPORT_CAPACITY} 名步兵 · 无视人数上限`;
  if(def.effectKind==='pacific-smoke')return '两发炮弹形成烟幕，掩护友军加速换位';
@@ -341,6 +364,7 @@ function supportCardSummary(kind,def,armorCount,armorConflict,tankName,coalition
  return coalition?`${NUCLEAR_RULES.COUNTDOWN_SECONDS} 秒后在战场右侧引爆`:`${NUCLEAR_RULES.COUNTDOWN_SECONDS} 秒后引爆，摧毁大部分敌军`;
 }
 function supportCardStats(kind,def,game,airFaction,armorCount,armorConflict,team,ownerFaction){
+ if(def.ultimateKind)return ultimateStats(game,def.ultimateKind,supportCooldownSeconds(game,kind,team,ownerFaction));
  if(def.infantryCall)return [def.radius?'半径 '+def.radius:'补给点入场',def.duration?'持续 '+def.duration+' 秒':'占用 '+def.count+' 个名额','冷却 '+def.cooldown+' 秒'];
  const stats=[];
  if(def.effectKind==='banner-runners')stats.push(BANNER.runners.count+controlsFor(' 人 · 可接管 · 空格飞扑'),'长按左键 '+BANNER.HOLD_SECONDS+' 秒引爆','每人 '+BANNER.runners.hp+' 生命 · 跑速 '+BANNER.runners.speed,'半径 '+BANNER.runners.radius+' · 中心伤害 '+BANNER.runners.damage,'被击杀也引爆 · 燃烧 '+BANNER.runners.fireSeconds+' 秒','友军免疫 · 不占兵力名额');
@@ -443,16 +467,16 @@ function drawSupport(logistics=false){
  note.textContent=besieged?'遭封锁 · 战果积分减半':line?.active?
   (line.relief?'封锁奖励暂停':'封锁中 · 每 '+FRONTLINE_RULES.INTERVAL+' 秒 +'+FRONTLINE_RULES.INCOME+' 分'):
   ownerFaction?'各阵营独立结算':'本方全员共享';
- $('#support-balance').textContent=points;$('#support-earned').textContent=account?.earned||0;$('#support-spent').textContent=account?.spent||0;
+ $('#support-balance').textContent=game.training?'∞':points;$('#support-earned').textContent=account?.earned||0;$('#support-spent').textContent=account?.spent||0;
  if(logistics){$('#support-title').textContent=ownerFaction?name+' · 战地后勤':'战地后勤';return;}
  const airFaction=supportFaction(game,team,ownerFaction),armorCount=armorVehiclesPerCall(game),armorConflict=game.config.mode==='ArmorConflict';
  $('.support-footnote p').textContent='指定地点的支援在确认后扣分，取消定位不扣分。开启自主呼叫后，AI 会自动选择时机和地点，沿用卡片上的费用和冷却时间。';
  const list=$('#support-cards');list.replaceChildren();
  const entries=Object.entries(breachCatalog(game,team,SUPPORTS));
- // Leave Steel Flood in its familiar slot. The nuclear action has a separate row.
- if(armorConflict)entries.sort(([a],[b])=>Number(a==='nuke')-Number(b==='nuke'));
+ // Keep the ultimate in the original nuke slot so preferences and saved orders stay compatible.
+ if(armorConflict||game.training)entries.sort(([a],[b])=>Number(a==='nuke')-Number(b==='nuke'));
  for(const [kind,base]of entries){
-  if(!allowsTacticalSupport(game.config.mode,kind))continue;
+  if(!allowsTacticalSupport(game.config.mode,kind,game.config.training)||(kind==='nuke'&&game.config.ultimateMode==='off'))continue;
   const def=factionSupportDefinition(game,team,kind,base,ownerFaction);
   const tank=kind==='tank',limitedArmor=kind==='armor',limited=tank||limitedArmor;
   const limit=tank?tankSupportLimit(game,team,ownerFaction):limitedArmor?armorSupportLimit(game,team,ownerFaction):Infinity;
@@ -460,7 +484,9 @@ function drawSupport(logistics=false){
   const pending=tank?(account?.pending?.filter(p=>p.kind===kind).length||0):0,cooldown=Math.max(0,Math.ceil((account?.readyAt?.[kind]||0)-game.time));
   const card=document.createElement('article');card.className='support-card';card.dataset.kind=kind;
   const heading=document.createElement('div');heading.className='support-card-heading';
-  const art=document.createElement('canvas');art.width=160;art.height=76;art.setAttribute('aria-hidden','true');supportIcon(art,kind,team,ownerFaction,def.effectKind);
+  const art=document.createElement('canvas');art.width=160;art.height=76;art.setAttribute('aria-hidden','true');
+  if(def.ultimateKind)paintUltimateCard(art,def.ultimateKind,renderer.assets);
+  else supportIcon(art,kind,team,ownerFaction,def.effectKind);
   const overview=document.createElement('div');overview.className='support-card-overview';
   const title=document.createElement('div');title.className='support-card-title';
   const name=document.createElement('h3');name.textContent=def.label;
@@ -503,7 +529,10 @@ function drawSupport(logistics=false){
    savePreferences();
   };
   const text=document.createElement('span');text.textContent=autoLabel;label.append(toggle,text);
+  if(game.training){label.hidden=true;toggle.disabled=true;price.textContent='免费';}
   actions.append(status,button,label);card.append(actions);
+  if(def.ultimateKind)styleUltimateCard(game,account,{card,overview,button,status,actions,points,spent:nukeSpent,team,owner:ownerFaction},
+   def,ultimateBlockReason(game,team,ownerFaction),chooseUltimateOrder);
 
   const details=document.createElement('details');details.className='support-card-details';
   const detailsLabel=document.createElement('summary');detailsLabel.textContent='效果与参数';
@@ -544,12 +573,19 @@ function drawSupport(logistics=false){
   $('#support-feedback').textContent='步兵 '+game.armorConflictInfantryCount(team)+' / '+population(game)+'　重甲兵 '+heavySupportCount(game,team)+' / '+heavySupportLimit(game)+'　'+(team?'防守方后备无限 · 无坦克支援':'后备 '+game.state.reserves[0]+' · 人员支援也消耗后备名额');
   return;
  }
+ if(game.training){
+  $('#support-reward-note').textContent='演练支援不消耗积分';
+  note.textContent='训练专用';
+  $('.support-footnote p').textContent='按 B 呼叫支援，点击训练补给清除冷却。训练场不进行自动呼叫。';
+  $('#support-feedback').textContent='训练中可免费试用支援。已入场的常驻载具会占用支援名额，重置靶场可清除。';return;
+ }
  $('#support-feedback').textContent=`战局已暂停。重甲兵 ${heavySupportCount(game,team,ownerFaction)} / ${heavySupportLimit(game)}。增援车有 ${Math.round(BATTLE_RULES.HEAVY_VEHICLE_CHANCE*100)}% 概率携带重甲兵，抵达己方补给站可更换武器。`;
 }
 function showDesk(logistics=false,message=''){
  const team=supportTeam(),owner=coalitionFaction(),available=!!logisticsAccount(game,team,owner);
  logistics=available&&logistics;
  supportDialog.dataset.desk=logistics?'logistics':'support';
+ $('.reserve-control').hidden=!!game.training;
  $('#desk-tabs').hidden=!available;
  $('#tab-support').setAttribute('aria-pressed',String(!logistics));
  $('#tab-logistics').setAttribute('aria-pressed',String(logistics));
@@ -577,6 +613,7 @@ function showDesk(logistics=false,message=''){
 function openSupport(){return openDesk(false);}
 function openLogistics(){return openDesk(true);}
 function openDesk(logistics){
+ if(game.training?.options.challenge){toast('限时挑战中无法呼叫支援。');return false;}
  if(!started||dialog.open||pauseDialog.open||draft.active||tactics.active||hasResult())return false;if(supportTeam()<0){toast('选择并控制一方后可兑换该方的战术支援。');return false;}
  if(logistics&&!logisticsAccount(game,supportTeam(),coalitionFaction()))return false;
  cancelSupport();closeSupply();clearControls();supportPreviousPause=game.state.paused;
@@ -594,7 +631,7 @@ function refreshReserve(update=true){
 $('#reserve').oninput=()=>refreshReserve();$('#reserve').onchange=()=>{$('#reserve').value=String(config.supportReserve);};
 function chooseSupport(kind){
  const team=supportTeam(),ownerFaction=coalitionFaction();const catalog=breachCatalog(game,team,SUPPORTS);
- if(!Object.hasOwn(catalog,kind)||!allowsTacticalSupport(game.config.mode,kind)||team<0)return;
+ if(!Object.hasOwn(catalog,kind)||!allowsTacticalSupport(game.config.mode,kind,game.config.training)||team<0||(kind==='nuke'&&game.config.ultimateMode==='off'))return;
  const def=factionSupportDefinition(game,team,kind,catalog[kind],ownerFaction);
  if(def.targeted){
   closeSupport(false);supportSelection=null;
@@ -603,15 +640,21 @@ function chooseSupport(kind){
   supportTarget={kind,team,radius,shape:def.shape,effectKind:def.effectKind,attackPattern:def.attackPattern,...(ownerFaction?{ownerFaction}:{})};
   const point={x:game.player?.x??game.width/2,z:game.player?.z??game.depth/2};
   let preview=point;
+  if(def.ultimateKind){
+   supportTarget.ultimateKind=def.ultimateKind;supportTarget.fixedPoints=[];
+   point.x=game.width/2;point.z=game.depth/2;
+  }
   if(def.shape==='rectangle')preview=normalizeSupportRectangle(supportTarget,point);
   if(def.shape==='three-circles'||def.shape==='two-circles'){
    supportTarget.areas=[];
    preview=normalizeSupportAreas([point],supportTarget)?.areas[0]??point;
   }
-  renderer.supportTarget=previewSupportTarget(supportTarget,preview);
+  renderer.supportTarget=def.ultimateKind?ultimatePreview(game,supportTarget,preview,null,ultimateTarget):previewSupportTarget(supportTarget,preview);
+  $('#support-target-banner small').textContent='选择期间暂停战斗，确认后才扣除积分';
   $('#support-target-label').textContent=def.label+' · '+def.cost+' 积分';
   const freeArmor=kind==='armor'||kind==='tank'&&game.config.mode==='ArmorConflict';
   $('#support-target-instructions').textContent=def.shape==='rectangle'?'单击使用最大选区 · 左键拖拽调整范围，松开确认 · 右键 / Esc 取消':supportTarget.areas?supportAreaInstructions(1,def.attackPattern):def.effectKind==='pacific-transport'?'在己方半场选择上路或下路卸载点 · 右键 / Esc 取消':def.attackPattern==='rafale-guided'?'左键指定搜索中心 · 导弹优先锁定坦克和装甲车 · 右键 / Esc 取消':freeArmor?'左键指定部署点 · 入场后自由机动 · 右键 / Esc 取消':'左键确认地点 · 右键 / Esc 取消';
+  if(def.ultimateKind)$('#support-target-instructions').textContent=ultimateInstructions(supportTarget);
   if(bannerMist(def))$('#support-target-instructions').textContent='左右移动选择位置 · 左键呼叫迫击炮投放毒雾 · 右键 / Esc 取消';
   if(game.state.breakthrough)$('#support-target-instructions').textContent='左键选择当前防区内的位置 · 右键 / Esc 取消';
   $('#support-target-banner').hidden=false;return;
@@ -624,6 +667,16 @@ function chooseSupport(kind){
   if(def.effectKind==='allOutAttack')toast('全军强攻 · '+result.affectedUnits+' 个单位获得伤害加成，持续 '+def.duration+' 秒。');
   drawNuclearUI();if(hasResult())hud();
  }else{drawSupport();$('#support-feedback').textContent=result.reason||'暂时无法调用支援。';toast(result.reason||'暂时无法调用支援。');}
+}
+function chooseUltimateOrder(u,group){
+ closeSupport(false);supportSelection=null;
+ supportTarget={kind:'nuke',shape:'ultimate',ultimateKind:u.kind,team:u.team,ownerFaction:u.ownerFaction,orderId:u.id,group};
+ const point=u.groups?.[group]??u;
+ renderer.supportTarget=ultimatePreview(game,supportTarget,point,null,ultimateTarget);
+ $('#support-target-label').textContent=ULTIMATE_LABELS[u.kind]+' · 战场指令';
+ $('#support-target-instructions').textContent=ultimateInstructions(supportTarget);
+ $('#support-target-banner small').textContent='选择期间暂停战斗，本次操作不扣积分';
+ $('#support-target-banner').hidden=false;
 }
 function normalizeSupportRectangle(target,point){
  if(target.attackPattern===WZ10_PATTERN)return normalizeWz10Target(point,game.bounds);
@@ -651,6 +704,21 @@ function confirmSupportTarget(){
  if(renderer.supportTarget.rearBlocked){toast(AIRSTRIKE_REAR_NOTICE);return;}
  const {kind,team,ownerFaction}=supportTarget,{x,z,width,depth}=renderer.supportTarget;
  let target={x,z,width,depth};
+ if(supportTarget.ultimateKind){
+  target=confirmUltimate(game,supportTarget,renderer.supportTarget);
+  if(!target){
+   $('#support-target-instructions').textContent=ultimateInstructions(supportTarget);
+   renderer.supportTarget.fixed=supportTarget.fixedPoints.length;
+   return;
+  }
+  if(supportTarget.orderId){
+   const current=ultimateById(game,supportTarget.orderId);
+   const result=current?commandUltimate(game,current,target,supportTarget.group):{ok:false,reason:'本轮支援已结束'};
+   if(result.ok){cancelSupport();handleBattleEvents(game.events.splice(0));toast('已下达'+ULTIMATE_LABELS[current.kind]+'指令');}
+   else toast(result.reason||'无法下达指令');
+   return;
+  }
+ }
  if(supportTarget.areas){
   const selection=normalizeSupportAreas([...supportTarget.areas,{x,z}],supportTarget);
   if(!selection){$('#support-target-instructions').textContent='区域太接近，请移动瞄准点 · 右键 / Esc 取消';return;}
@@ -666,7 +734,7 @@ function confirmSupportTarget(){
  }
  const result=ownerFaction?game.requestSupport(team,kind,target,ownerFaction):game.requestSupport(team,kind,target);
  if(result.ok)journal(game,'support',team,kind,target,ownerFaction);
- if(!result.ok&&(supportTarget.effectKind==='pacific-transport'||result.reason===AIRSTRIKE_REAR_NOTICE)){toast(result.reason||'暂时无法请求支援。');return;}
+ if(!result.ok&&(supportTarget.ultimateKind||supportTarget.effectKind==='pacific-transport'||result.reason===AIRSTRIKE_REAR_NOTICE)){toast(result.reason||'暂时无法请求支援。');return;}
  cancelSupport();
  if(result.ok)handleBattleEvents(game.events.splice(0));else toast(result.reason||'暂时无法请求支援。');
 }
@@ -744,17 +812,56 @@ form.addEventListener('submit',event=>{
  const mode=normalizeMode(inputMode),coalition=mode==='Monster';
  preferences.battleMap=Number($('#map').value);
  preferences.armorMap=Number($('#armor-map').value);
- config=normalizeFactionConfig({mode,weather,supportReserve:config.supportReserve??0,map:battlefieldForMode(mode,mode==='ArmorConflict'?armorMap:map).id,leftFaction,rightFaction,weapon,playerLane:Number(playerLane),automaticSupport:config.automaticSupport,automaticLogistics:config.automaticLogistics,
+ config=normalizeFactionConfig({mode,weather,ultimateMode:$('#ultimate-mode').value||'faction',supportReserve:config.supportReserve??0,map:battlefieldForMode(mode,mode==='ArmorConflict'?armorMap:map).id,leftFaction,rightFaction,weapon,playerLane:Number(playerLane),automaticSupport:config.automaticSupport,automaticLogistics:config.automaticLogistics,
   coalitionLanes:monsterLaneFields.map(field=>field.value),playerTeam:coalition?0:Number(playerTeam),seed:Math.floor(Date.now()%1e9)});
  setMonsterLanes(config.coalitionLanes);
  descriptions();start();
 });
-$('#open-training').onclick=()=>{
- config=normalizeFactionConfig({mode:'Battle',map:1,training:true,playerTeam:0,leftFaction:$('#left-faction').value,
-  rightFaction:$('#right-faction').value,weapon:$('#weapon').value,weather:$('#weather').value,supportReserve:config.supportReserve??0,automaticSupport:config.automaticSupport,automaticLogistics:config.automaticLogistics,seed:290});
+let rangePaused=false;
+function loadRange(opts){
+ config=normalizeFactionConfig({mode:'Battle',map:1,training:true,ultimateMode:'faction',playerTeam:0,drill:opts,
+  leftFaction:opts.leftFaction,rightFaction:opts.rightFaction,weapon:opts.weapon||'AK',weather:'clear',supportReserve:0,seed:290});
  start();
-};
+}
+const rangeUI=trainingUI(game,{
+ restart:loadRange,
+ weaponInfo(role,weapon,faction,range){
+  if(role==='leviathan'||role==='armor'&&faction==='US'){
+   const w=WEAPONS.BradleyCannon,rate=Number((w.rate*VEHICLE_PASSIVE_RULES.bradleyHoldingRateMultiplier).toFixed(2));
+   const prefix=role==='leviathan'?'每门侧炮':'布莱德利主炮';
+   return prefix+' · 移动 '+w.rate+' / 停稳 '+rate+' 发/秒 · 弹速 '+BULLET_SPEEDS.BradleyCannon+' · 射程 '+w.range;
+  }
+  if(!['rifle','heavy'].includes(role)||!WEAPONS[weapon])return '';
+  const w=WEAPONS[weapon];
+  return '弹匣 '+game.magazineCapacity({faction},weapon)+' 发 · 射程 '+w.range+' · '+(w.range<range?'靶位较远，请向前移动再开火':'重新布靶会清空本轮统计');
+ },
+ refill(){if(refillTraining(game)){hud();toast('弹药和消耗品已补满，支援冷却已清除。');}},
+ clear(){
+  if(!game.training||game.training.options.challenge)return;
+  loadRange({...game.training.options,diagnostics:game.training.diagnostics});
+  toast('靶位、支援和训练数据已重置。');
+ },
+ pause(){rangePaused=game.state.paused;clearControls();game.state.paused=true;},
+ resume(){clearControls();game.state.paused=rangePaused;},
+ exit:openSettings,support:openSupport
+});
+$('#open-training').onclick=()=>loadRange({leftFaction:$('#left-faction').value,rightFaction:$('#right-faction').value,weapon:$('#weapon').value});
+function rangeBest(t){
+ if(!t.options.challenge)return;
+ const key=trainingKey(t.options),scores=preferences.rangeBest??={};
+ t.best=Number(scores[key])||0;
+ if(t.phase==='complete'&&!t.settled){
+  t.settled=true;
+  if(t.stats.score>t.best){
+   t.best=scores[key]=t.stats.score;
+   const names=Object.keys(scores);
+   if(names.length>200)delete scores[names[0]];
+   savePreferences();
+  }
+ }
+}
 function start(loaded=null){
+ rangeUI.close();const wasRange=!!game.training;
  if(!loaded){config.scene={...preferences.scene};prepareBattle(config,preferences);}
  else config=structuredClone(loaded.data.game.config);
  tactics.squads.reset();room.cinema(false);draft.close();tactics.close();closePause(false);accumulator=0;renderer.detailDrop=0;cancelSupport();supportNotices.reset();readyNoticeSignature='';$('#support-ready-notices').replaceChildren();$('#support-ready-notices').hidden=true;battleFeed.replaceChildren();pointsNotice=null;closeSupply();closeCommand();const previousMap=game.map;
@@ -764,12 +871,21 @@ function start(loaded=null){
  const interactActions=game.coalition?'依靠掩体 / 补给换枪':'依靠掩体 / 操作 PK / 补给换枪';
  $('#interact-hint').textContent=game.state.breakthrough?'爆破 / 拆弹 / 补给':game.coalition?'掩体 / 补给':'掩体 / 机枪 / 补给';
  $('#battle-report').open=false;
+ if(game.training){
+  const {options,origin}=game.training;
+  const zoom=Math.min(.77,1570/(options.range+965),1.45*renderer.height/Math.max(renderer.width,1));
+  renderer.camera.zoom=Math.max(.4,zoom);
+  const lead=Math.min(options.range*.51,1760*.262/renderer.camera.zoom);
+  renderer.camera.x=origin.x+lead;renderer.camera.z=origin.z;
+  rangeBest(game.training);
+ }else if(wasRange)renderer.camera.zoom=1;
+ $('#arena').classList.toggle('practice-active',!!game.training);
  $('#training-range-panel').hidden=!game.training;hud();
  if(loaded){
   if(game.state.growth?.offer)draft.open();
   toast('进度已载入 · '+battleClock(Math.floor(game.time)));return;
  }
- toast(controlsFor(game.state.breakthrough?(supportTeam()===-1?'自由观战 · WASD 平移 · 单击步兵接管':supportTeam()?'守住两个目标 · 进入任务圈按住 F 拆弹 4 秒':'两个目标顺序自由 · 进入任务圈按住 F 安放 3 秒'):game.training?'点击友军切换步兵、坦克和战车。V 切换诊断，M 返回部署。':('F '+interactActions+'。长按 Q 下令，长按 Tab 查看战术地图。')));
+ toast(controlsFor(game.state.breakthrough?(supportTeam()===-1?'自由观战 · WASD 平移 · 单击步兵接管':supportTeam()?'守住两个目标 · 进入任务圈按住 F 拆弹 4 秒':'两个目标顺序自由 · 进入任务圈按住 F 安放 3 秒'):game.training?(game.training.options.challenge?'首次开火开始计时，60 秒后结算。':'点击训练设置更换课目和装备，V 切换诊断，M 返回部署。'):('F '+interactActions+'。长按 Q 下令，长按 Tab 查看战术地图。')));
 }
 $('#again').onclick=()=>{config.seed=(config.seed+1)%1e9;start();};$('#result-setup').onclick=openSettings;
 $('#pause').onclick=()=>{if(pauseDialog.open)closePause();else openPause();};
@@ -784,13 +900,14 @@ const office=fieldOffice(game,renderer,preferences,{
  options(){
   const team=supportTeam(),owner=coalitionFaction(),account=supportAccount(game,team,owner),entries=[];
   for(const [key,base] of Object.entries(breachCatalog(game,team,SUPPORTS))){
-   if(!allowsTacticalSupport(game.config.mode,key)||!(key in account.autoEnabled))continue;
+   if(!allowsTacticalSupport(game.config.mode,key)||!(key in account.autoEnabled)||(key==='nuke'&&game.config.ultimateMode==='off'))continue;
    entries.push([key,{label:factionSupportDefinition(game,team,key,base,owner).label,enabled:account.autoEnabled[key]}]);
   }
   return Object.fromEntries(entries);
  }
 });
 window.addEventListener('keydown',event=>{
+ if(rangeUI.open)return;
  if(office.capture(event))return;
  const code=office.command(event.code);
  if(room.playing){room.key(code,event,true);return;}
@@ -883,9 +1000,18 @@ function drawSquadDrag(e){
    width:Math.abs(dx)+'px',height:Math.abs(dy)+'px'});
  box.hidden=false;
 }
-function supportPointer(event){const r=canvas.getBoundingClientRect();mouse.x=event.clientX-r.left;mouse.y=event.clientY-r.top;mouse.valid=true;const point=renderer.screenToWorld(mouse.x,mouse.y);return {x:Math.max(0,Math.min(game.width,point.x)),z:Math.max(0,Math.min(game.depth,point.z))};}
+function supportPointer(event){
+ if(event.target===miniCanvas){
+  const b=miniCanvas.getBoundingClientRect();
+  return {x:Math.min(1,Math.max(0,(event.clientX-b.left)/b.width))*game.width,z:Math.min(1,Math.max(0,(event.clientY-b.top)/b.height))*game.depth};
+ }
+ const r=canvas.getBoundingClientRect();mouse.x=event.clientX-r.left;mouse.y=event.clientY-r.top;mouse.valid=true;const point=renderer.screenToWorld(mouse.x,mouse.y);return {x:Math.max(0,Math.min(game.width,point.x)),z:Math.max(0,Math.min(game.depth,point.z))};}
 function moveSupportTarget(event){
  if(!supportTarget)return;const p=supportPointer(event);let area=p;
+ if(supportTarget.ultimateKind){
+  const a=supportSelection,drag=a&&Math.hypot(event.clientX-a.clientX,event.clientY-a.clientY)>8;
+  renderer.supportTarget=ultimatePreview(game,supportTarget,p,drag?a:null,ultimateTarget);return;
+ }
  if(supportTarget.effectKind==='pacific-transport')area={...p,z:p.z<=game.depth/2?Math.min(p.z,game.depth*.38):Math.max(p.z,game.depth*.62)};
  if(supportTarget.shape==='rectangle'){
   const a=supportSelection,dragged=a&&Math.hypot(event.clientX-a.clientX,event.clientY-a.clientY)>8;
@@ -927,6 +1053,7 @@ canvas.addEventListener('pointerdown',event=>{
   journal(game,'take',candidate.id);
   config.playerTeam=candidate.team;renderer.camera.follow=renderer.camera.followPlayer=true;mouse.down=false;
   pendingDiveId=null;
+  if(candidate.trainingStand){toast('已接管训练单位');hud();return;}
   const hint=isBannerAssaultUnit(candidate)
    ?(candidate.bannerTruck?'已接管死亡快车。':'已接管亡命冲锋。空格飞扑引爆，')+'长按左键 '+BANNER.HOLD_SECONDS+' 秒引爆。'
    :candidate.persistentArmor?'已接管战车。左键开火，长按 Q 下令。':candidate.kind==='tank'?'已接管坦克。左键主炮＋同轴，长按 Q 下令。':'已接管士兵 '+candidate.id;
@@ -942,7 +1069,7 @@ window.addEventListener('pointerup',event=>{
   tactics.squads.pick({minX:Math.min(a.x,b.x)-15,maxX:Math.max(a.x,b.x)+15,minZ:Math.min(a.z,b.z)-30,maxZ:Math.max(a.z,b.z)+55},squadDrag.add);
   toast(controlsFor('已选 '+game.front.selection.length+' 个单位 · Ctrl + 数字编队，长按 Q 下令'));cancelSquadDrag();
  }
- if(event.button===0){mouse.down=false;const u=game.player;if(isBannerAssaultUnit(u)&&u.detonateHold){journal(game,'release');u.detonateHold=0;}}if(event.button===0&&supportTarget?.shape==='rectangle'&&supportSelection){moveSupportTarget(event);supportSelection=null;confirmSupportTarget();}});canvas.addEventListener('pointercancel',()=>{cancelSquadDrag();supportSelection=null;releaseAssaultInput();});canvas.addEventListener('contextmenu',event=>event.preventDefault());
+ if(event.button===0){mouse.down=false;const u=game.player;if(isBannerAssaultUnit(u)&&u.detonateHold){journal(game,'release');u.detonateHold=0;}}if(event.button===0&&supportTarget&&supportSelection){moveSupportTarget(event);supportSelection=null;confirmSupportTarget();}});canvas.addEventListener('pointercancel',()=>{cancelSquadDrag();supportSelection=null;releaseAssaultInput();});canvas.addEventListener('contextmenu',event=>event.preventDefault());
 canvas.addEventListener('wheel',event=>{event.preventDefault();renderer.zoom?.(event.deltaY);},{passive:false});
 window.addEventListener('resize',()=>renderer.resize());renderer.resize();
 function names(){return game.coalition?['三方联军','怪物群']:[label(FACTIONS[config.leftFaction])||config.leftFaction,label(FACTIONS[config.rightFaction])||config.rightFaction];}
@@ -987,8 +1114,10 @@ function drawTrainingPanel(){
  const contact=training.lastContact,damage=training.lastDamage;
  $('#training-state').textContent=training.diagnostics?'诊断开启':'诊断关闭';
  $('#training-contact').hidden=$('#training-damage').hidden=!training.diagnostics;
- $('#training-contact').textContent=contact?`${label(WEAPONS[contact.weapon])||contact.weapon} · ${outcomes[contact.outcome]}`:'等待开火';
- const source=damage?.kind==='blast'?(damage.direct?'主炮直击爆炸':'爆炸波及'):damage?.kind==='burn'?'燃烧':'弹体命中';
+ const names={AbramsCannon:'坦克主炮',AbramsCoax:'同轴机枪',AbramsRemote:'遥控机枪',
+  BradleyHMG:'车载重机枪',BradleyCannon:game.player?.ultimateKind==='leviathan'?'利维坦侧炮':game.player?.supportFaction==='eu'?'CV90 主炮':'布莱德利主炮'};
+ $('#training-contact').textContent=contact?`${names[contact.weapon]||label(WEAPONS[contact.weapon])||contact.weapon} · ${outcomes[contact.outcome]}`:'等待开火';
+ const source=damage?.kind==='blast'?(damage.direct?'直击爆炸':'爆炸波及'):damage?.kind==='burn'?'燃烧':damage?.kind==='melee'?'近战':'弹体命中';
  $('#training-damage').textContent=damage?`最近一次伤害 ${damage.damage.toFixed(1)} HP · ${source}`:'等待命中目标';
 }
 function drawFrontlineStatus(team){
@@ -1045,19 +1174,27 @@ function standardUnitHud(u,ownerFaction){
  }
  if(ifv)$('#ammo-detail').textContent=controlsFor((bmpt?'机炮 ':'主炮 ')+Math.max(0,bmpt?u.autocannonCooldown??0:u.cannon?.cooldown??0).toFixed(1)+' 秒 · Tab 交还 AI');
  $('#movement-hint').textContent=controlsFor(tank?'左键主炮＋同轴 · 顶部机枪自动 · 长按 Q 下令':ifv?(u.supportFaction==='bb'?'左键车载重机枪':u.cannon?.weapon==='ZBLCanister'?'左键龙息霰弹炮':bmpt?'左键双联机炮交替射击':'左键主炮')+' · 长按 Q 下令':'长按 Q 下令 · R 换弹 · 空格近战');
+ if(u?.ultimateKind==='leviathan'){
+  $('#unit-name').textContent='利维坦';
+  $('#unit-faction').textContent='俄军 · 陆地战列舰';
+  $('#unit-tag').textContent='LEV';$('#weapon-label').textContent='双联重炮';
+  $('#movement-hint').textContent=controlsFor('左键重炮 · 副炮自动 · Tab 交还 AI');
+ }else if(u?.ultimateKind==='tide')$('#unit-faction').textContent='断旗 · 无尽黑潮';
  $('#med-count').textContent=u&&!ifv?(u.medkits===Infinity?'∞':u.medkits??0):'—';$('#grenade-count').textContent=u&&!ifv?u.grenades??0:'—';
 }
 function hud(){
+ if(game.training)rangeBest(game.training);
+ rangeUI.draw();
  fieldOverlays(game);
  const team=supportTeam(),ownerFaction=coalitionFaction(),supportPoints=supportAccount(game,team,ownerFaction)?.points||0;
- $('#support-open').disabled=!started||dialog.open||hasResult()||team<0;$('#support-points').textContent=supportPoints;
+ $('#support-open').disabled=!started||dialog.open||hasResult()||team<0||!!game.training?.options.challenge;$('#support-points').textContent=game.training?'∞':supportPoints;
  logisticsHud(game,team,ownerFaction,$('#support-open').disabled);
  const [left,right]=names();const alive=team=>game.units.filter(u=>u.team===team&&u.hp>0&&u.state!=='ride').length+
   game.supports.filter(u=>u.team===team&&game.isDeployedArmor(u)&&u.hp>0&&!u.destroyed).length;
  const headcount=team=>game.state.breakthrough?game.armorConflictInfantryCount(team)+'/'+population(game):game.config.mode==='ArmorConflict'?`${game.armorConflictInfantryCount(team)}/${population(game)}`:alive(team);
  $('#left-name').textContent=left;$('#right-name').textContent=right;$('#left-count').textContent=headcount(0);$('#right-count').textContent=headcount(1);
  const time=game.state.time??0,tower=game.state.signalTower;$('#clock').textContent=battleClock(Math.floor(time));
- $('#match-label').textContent=(label(game.map)||'纵深战场')+' / '+(label(MODES[config.mode])||config.mode);
+ $('#match-label').textContent=game.training?'射击训练场 / '+COURSE_NAMES[game.training.course]:(label(game.map)||'纵深战场')+' / '+(label(MODES[config.mode])||config.mode);
  const relay=game.state.canalRelay??game.state.facility;
  const phase=ARMOR_PHASES[game.state.armorStage],weather=WEATHER[game.weather];
  $('#weather-label').textContent=atmosphere(game)+(phase?' · '+phase.name:game.coalition?' · 联军强化 '+game.state.growth.levels.length+'/5':'');
@@ -1106,7 +1243,16 @@ function hud(){
    $('#result-detail').textContent=`作战时间 ${Math.floor(time)} 秒 · 存活 ${alive(0)} : ${alive(1)}`;
   }
  }
- if(game.training){$('#objective').textContent='射击训练场';drawTrainingPanel();}
+ if(game.training){
+  $('#objective').textContent=COURSE_NAMES[game.training.course];
+  $('#map-caption').textContent='滚轮缩放 · 右键拖动 · M 返回部署';
+  drawTrainingPanel();
+  if(u?.cannon){
+   $('#ammo-detail').textContent='主武器 '+Math.max(0,u.autocannonCooldown??u.cannon.cooldown??0).toFixed(1)+' 秒 · '+(game.training.options.auxiliary?'自动副武器已开启':'自动副武器已关闭');
+   $('#movement-hint').textContent='左键开火 · 滚轮调整视野';
+  }
+  $('#interact-hint').textContent='训练设置可切换装备';
+ }
  const mini=$('#minimap'),ctx=mini.getContext('2d'),w=mini.width,h=mini.height;ctx.clearRect(0,0,w,h);ctx.fillStyle='#1e3036';ctx.fillRect(0,0,w,h);
  const worldW=game.width,worldD=game.depth;
  paintRadar(mini,game);
@@ -1146,6 +1292,8 @@ function hud(){
   ctx.fillStyle='#ffdc96';ctx.fillRect(x-1,y-1,3,3);ctx.restore();
  }
  drawHordeDefense(game,ctx,w,h,boss,$('#horde-defense'));
+ drawUltimateMap(ctx,game,w,h,renderer.supportTarget);
+ renderUltimateAlert($('#ultimate-alerts'),game,team,hasResult()||!!supportTarget||dialog.open);
 }
 function pushBattleNotice(message,kind){
  const notice=document.createElement('p');notice.dataset.kind=kind;notice.dataset.expires=String(performance.now()+battleFeedLife);notice.textContent=message;
@@ -1218,7 +1366,9 @@ function handleBattleEvents(events){
  audio.updateVoices(game,speed);audio.handle(events);
 }
 function drawSupportNotices(stamp){
- const notices=supportNotices.update(game,resolveSupportNoticeTeam(game),game.state?.breakthrough?breachCatalog(game,resolveSupportNoticeTeam(game),COOLDOWN_SUPPORTS):COOLDOWN_SUPPORTS,stamp),list=$('#support-ready-notices'),signature=notices.map(n=>n.id+':'+n.kind).join('|');
+ const team=resolveSupportNoticeTeam(game),definitions=game.state?.breakthrough?breachCatalog(game,team,COOLDOWN_SUPPORTS):
+  game.config?.ultimateMode==='faction'&&supportAccount(game,team)?.nukeRemaining!==0?ULTIMATE_NOTICES:COOLDOWN_SUPPORTS;
+ const notices=supportNotices.update(game,team,definitions,stamp),list=$('#support-ready-notices'),signature=notices.map(n=>n.id+':'+n.kind).join('|');
  if(signature!==readyNoticeSignature){readyNoticeSignature=signature;list.replaceChildren();for(const notice of notices){const card=document.createElement('article');card.className='support-ready-notice';card.dataset.support=notice.kind;card.dataset.readyAt=String(notice.readyAt);const title=document.createElement('b');title.textContent=factionSupportDefinition(game,notice.team??resolveSupportNoticeTeam(game),notice.kind,INFANTRY_SUPPORT[notice.kind]??SUPPORTS[notice.kind]).label+' · 冷却完成';const hint=document.createElement('span');hint.textContent='按 B 查看战术支援';card.append(title,hint);list.append(card);}}
  list.hidden=!notices.length||dialog.open||pauseDialog.open||supplyDialog.open||supportDialog.open||!!supportTarget||hasResult();
 }
@@ -1240,13 +1390,14 @@ function frame(stamp){audio.massBattle=renderer.massBattle;music.updateCue(stamp
  if(started&&!dialog.open&&!game.state.paused){accumulator+=elapsed*speed;let steps=0;while(accumulator>=SIMULATION_STEP_SECONDS&&steps++<18){const before=game.player;const packet=input();recordInput(game,packet);game.tick(SIMULATION_STEP_SECONDS,packet);
   if(isBannerAssaultUnit(before)&&before!==game.player){releaseAssaultInput();keys.delete('Space');}
   handleBattleEvents(game.events.splice(0));accumulator-=SIMULATION_STEP_SECONDS;
+  if(game.training?.phase==='complete'){clearControls();accumulator=0;hud();break;}
   if(game.state.growth?.offer&&!hasResult()){clearControls();tactics.close();draft.open();accumulator=0;break;}
  }}else accumulator=0;
  if(started)room.update();
  if(hasResult()&&renderer.cinema)room.cinema(false);
  if(hasResult()&&tactics.active){tactics.close();tabAt=null;holdMap=false;}
  if(tactics.active)tactics.draw(stamp);
- renderer.aimControlsBlocked=!started||dialog.open||pauseDialog.open||supplyDialog.open||supportDialog.open||command.open||directed||tactics.active||draft.active||(!isBannerAssaultUnit(game.player)&&isKey('KeyG'));
+ renderer.aimControlsBlocked=rangeUI.open||!started||dialog.open||pauseDialog.open||supplyDialog.open||supportDialog.open||command.open||directed||tactics.active||draft.active||(!isBannerAssaultUnit(game.player)&&isKey('KeyG'));
  for(const notice of [...battleFeed.children])if(stamp>=Number(notice.dataset.expires))notice.remove();
  if(started&&!dialog.open){drawSupportNotices(stamp);present(stamp,game.state.paused);drawNuclearUI();}
  const hero=game.player;

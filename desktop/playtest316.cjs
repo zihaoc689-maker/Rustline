@@ -11,7 +11,7 @@ async function verifyFront(){
  const frame=()=>new Promise(resolve=>requestAnimationFrame(()=>resolve()));
  await frame();await frame();
  const g=__game;
- checks.title=document.title.includes('v3.16');
+ checks.title=document.title.includes('v3.21');
  checks.live=g.front?.groups.length===5&&g.config.mode==='ArmorConflict'&&g.config.supportPlan!=null;
  $('#open-tactics').click();await frame();
  checks.orders=document.querySelectorAll('[data-command]').length>=13;

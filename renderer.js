@@ -10,6 +10,10 @@ import {beginBattleLights,distantDetail,drawBattleLights,vehicleLight,tracerLigh
 import {lightInk} from './light-settings.js';
 import {drawGrenadeBlast} from './grenade-art.js';
 import {cachedGround,drawClimate,drawFieldGround,drawImpactWear,drawLooseParticles,drawSpecialist,drawStandingOrder,drawVehicleDetails,detectable,sightOpacity,playerMistBlind} from './field-art.js';
+import {loadUltimateImages} from './ultimate-assets.js';
+import {drawUltimateAir} from './ultimate-air-art.js';
+import {drawTideFlag} from './ultimate-ground-art.js';
+import {drawUltimateHints,drawUltimateTarget} from './ultimate-overlay.js';
 import {drawFaults,drawPressure,faultBurst,drawSelection} from './front-art.js';
 import {debrisBed,drawVerge} from './field-debris-art.js';
 import {drawSceneGround,drawFittings,towerStage,curatedScenery,animateSite} from './scene-life.js';
@@ -20,6 +24,7 @@ import {drawSmokeScreen,prepareCloudArt} from './smoke-art.js';
 import {FACADE_SECONDS,drawCollapseEffects} from './collapse-art.js';
 import {drawArchitecture,prepareOcclusion} from './scene-architecture.js';
 import {createScenery,drawSceneryProp} from './scenery.js';
+import {drawTrainingGround,drawTrainingTargets,drawTrainingWall} from './training-art.js';
 import {drawTrainingVolumes} from './training-range.js';
 import {drawCanalRelay} from './canal-relay.js';
 import {drawBattlefieldGround,drawTerrainObstacle,terrainIsPit} from './battlefield-art.js';
@@ -136,7 +141,7 @@ export async function loadAssets(url=new URL('./assets/pixel-atlas.json',import.
  const [data,pacific,bannerManifest]=await Promise.all([response.json(),pacificResponse.json(),bannerResponse.json()]);
  const [image,monsterAtlas,pacificAtlas,pacificVehicleSources,referenceGroundSources,referenceAircraftSources,bannerArt,bannerAtlas]=await Promise.all([
   loadAtlasImage(new URL(data.image,url)),loadAtlasImage(new URL('monster-v175.png',url)),loadAtlasImage(new URL(pacific.image,url)),
-  loadPacificVehicleSources(loadAtlasImage,url),loadReferenceGroundSources(loadAtlasImage,url),loadReferenceAircraftSources(loadAtlasImage,url),loadBannerArt(loadAtlasImage,url),loadAtlasImage(new URL(bannerManifest.image,url)),
+  loadPacificVehicleSources(loadAtlasImage,url),loadReferenceGroundSources(loadAtlasImage,url),loadReferenceAircraftSources(loadAtlasImage,url),loadBannerArt(loadAtlasImage,url),loadAtlasImage(new URL(bannerManifest.image,url)),loadUltimateImages(url),
  ]);
  await prepareBattleSheet(image);
  return {...data,atlas:image,monsterAtlas,pacificAtlas,pacificManifest:pacific,pacificVehicleSources,referenceGroundSources,referenceAircraftSources,bannerArt,bannerAtlas,bannerManifest};
@@ -444,6 +449,7 @@ export class Renderer{
   return q===0?3:q===1||q===2&&this.camera?.zoom<.72?2:1;
  }
  drawEnvironmentLayer(){
+  if(this.game.training)return drawTrainingGround(this);
   if(cachedGround(this))return;
   if(!this.game.map?.layout){this.environment();return;}
   const {x,z}=this.camera,{x:shakeX,y:shakeY}=this.shakeOffset;
@@ -1207,7 +1213,7 @@ export class Renderer{
   return (v.planes||[]).filter(plane=>plane.visible).map(plane=>draw(this,plane));
  }
  targeting(){
-  const target=this.supportTarget;if(!target)return;const {x,z}=target;
+  const target=this.supportTarget;if(!target)return;if(target.ultimateKind)return drawUltimateTarget(this,target);const {x,z}=target;
   if(bannerMist(target))return drawBannerTarget(this,target);
   if(target.rearBlocked&&!target.areas){
    if(target.shape==='rectangle')this.groundRect(x,z,target.width,target.depth,'#d2504825','#ef756a');
@@ -1487,6 +1493,7 @@ export class Renderer{
   };
   if(tankAim){
    for(const [slot,key] of [['cannon','AbramsCannon'],['coax','AbramsCoax']]){
+    if(slot==='coax'&&unit.ultimateKind==='leviathan')continue;
     const pose=this.abramsGunPose(unit,slot);
     addWeapon(key,unit[slot]||unit,pose.worldMuzzle,pose.dx,pose.dz,pose);
    }
@@ -1567,6 +1574,7 @@ export class Renderer{
   else this.unit(o.item);
   if(o.item.faults)drawFaults(this,o.item);
   if(o.item.kind==='human')drawPressure(this,o.item);
+  if(o.item.tideFlag)drawTideFlag(this,o.item);
   if(o.item.bannerGas)drawBannerCoating(this,o.item);
   if(o.item.burning)drawBurningUnit(this,o.item);
   if(this.lights)this.lights.opacity=1;
@@ -1611,7 +1619,8 @@ export class Renderer{
   this.syncNuclearZoom();
   this.clock+=Math.min(.1,dt||0);this.scale=viewportBaseScale(this.width)*this.camera.zoom;
   const hero=this.game.player,{width,depth}=this.worldSize();
-  if(hero&&this.camera.follow!==false&&this.camera.followPlayer!==false){const k=1-Math.exp(-Math.min(.1,dt||.016)*(this.cinema?3.9:7));this.camera.x+=(hero.x-this.camera.x)*k;this.camera.z+=(hero.z-this.camera.z)*k;}
+  if(hero&&this.camera.follow!==false&&this.camera.followPlayer!==false){const k=1-Math.exp(-Math.min(.1,dt||.016)*(this.cinema?3.9:7));const lead=this.game.training?Math.min(this.game.training.options.range*.51,this.width*.262/this.scale):0;
+   this.camera.x+=(hero.x+lead-this.camera.x)*k;this.camera.z+=(hero.z-this.camera.z)*k;}
   const half=this.width/(this.scale*2);this.camera.x=half>width/2?width/2:clamp(this.camera.x,half,width-half);
   // Leave room to follow the soldier near the field edges in a short viewport.
   const headRoom=hero?.supportRole==='heavy'?150+78*(HEAVY_INFANTRY_HEIGHT_SCALE-1):150;
@@ -1621,7 +1630,8 @@ export class Renderer{
   const c=this.ctx;c.setTransform(1/this.pixelStep,0,0,1/this.pixelStep,0,0);c.imageSmoothingEnabled=false;c.clearRect(0,0,this.width,this.height);this.drawEnvironmentLayer();this.boxes=[];this.armorMuzzles.clear();
   if(!this.assets)return;
   beginBattleLights(this,this.replayView?null:hero);
-  drawSceneGround(this);drawFittings(this,false);
+  if(this.game.training)drawTrainingTargets(this);
+  else{drawSceneGround(this);drawFittings(this,false);}
   drawFieldGround(this);debrisBed(this);
   drawBreachGround(this);
   const site=this.game.state?.canalRelay??this.game.state?.facility;
@@ -1630,7 +1640,7 @@ export class Renderer{
   this.nuclearCraters();
   if(this.sceneryKey!==this.game.state||this.sceneryRevision!==this.game.scene?.revision){
    this.sceneryKey=this.game.state;this.sceneryRevision=this.game.scene?.revision;
-   this.scenery=curatedScenery(this.game,createScenery(this.game));
+   this.scenery=this.game.training?[]:curatedScenery(this.game,createScenery(this.game));
   }
   for(const support of this.game.supports||[]){
    if(support.kind==='banner-mist')drawMistGround(this,support);
@@ -1701,7 +1711,7 @@ export class Renderer{
    }
    if(o.kind===1||o.kind===2||o.kind===5){this.drawCombatant(o);if(o.item.parachute)drawBreachParachute(this,o.item);continue;}
    if(o.fall){drawArchitecture(this,o.item,o.fall);continue;}
-   if(o.kind===0){this.cover(o.item);drawImpactWear(this,o.item);animateSite(this,o.item);}
+   if(o.kind===0){if(this.game.training&&o.item.id==='training-wall')drawTrainingWall(this,o.item);else this.cover(o.item);drawImpactWear(this,o.item);animateSite(this,o.item);}
    else if(o.kind===3)this.supply(o.item);
    else if(o.kind===4)drawSceneryProp(this,o.item,this.graphics?.motion===false?0:this.clock);
    else if(o.kind===6)this.signalTower(o.item);
@@ -1728,6 +1738,7 @@ export class Renderer{
    else if(support.kind==='missile')this.missile(support);
    else if(support.kind==='incendiary')drawFactionIncendiaryAirstrike(this,support);
   }
+  for(const u of this.game.state?.ultimates??[])if(['rolling','aegis','swarm'].includes(u.kind))drawUltimateAir(this,u);
   for(const missile of this.game.supportMissiles||[])this.bradleyMissile(missile);
   // Banded pixel vignette instead of antialiased blur or photographic overlays.
   this.rect(0,0,this.width,10,'#0c202944');this.rect(0,10,this.width,9,'#0c202922');this.rect(0,this.height-12,this.width,12,'#0c202933');
@@ -1742,6 +1753,7 @@ export class Renderer{
   drawBreachOverlay(this);
   if(this.game.state?.horde?.siege)drawSiegeOverlay(this);
   if(this.game.training?.diagnostics)drawTrainingVolumes(this);
+  if(!this.cinema)drawUltimateHints(this);
   this.targeting();this.cursor();
  }
 }

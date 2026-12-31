@@ -6,6 +6,9 @@ import {BANNER,BANNER_SKILLS,bannerGasSpeed} from '../banner-rules.js';
 import {advanceBannerMist,advanceBannerAssault,chooseBannerPoint} from '../banner-support.js';
 import {armorSupportCount,tankSupportCount,updateTacticalSupport,deployPendingSupport} from '../tactical-support.js';
 import {FACTION_RADIO} from '../radio.js';
+import {headlampAnchor} from '../battle-lighting.js';
+import {groundVehicleClearance,groundVehicleHull,groundVehicleHitVolumes} from '../ground-vehicle-collision.js';
+import {snapshot,restore} from '../battle-archive.js';
 
 function battle(options={}){
  const g=new Game({mode:'ArmorConflict',map:10,playerTeam:0,leftFaction:'BrokenBanner',rightFaction:'US',seed:309,...options});
@@ -147,11 +150,44 @@ test('Hyena fires only its visible mounted machine gun from the actual muzzle on
   assert.equal(g.bullets.length,1);
   const bullet=g.bullets[0];
   assert.equal(bullet.weapon,'BradleyHMG');
-  assert.ok(Math.abs(bullet.tankBore.origin.x-(2000+dir*53.55))<.01);
-  assert.ok(Math.abs(bullet.tankBore.origin.h-135.45)<.01);
+  assert.ok(Math.abs(bullet.tankBore.origin.x-(2000+dir*48.195))<.01);
+  assert.ok(Math.abs(bullet.tankBore.origin.h-121.905)<.01);
   assert.equal(bullet.tankBore.origin.z,z);
   assert.equal(car.missiles.length,0);
  }
+});
+test('Hyena shrink applies to both teams, convoy, training, restored saves and tilted headlights',()=>{
+ const near=(actual,expected)=>assert.ok(Math.abs(actual-expected)<1e-6,actual+' != '+expected);
+ const check=v=>{
+  assert.equal(v.referenceGroundModel,'Hyena');
+  const hull=groundVehicleHull(v),clearance=groundVehicleClearance(v),[body,gunner]=groundVehicleHitVolumes(v);
+  near(v.radius,67.5);near(hull.maxX-hull.minX,332.64*.9);
+  near(clearance.x,166.32*.9);near(clearance.z,58.212*.9);
+  near(body.maxZ-v.z,clearance.z-4);
+  assert.ok(gunner.maxH>hull.maxH&&gunner.maxH<181.02*.9);
+  for(const tilt of [-.04,0,.04]){
+   const view={project:()=>({x:200,y:320,scale:1.2})};
+   const lamp=headlampAnchor(view,{...v,bodyMotion:{tilt}},'Hyena');
+   const dx=133.56*v.direction,dy=46-75.81;
+   near(lamp.x,200+1.2*.9*(dx*Math.cos(tilt)-dy*Math.sin(tilt)));
+   near(lamp.y,320+1.2*.9*(dx*Math.sin(tilt)+dy*Math.cos(tilt)-46));
+  }
+ };
+ for(const team of [0,1]){
+  const g=battle({rightFaction:'BrokenBanner',playerTeam:team});
+  g.state.time=150;
+  assert.ok(g.requestSupport(team,'armor',center(g)).ok);
+  assert.ok(g.requestSupport(team,'steelFlood').ok);
+  const fleet=()=>g.supports.filter(v=>v.referenceGroundModel==='Hyena'&&v.team===team);
+  assert.equal(fleet().length,7);fleet().forEach(check);
+  const save=structuredClone(snapshot(g));
+  save.game.supports.find(v=>v.referenceGroundModel==='Hyena').radius=75;
+  restore(g,save);fleet().forEach(check);
+ }
+ const range=battle({training:true,rightFaction:'BrokenBanner',drill:{course:'armor',role:'armor'}});
+ check(range.player);
+ const targets=range.training.targets.filter(t=>t.vehicleKind==='bradley');
+ assert.ok(targets.length);targets.forEach(check);
 });
 test('coalition lanes pay and announce separately, normal tank only announces when it arrives',()=>{
  const g=battle({mode:'Monster',map:0,coalitionLanes:['Europe','BrokenBanner','Russia'],playerFaction:'BrokenBanner',playerLane:1});

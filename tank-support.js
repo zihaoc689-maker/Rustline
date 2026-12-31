@@ -1,5 +1,6 @@
 import {isAce,retreatThreshold,bonuses} from './veterancy.js';
 import {WEAPONS} from './arsenal.js';
+import {swarmMarked} from './ultimate-air-swarm.js';
 import {clamp,distance} from './catalog.js';
 import {currentVehicleAim,initializeVehicleAim,slewVehicleAim,tankBoreGeometry,vehicleAimWithinArc,VEHICLE_AIM_RULES,ztz100RoofRoot} from './vehicle-aim.js';
 import {referenceGroundBore,registerReferenceWeapons} from './reference-vehicle-layout.js';
@@ -18,6 +19,7 @@ import {hasUpgrade} from './operations.js';
 import {VEHICLE_MOTION,stepVehicleMotion,stopVehicleMotion} from './vehicle-motion.js';
 
 import {BANNER} from './banner-rules.js';
+import {LEVIATHAN,fireLeviathanAux,restoreLeviathanMounts} from './ultimate-ground.js';
 export const TANK_RULES=Object.freeze({MAX_PER_TEAM:1,HEALTH:5000,SPEED:115.5,BULLET_MULTIPLIER:.28,BLAST_MULTIPLIER:.5,DEPLOY_DELAY:3,REPAIR_RADIUS:420,REPAIR_HP_PER_SECOND:240,REPAIR_RETREAT_FRACTION:.30,REPAIR_FIRE_FRACTION:.30,FIELD_REPAIR_DELAY:5,FIELD_REPAIR_RATE_MULTIPLIER:.5,FIELD_REPAIR_CAP:.75});
 export const PACIFIC_FIELD_REPAIR_DELAY=3;
 export const TANK_MUZZLE_SMOKE_SECONDS=3;
@@ -100,6 +102,7 @@ export function initializeTank(game,tank,options={}){
 // Also used after a structured-clone restore. Keep persistent values such as
 // calibration time, critical-shot readiness, health and veteran stacks intact.
 export function bindTankTraits(game,tank){
+ if(tank.ultimateKind==='leviathan')return restoreLeviathanMounts(tank);
  if(tank.supportFaction===BANNER.KEY){
   Object.defineProperty(tank.cannon,'shotSpreadMultiplier',{get:()=>ironSteadyShotActive(tank)?.8:1});
  }
@@ -197,7 +200,7 @@ function advanceTankMuzzleSmoke(game,tank){
     axis=currentVehicleAim(tank.cannon,{x:tank.aimX,z:tank.aimZ});
     bore=tank.referenceGroundModel?
      referenceGroundBore(tank,tank.referenceGroundModel,'cannon',axis,game.time,VEHICLE_AIM_RULES.DEPTH_SCALE):
-     tankBoreGeometry(tank,tank.supportFaction,axis);
+     tankBoreGeometry(tank.levTubeAt?{x:tank.x,z:tank.z,direction:tank.direction,levTube:burst.levTube}:tank,tank.supportFaction,axis);
    }
    emitTankMuzzlePuff(game,tank,bore.cannon,axis,burst,burst.next++);
   }
@@ -227,6 +230,10 @@ function fireMount(game,tank,slot,aim,trigger,dt,mainAxis=null,cooldownDt=dt){
  if(!trigger||!solved.fireable||!solved.aligned&&(!tank.player||slot==='remote')||!game.fire(actor,solved))return solved;
  if(residual)actor.cooldown=Math.max(0,actor.cooldown-residual);
  tank[slot+'Shots']++;tank['last'+key+'ShotAt']=game.time;
+ if(tank.ultimateKind==='leviathan'&&slot==='cannon'){
+  tank.levTubeAt[actor.levTube]=game.time;
+  actor.levTube=1-actor.levTube;
+ }
  const b=game.bullets.at(-1),cannon=slot==='cannon';
  if(cannon&&b?.tankBore?.referenceVehicle)tank.cannonRecoilAtShot=b.tankBore.recoil;
  if(b&&cannon&&tank.ztz100Defense)b.ztz100MainRepair=true;
@@ -237,7 +244,7 @@ function fireMount(game,tank,slot,aim,trigger,dt,mainAxis=null,cooldownDt=dt){
   if(b){
    // Propellant exits the physical barrel even when a nearby obstacle clips the shot.
    const bore=b.tankBore,muzzle=bore?.muzzle??b,axis=bore?.axis??b;
-   const burst={id:b.id,startedAt:game.time,next:1};
+   const burst={id:b.id,startedAt:game.time,next:1,...(tank.levTubeAt?{levTube:1-actor.levTube}:{})};
    emitTankMuzzlePuff(game,tank,muzzle,axis,burst,0);
    (tank.muzzleSmokeBursts??=[]).push(burst);
   }
@@ -289,7 +296,7 @@ function updateTankRepairRoute(game,tank,station,radius,dt){
  }
  if(!route)return false;
  if(route.phase==='withdraw'){
-  if(tank.hp<tank.maxHp){
+  if(tank.hp<tank.maxHp*(tank.levTubeAt?LEVIATHAN.serviceCap:1)){
    if(distance(tank,station)>radius)navigateTank(game,tank,station,dt,true);
    return true;
   }
@@ -320,7 +327,7 @@ export function resetTankRally(game,tank){
 function rallyPath(game,tank,enemies,targetOrder,minimumStationaryTime){
  const {RADIUS,RETREAT_DISTANCE,ADVANCE_DISTANCE}=TANK_RALLY_RULES,{anchor}=tank.rally;
  const range=weaponRange(tank.cannon,WEAPONS.AbramsCannon);
- const nearby=enemies.filter(enemy=>distance(anchor,enemy)<=range+RADIUS);
+ const nearby=enemies.filter(enemy=>distance(anchor,enemy)<=range*(swarmMarked(game,tank.team,enemy)?1.25:1)+RADIUS);
  // Leopard 2 holds its firing position between combat movements. Regrouping remains available.
  if(nearby.length&&tank.stationaryTime+1e-9<minimumStationaryTime)return tank.rally.path;
  const target=nearby.sort(targetOrder)[0];
@@ -543,7 +550,9 @@ export function updateTank(game,tank,dt,input=null){
   }
  }
  if(!repairRouteActive&&!tank.rally&&!tank.roam&&!tank.moving&&distance(tank,tank.deployTarget)<=TANK_RALLY_RULES.ARRIVAL_DISTANCE)completeTankDeployment(game,tank,tank.deployTarget);
- const servicing=station&&tank.h<=1&&tank.hp<tank.maxHp&&distance(tank,station)<=repairRadius;
+ const lev=tank.ultimateKind==='leviathan';
+ const serviceMax=tank.maxHp*(lev?LEVIATHAN.serviceCap:1);
+ const servicing=station&&tank.h<=1&&tank.hp<serviceMax&&distance(tank,station)<=repairRadius;
  if(input||disabled||repairRouteActive||orderActive||servicing){
   const plan=tank.rally??tank.roam;
   if(plan){plan.path=[];plan.replanAt=game.time+TANK_RALLY_RULES.REPLAN_SECONDS;}
@@ -557,12 +566,13 @@ export function updateTank(game,tank,dt,input=null){
  const repairStation=nearestSupplyStation(game,tank);
  const atRepairStation=repairStation&&tank.h<=1&&distance(tank,repairStation)<=repairRadius;
  repairModules(game,tank,dt,atRepairStation);
+ if(lev)tank.levServicing=!!atRepairStation;
  const repairMultiplier=faction==='us'?VEHICLE_PASSIVE_RULES.abramsRepairMultiplier:1;
- if(dt>0&&atRepairStation&&tank.hp<tank.maxHp){
-  tank.hp=Math.min(tank.maxHp,tank.hp+stationRepairTime(game,repairStation,dt)*TANK_RULES.REPAIR_HP_PER_SECOND*repairMultiplier);
-  tank.repairing=tank.hp<tank.maxHp;
+ if(dt>0&&atRepairStation&&tank.hp<serviceMax){
+  tank.hp=Math.min(serviceMax,tank.hp+stationRepairTime(game,repairStation,dt)*TANK_RULES.REPAIR_HP_PER_SECOND*repairMultiplier);
+  tank.repairing=tank.hp<serviceMax;
  }else if(!atRepairStation&&!emergencyActive){
-  const cap=faction==='wp'?ZTZ100_PASSIVES.FIELD_REPAIR_CAP:TANK_RULES.FIELD_REPAIR_CAP;
+  const cap=lev?.3:faction==='wp'?ZTZ100_PASSIVES.FIELD_REPAIR_CAP:TANK_RULES.FIELD_REPAIR_CAP;
   const salvage=!game.usesLegacyFactions&&ironSalvageEligible(tank);
   repairArmorInField(game,tank,dt,salvage?1.5:repairMultiplier,salvage?.30:cap);
  }
@@ -581,7 +591,7 @@ export function updateTank(game,tank,dt,input=null){
  const stabilized=faction==='eu'&&tank.stationaryTime+1e-9>=VEHICLE_PASSIVE_RULES.leopardStationarySeconds;
  tank.cannon.spreadCapMultiplier=tank.coax.spreadCapMultiplier=stabilized?VEHICLE_PASSIVE_RULES.leopardSpreadCapMultiplier:1;
  tank.cannon.armorTractionDebuff=faction==='ru';
- let rate=1;
+ let rate=lev?2*(tank.hp<tank.maxHp*.25?1.35:1):1;
  if(faction===BANNER.KEY&&tank.hp>tank.maxHp*.60)rate=1.15;
  if(stabilized)rate=VEHICLE_PASSIVE_RULES.leopardStationaryMainRateMultiplier;
  if(faction==='ru'){
@@ -611,11 +621,15 @@ export function updateTank(game,tank,dt,input=null){
  }
  const mainTarget=input?aim:armoredFiringPoint(aim)??infantryFiringPoint(game,tank.cannon,aim)??aim;
  const previousShot=game.bullets.at(-1);
- const mainAxis=fireMount(game,tank,'cannon',mainTarget,cannonTrigger,dt,null,cannonDt);
+ const mainAxis=fireMount(game,tank,'cannon',mainTarget,cannonTrigger&&!(lev&&tank.faults?.gun),dt,null,cannonDt);
  if(!input&&game.bullets.at(-1)!==previousShot)reserveShell(game,tank,aim,game.bullets.at(-1));
  advanceTankMuzzleSmoke(game,tank);
- fireMount(game,tank,'coax',mainTarget,coaxTrigger&&!!mainTarget,dt,mainAxis);
- fireMount(game,tank,'remote',armoredFiringPoint(remote)??infantryFiringPoint(game,tank.remote,remote)??remote,!!remote,dt);
+ if(lev){if(!tank.trainingStand||game.training?.options.auxiliary)fireLeviathanAux(game,tank,enemies,dt,disabled);}
+ else{
+  fireMount(game,tank,'coax',mainTarget,coaxTrigger&&!!mainTarget,dt,mainAxis);
+  const inReach=!!remote&&(!swarmMarked(game,tank.team,remote)||distance(tank.remote,remote)<=weaponRange(tank.remote,WEAPONS.AbramsRemote));
+  fireMount(game,tank,'remote',armoredFiringPoint(remote)??infantryFiringPoint(game,tank.remote,remote)??remote,inReach,dt);
+ }
  tank.ammo=tank.cannon.ammo;tank.magSize=tank.cannon.magSize;
  tank.cooldown=tank.cannon.cooldown;tank.fireTime=Math.max(tank.cannon.fireTime||0,tank.coax.fireTime||0,tank.remote.fireTime||0);
  tank.state=tank.moving?'drive':tank.fireTime>0?'fire':'idle';

@@ -15,7 +15,7 @@ const advanceStrike=game=>{
  assert.equal(game.state.nuclearStrike.phase,'detonated');
 };
 function testBattle(){
- const game=new Game({mode:'Monster',playerFaction:'US',seed:219});
+ const game=new Game({mode:'Monster',playerFaction:'US',ultimateMode:"classic",seed:219});
  game.units=game.units.filter(u=>u.team===0);
  game.covers=[];
  return game;

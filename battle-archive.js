@@ -1,4 +1,5 @@
 import {SIMULATION_STEP_SECONDS as STEP} from './battle-rules.js';
+import {commandUltimate,restoreAirCalls} from './ultimates.js';
 import {captureWarnings,restoreWarnings} from './tactics.js';
 import {BattleReport} from './battle-report.js';
 import {registerReferenceWeapons} from './reference-vehicle-layout.js';
@@ -23,6 +24,9 @@ export function snapshot(g){
 export function restore(g,save){
  if(!save?.game?.front||save.format!==RECORD_FORMAT||!save.game.state)throw Error('此存档与当前版本不兼容');
  const b=save.game;
+ b.config.ultimateMode??='classic';b.state.ultimates??=[];
+ // A prior Armor Conflict save may have already spent its last use.
+ if(b.config.mode==='ArmorConflict'&&b.state.support)delete b.state.support.nukeRemaining;
  b.roundStats=Object.assign(new BattleReport(),b.roundStats);
  b.airRecon=b.airRecon.map(s=>({...s,cache:new WeakMap(),hits:new WeakMap(s.hits)}));
  b._navigationGraphs=new Map(save.approaches);
@@ -39,6 +43,7 @@ export function restore(g,save){
  b.state.paused=false;
  for(const k of Object.keys(g))if(!Object.hasOwn(b,k))delete g[k];
  Object.assign(g,b);
+ restoreAirCalls(g);
  return g;
 }
 
@@ -84,6 +89,7 @@ function perform(g,[,key,value]){
   case 'free':g.spectate();break;
   case 'order':g.issueOrder(g.player,...args);break;
   case 'support':g.requestSupport(...args);break;
+  case 'ultimate':commandUltimate(g,g.state.ultimates.find(u=>u.id===args[0]),args[1],args[2]);break;
   case 'logistics':g.requestLogistics(...args);break;
   case 'automatic':setAutomaticSupport(g,...args);break;
   case 'supplyAuto':setAutomaticLogistics(g,...args);break;
@@ -105,7 +111,7 @@ export function openPlayback(g,tape){
   index=Math.max(0,tape.inputs.findLastIndex(a=>a[0]<=n));input=decode(tape.inputs[index]);
  };
  function reset(){
-  g.config={};g.restart(structuredClone(tape.config));g.events.length=0;setCursor(0);
+  g.config={};g.restart({ultimateMode:'classic',...structuredClone(tape.config)});g.events.length=0;setCursor(0);
  }
  function advance(){
   if(tick>=tape.ticks||g.winner!==null)return false;

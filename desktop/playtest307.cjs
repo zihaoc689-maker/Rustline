@@ -25,7 +25,7 @@ async function inspect(){
  click('#deploy-settings');click('[data-pane="world"]');click('#world-default');
  metrics.defaults=$('#scene-collapse').checked;
  click('#resume-game');click('[data-mode="ArmorConflict"]');
- field('#player-team','0');field('#left-faction','Pacific');field('#right-faction','Europe');
+ field('#player-team','0');field('#ultimate-mode','classic');field('#left-faction','Pacific');field('#right-faction','Europe');
  start('ArmorConflict',10,'clear');
  const g=window.__game;
  metrics.scene=g.scene.options.collapse;

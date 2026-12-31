@@ -1,7 +1,30 @@
 <!doctype html>
-<html lang="zh-CN"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>铁锈前线 · 像素版 v3.16</title><link rel="icon" href="./assets/icon.png"><link rel="stylesheet" href="./style.css"><link rel="stylesheet" href="./frontline.css"><link rel="stylesheet" href="./field-logistics.css"><link rel="stylesheet" href="./veterancy.css"><link rel="stylesheet" href="./breakthrough.css"><link rel="stylesheet" href="./field-command.css"></head><body>
-<header class="topbar"><div class="brand"><img src="./assets/icon.png" alt="" width="40" height="40"><div>铁锈前线<small>RUSTLINE <span>／</span> DEPTH WARFARE</small></div><span class="build-tag">v3.16<br>PIXEL</span></div><div class="match-info"><i></i><span id="match-label">等待部署</span><span id="weather-label"></span><span id="clock">00:00</span></div><nav><button id="sound" title="切换声音">声音 ON</button><button id="speed">1×</button><button id="pause" title="暂停与音乐设置（Esc / P）">暂停</button><button id="support-open" class="support-open" title="本方战术支援"><span>支援 <kbd>B</kbd></span><b id="support-points">0</b></button><button id="logistics-open" type="button" title="战地后勤" hidden><span>后勤 <kbd>L</kbd></span><small id="logistics-buffs" hidden></small></button><button class="primary" id="setup">作战部署 <kbd>M</kbd></button></nav></header>
-<main class="arena" id="arena"><canvas id="battle" aria-label="铁锈前线2.5D像素战场，WASD和方向键平面移动"></canvas><div class="faction-score"><div><i class="blue-dot"></i><b id="left-name">蓝队</b><strong id="left-count">0</strong></div><span id="objective">等待战斗</span><div><strong id="right-count">0</strong><b id="right-name">橙队</b><i class="orange-dot"></i></div><section id="frontline-status" role="status" hidden><span id="frontline-label"></span><span id="frontline-hint"></span></section><div id="signal-integrity" hidden><span>信号塔</span><div id="tower-integrity-track" role="progressbar" aria-label="信号塔耐久" aria-valuemin="0"><i id="tower-integrity-fill"></i></div><strong id="tower-hp"></strong></div><div id="boss-status" hidden><b id="boss-name"></b><div id="boss-mode"><span id="boss-phase"></span><small id="boss-action" hidden></small></div><div id="boss-track" role="progressbar" aria-label="首领生命值" aria-valuemin="0"><i id="boss-fill"></i></div><strong id="boss-hp"></strong></div><div id="coalition-status" hidden aria-label="联军各阵营战况"><div data-coalition-faction="US"><b>美军</b><strong></strong><small></small></div><div data-coalition-faction="Russia"><b>俄军</b><strong></strong><small></small></div><div data-coalition-faction="Europe"><b>欧洲联军</b><strong></strong><small></small></div></div></div><div id="order-hint" hidden></div><div id="fps-meter" hidden></div><div id="toast" role="status"></div><aside id="battle-feed" aria-live="polite" aria-label="作战播报"></aside><aside id="support-ready-notices" aria-live="polite" aria-relevant="additions" aria-label="支援冷却提醒" hidden></aside><div id="support-target-banner" hidden><b id="support-target-label"></b><span id="support-target-instructions">左键确认地点 · 右键 / Esc 取消</span><small>选择期间暂停战斗，确认后才扣除积分</small></div><div id="loading"><div class="loader-pixels"></div>正在装载像素战场…</div><div id="result" hidden><span id="result-type">MISSION COMPLETE</span><h1 id="result-title"></h1><p id="result-detail"></p><details id="battle-report"><summary>查看战后复盘</summary><div id="battle-report-content"></div></details><button id="full-report" hidden>详细战报与回放</button><button id="again" class="primary">再次作战</button><button id="result-setup">更换战局</button></div><aside id="training-range-panel" aria-label="射击诊断" hidden><b>射击训练场</b><p><kbd>V</kbd> <span id="training-state"></span> · 点击友军切换单位</p><p id="training-contact"></p><p id="training-damage"></p></aside><aside class="map"><button class="map-title" id="open-tactics" title="打开战术地图"><b>战术地图</b><span>长按 <kbd>Tab</kbd></span></button><canvas id="minimap" width="240" height="84" aria-label="战场地面俯视小地图"></canvas><div id="map-caption">空掩体可穿行 · 依靠后生效</div><section id="horde-defense" hidden aria-label="信号塔三侧防线"><b id="horde-stage"></b><div class="horde-fronts"><span data-horde-front="north">上路 <strong>0</strong></span><span data-horde-front="east">东侧 <strong>0</strong></span><span data-horde-front="south">下路 <strong>0</strong></span></div><p id="horde-garrison"></p><p id="horde-forecast" hidden></p><p id="horde-interrupts" hidden></p></section></aside><div class="view-hint"><kbd>滚轮</kbd> 缩放　<kbd>右键</kbd> 平移　<kbd>Tab</kbd> 短按观战 · 长按地图</div>
+<html lang="zh-CN"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>铁锈前线 · 像素版 v3.21</title><link rel="icon" href="./assets/icon.png"><link rel="stylesheet" href="./style.css"><link rel="stylesheet" href="./frontline.css"><link rel="stylesheet" href="./field-logistics.css"><link rel="stylesheet" href="./veterancy.css"><link rel="stylesheet" href="./breakthrough.css"><link rel="stylesheet" href="./field-command.css"><link rel="stylesheet" href="./ultimate-ui.css"><link rel="stylesheet" href="./training-ui.css"></head><body>
+<header class="topbar"><div class="brand"><img src="./assets/icon.png" alt="" width="40" height="40"><div>铁锈前线<small>RUSTLINE <span>／</span> DEPTH WARFARE</small></div><span class="build-tag">v3.21<br>战线重整</span></div><div class="match-info"><i></i><span id="match-label">等待部署</span><span id="weather-label"></span><span id="clock">00:00</span></div><nav><button id="sound" title="切换声音">声音 ON</button><button id="speed">1×</button><button id="pause" title="暂停与音乐设置（Esc / P）">暂停</button><button id="support-open" class="support-open" title="本方战术支援"><span>支援 <kbd>B</kbd></span><b id="support-points">0</b></button><button id="logistics-open" type="button" title="战地后勤" hidden><span>后勤 <kbd>L</kbd></span><small id="logistics-buffs" hidden></small></button><button class="primary" id="setup">作战部署 <kbd>M</kbd></button></nav></header>
+<main class="arena" id="arena"><canvas id="battle" aria-label="铁锈前线2.5D像素战场，WASD和方向键平面移动"></canvas><div class="faction-score"><div><i class="blue-dot"></i><b id="left-name">蓝队</b><strong id="left-count">0</strong></div><span id="objective">等待战斗</span><div><strong id="right-count">0</strong><b id="right-name">橙队</b><i class="orange-dot"></i></div><section id="frontline-status" role="status" hidden><span id="frontline-label"></span><span id="frontline-hint"></span></section><div id="signal-integrity" hidden><span>信号塔</span><div id="tower-integrity-track" role="progressbar" aria-label="信号塔耐久" aria-valuemin="0"><i id="tower-integrity-fill"></i></div><strong id="tower-hp"></strong></div><div id="boss-status" hidden><b id="boss-name"></b><div id="boss-mode"><span id="boss-phase"></span><small id="boss-action" hidden></small></div><div id="boss-track" role="progressbar" aria-label="首领生命值" aria-valuemin="0"><i id="boss-fill"></i></div><strong id="boss-hp"></strong></div><div id="coalition-status" hidden aria-label="联军各阵营战况"><div data-coalition-faction="US"><b>美军</b><strong></strong><small></small></div><div data-coalition-faction="Russia"><b>俄军</b><strong></strong><small></small></div><div data-coalition-faction="Europe"><b>欧洲联军</b><strong></strong><small></small></div></div></div><div id="order-hint" hidden></div><div id="fps-meter" hidden></div><div id="toast" role="status"></div><aside id="battle-feed" aria-live="polite" aria-label="作战播报"></aside><aside id="support-ready-notices" aria-live="polite" aria-relevant="additions" aria-label="支援冷却提醒" hidden></aside><aside id="ultimate-alerts" aria-label="终极支援预警" aria-live="polite" hidden></aside><div id="support-target-banner" hidden><b id="support-target-label"></b><span id="support-target-instructions">左键确认地点 · 右键 / Esc 取消</span><small>选择期间暂停战斗，确认后才扣除积分</small></div><div id="loading"><div class="loader-pixels"></div>正在装载像素战场…</div><div id="result" hidden><span id="result-type">MISSION COMPLETE</span><h1 id="result-title"></h1><p id="result-detail"></p><details id="battle-report"><summary>查看战后复盘</summary><div id="battle-report-content"></div></details><button id="full-report" hidden>详细战报与回放</button><button id="again" class="primary">再次作战</button><button id="result-setup">更换战局</button></div><aside id="training-range-panel" aria-label="射击训练场" hidden>
+ <div class="range-top">
+  <button id="range-config" type="button" title="切换课目、靶型、装备和挑战规则"><i data-range-icon="sliders" aria-hidden="true"></i>训练设置</button>
+  <span id="range-name">自由射击</span><span id="range-condition"></span><strong id="range-clock" hidden></strong>
+  <button id="range-fold" type="button" aria-controls="range-readout" aria-expanded="true" title="收起统计"><i data-range-icon="fold" aria-hidden="true"></i></button>
+ </div>
+ <div id="range-readout">
+  <div class="range-live">
+   <span>命中 / 发射<strong><span id="range-hits">0</span><em> / </em><span id="range-shots">0</span></strong></span>
+   <span>命中率<strong id="range-accuracy">—</strong></span>
+   <span>伤害<strong id="range-damage">0</strong></span>
+   <span>秒伤<strong id="range-dps">0</strong></span>
+  </div>
+  <div class="range-tally"><span>毁靶 <strong id="range-kills">0</strong></span><span>得分 <strong id="range-score">0</strong></span></div>
+  <div id="range-diagnostic-data"><span id="training-contact"></span><span id="training-damage"></span></div>
+  <div class="range-keys">
+   <button id="range-diagnostics" type="button" aria-pressed="true" title="显示命中轮廓与受击反馈"><kbd>V</kbd> <span id="training-state"></span></button>
+   <button id="range-refill" type="button" title="补充物资并清除支援冷却">补给</button>
+   <button id="range-clear" type="button" title="清空成绩并重置靶子">清成绩</button>
+   <button id="range-restart" type="button" title="按当前配置重新训练">重开</button>
+   <button id="range-support" type="button" title="打开支援菜单"><kbd>B</kbd> 支援</button>
+  </div>
+ </div>
+</aside><aside class="map"><button class="map-title" id="open-tactics" title="打开战术地图"><b>战术地图</b><span>长按 <kbd>Tab</kbd></span></button><canvas id="minimap" width="240" height="84" aria-label="战场地面俯视小地图"></canvas><div id="map-caption">空掩体可穿行 · 依靠后生效</div><section id="horde-defense" hidden aria-label="信号塔三侧防线"><b id="horde-stage"></b><div class="horde-fronts"><span data-horde-front="north">上路 <strong>0</strong></span><span data-horde-front="east">东侧 <strong>0</strong></span><span data-horde-front="south">下路 <strong>0</strong></span></div><p id="horde-garrison"></p><p id="horde-forecast" hidden></p><p id="horde-interrupts" hidden></p></section></aside><div class="view-hint"><kbd>滚轮</kbd> 缩放　<kbd>右键</kbd> 平移　<kbd>Tab</kbd> 短按观战 · 长按地图</div>
 <section id="breach-strip" hidden aria-label="突破战任务"><span id="breach-status"></span><div id="breach-goals"></div><span id="breach-reserve"></span></section>
 <div id="breach-action" hidden><b></b><span></span><i></i></div>
  <div id="drag-squad" hidden></div>
@@ -19,7 +42,7 @@
  <form method="dialog" id="config-form">
   <div class="theater">
    <canvas id="panorama" width="640" height="520" aria-hidden="true"></canvas>
-   <div class="poster-brand"><div class="poster-title"><span class="brand-bars" aria-hidden="true"></span>铁锈前线</div><div class="poster-en"><span>RUSTLINE</span><i></i><small>v3.16</small></div><button type="button" id="check-updates" hidden>检查更新</button></div>
+   <div class="poster-brand"><div class="poster-title"><span class="brand-bars" aria-hidden="true"></span>铁锈前线</div><div class="poster-en"><span>RUSTLINE</span><i></i><small>v3.21　战线重整</small></div><button type="button" id="check-updates" hidden>检查更新</button></div>
    <div class="poster-bottom">
     <div id="unit-preview"><span id="unit-index">01</span><div><p id="unit-title"></p><small id="unit-blurb"></small></div></div>
     <div class="ops-links">
@@ -71,6 +94,9 @@
       <label data-battle-setup>控制位置<select name="playerTeam" id="player-team"><option value="0">蓝队战士</option><option value="1">橙队战士</option><option value="-1">自由观战</option></select></label>
       <label data-monster-setup hidden>玩家指挥<select name="playerLane" id="monster-player-lane"><option value="0">上路</option><option value="1">中路</option><option value="2">下路</option></select><small id="monster-faction-description" hidden></small></label>
       <label>初始武器<select name="weapon" id="weapon"></select></label>
+      <label id="ultimate-field" hidden>终极支援<select name="ultimateMode" id="ultimate-mode" aria-label="终极支援规则">
+       <option value="faction">阵营专属</option><option value="classic">经典核武</option><option value="off">禁用</option>
+      </select></label>
      </div>
     </div>
     <button type="submit" class="primary" id="deploy-now"><span>进入战场</span><i data-icon="forward"></i></button>
@@ -78,15 +104,68 @@
   </section>
  </form>
 </dialog>
+<dialog id="range-settings" class="range-dialog" aria-labelledby="range-settings-title">
+ <form id="range-options">
+  <div class="range-heading">
+   <div><span class="eyebrow">TRAINING RANGE</span><h2 id="range-settings-title">训练设置</h2></div>
+   <button type="button" id="range-cancel">返回训练 <kbd>Esc</kbd></button>
+  </div>
+  <div class="range-body">
+   <div id="range-courses" role="group" aria-label="切换训练课目"></div>
+   <section class="range-options">
+    <div class="range-intro"><b id="range-topic"></b><p id="range-objective"></p></div>
+    <div class="range-loadout">
+     <label><span class="range-friendly">我方阵营</span><select id="range-left"></select></label>
+     <label><span class="range-hostile">靶标阵营</span><select id="range-right"></select></label>
+     <label>操控单位<select id="range-role"></select></label>
+     <div class="range-armament">
+      <div><label for="range-weapon" id="range-weapon-caption">武器</label>
+       <label id="range-aux-label" hidden><input type="checkbox" id="range-auxiliary"><span id="range-aux-name">自动副武器</span></label>
+      </div><select id="range-weapon"></select>
+     </div>
+    </div>
+    <div class="range-targets">
+     <label>靶标类型<select id="range-target"></select></label>
+     <label>起始距离<select id="range-distance"></select></label>
+     <label>移动速度<select id="range-speed"></select></label>
+    </div>
+    <div class="range-switches">
+     <label><input id="range-aim" type="checkbox"><span>射击诊断<small>显示受击轮廓与命中点</small></span></label>
+     <label><input id="range-timed" type="checkbox"><span>60 秒挑战<small id="range-timed-note">首次开火后开始计时</small></span></label>
+    </div>
+   </section>
+  </div>
+  <div class="range-controls"><p id="range-rules"></p><button type="submit" id="range-apply" class="primary">开始训练</button></div>
+ </form>
+</dialog>
+<dialog id="range-result" class="range-dialog" aria-labelledby="range-result-title">
+ <div class="range-heading">
+  <div><span class="eyebrow">RANGE REPORT</span><h2 id="range-result-title">挑战结束</h2></div>
+  <button type="button" id="range-exit">返回部署</button>
+ </div>
+ <div id="range-result-line"></div>
+ <div class="range-verdict">
+  <div><small>本次得分</small><strong id="range-result-score">0</strong></div>
+  <div><small>最佳成绩</small><b id="range-best">0</b></div>
+  <i data-range-icon="award" aria-hidden="true"></i>
+ </div>
+ <div id="range-results"></div>
+ <p id="range-breakdown"></p>
+ <div class="range-controls">
+  <button id="range-change" type="button">调整课目</button>
+  <button id="range-free" type="button">不限时练习</button>
+  <button id="range-again" type="button" class="primary">再练一次</button>
+ </div>
+</dialog>
 <dialog id="guide-menu" class="ops-panel" aria-labelledby="guide-title">
  <header class="ops-heading"><div><small>FIELD GUIDE</small><h2 id="guide-title">战地手册</h2></div><button type="button" data-close>返回 <kbd>Esc</kbd></button></header>
- <div id="guide-tabs" class="pane-tabs"><button data-guide="basics">作战操作</button><button data-guide="orders">战术指挥</button><button data-guide="group">编队与支援</button><button data-guide="armor">装甲与维修</button><button data-guide="roles">小队分工</button><button data-guide="ranks">战地晋升</button><button data-guide="breakthrough">突破战</button><button data-guide="battles">地图与气象</button><button data-guide="terrain">场景互动</button><button data-guide="banner">断旗图鉴</button><button data-guide="records">存档与复盘</button><button data-guide="tower">三路守塔</button></div>
+ <div id="guide-tabs" class="pane-tabs"><button data-guide="basics">作战操作</button><button data-guide="orders">战术指挥</button><button data-guide="group">编队与支援</button><button data-guide="ultimate">决战兵器</button><button data-guide="armor">装甲与维修</button><button data-guide="roles">小队分工</button><button data-guide="ranks">战地晋升</button><button data-guide="breakthrough">突破战</button><button data-guide="battles">地图与气象</button><button data-guide="terrain">场景互动</button><button data-guide="banner">断旗图鉴</button><button data-guide="records">存档与复盘</button><button data-guide="tower">三路守塔</button></div>
  <section id="guide-text"></section>
 </dialog>
 <dialog id="war-map" aria-labelledby="map-title">
  <header class="ops-heading"><div><small id="strategic-location">TACTICAL MAP</small><h2 id="map-title">战术地图</h2></div><span id="tac-status"></span><button id="close-tactics">返回战场 <kbd>Esc</kbd></button></header>
  <div class="strategy-layout"><div class="strategy-map"><div id="support-map-live" hidden></div><canvas id="map-board" width="1120" height="560" aria-label="左键拖框选兵，单击下令，右键指定选兵范围"></canvas>
- <div class="map-key"><span>● 蓝队</span><span>● 橙队 / 怪物</span><span>▰ 装甲</span><span>＋ 补给点</span><span>◇ 目标</span><span>▧ 支援区域</span><span>┄ 最后目击 · 秒</span></div></div>
+ <div id="ultimate-map-orders" class="ultimate-actions" hidden></div><div class="map-key"><span>● 蓝队</span><span>● 橙队 / 怪物</span><span>▰ 装甲</span><span>＋ 补给点</span><span>◇ 目标</span><span>▧ 支援区域</span><span>┄ 最后目击 · 秒</span></div></div>
  <aside class="strategy-data"><h3 title="按单位类型、生命、等级和受损程度估算，仅计算可见部队">可见战力 <span>前沿 / 30 秒</span></h3><div id="lane-bars"></div><div id="front-convoy"></div><h3>友军装甲 <span id="armor-total"></span></h3><div id="armor-roster"></div><div id="objective-note"></div></aside></div>
  <div class="strategy-actions"><div id="squad-panel"><b id="squad-n">已选 0</b></div><div id="map-orders"></div><div class="cmd-hints"><p id="map-hint"></p><small>拖框选兵　Ctrl + 1–5 编队　双按定位　Shift 追加命令　0 清空</small></div></div>
 </dialog>
@@ -182,7 +261,7 @@
 </dialog>
 <aside id="nuclear-countdown" role="timer" aria-live="polite" aria-atomic="true" hidden><span id="nuclear-countdown-label">战术核弹即将引爆</span><strong id="nuclear-countdown-seconds">10</strong><small>战斗继续 · 到零引爆</small><div class="nuclear-countdown-meter"><i id="nuclear-countdown-progress"></i></div></aside><div id="nuclear-flash" aria-hidden="true" hidden></div>
 <dialog id="field-hub" class="ops-panel" aria-labelledby="office-title">
- <header><div><small id="office-mode">FIELD OPERATIONS　/　03.16</small><h2 id="office-title">指挥中心</h2></div>
+ <header><div><small id="office-mode">FIELD OPERATIONS　/　03.21</small><h2 id="office-title">指挥中心</h2></div>
  <span id="office-notice" role="status"></span>
  <button id="leave-hq" type="button">返回 <kbd>Esc</kbd></button></header>
  <nav id="office-tabs" aria-label="指挥中心分页"></nav>

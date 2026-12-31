@@ -1,4 +1,5 @@
 import {mistCanSee,mistVisionProgress} from './banner-rules.js';
+import {bannerVehicleSize} from './banner-vehicles.js';
 import {skyFrame,easeSky} from './scene-weather.js';
 import {HORDE_STAGE_SECONDS} from './scene-plan.js';
 import {sharedSpotted} from './air-recon.js';
@@ -249,15 +250,16 @@ export function drawVehicleDetails(r,v){
   r.rect(p.x-d*.4,p.y+d*.42,d,p.scale,'#b4986c');
  }
  if(!live)return;
+ const size=bannerVehicleSize(v.referenceGroundModel);
  if(budget(r)>1&&v.moving&&skyFrame(r.game).night<1){
   const k=(t+v.id*.71)%4;
   if(k<.75){
-   const p=r.project(v.x+(k/.75-.5)*155*facing,v.z,63),a=Math.sin(k/.75*Math.PI);
+   const p=r.project(v.x+(k/.75-.5)*155*facing*size,v.z,63*size),a=Math.sin(k/.75*Math.PI);
    r.ctx.save();r.ctx.globalAlpha=a*.52*(1-skyFrame(r.game).night);r.rect(p.x-10*p.scale,p.y,20*p.scale,p.scale*1.6,'#fff2cb');r.ctx.restore();
   }
  }
  if(v.mendingUntil>t||v.workshopUntil>t||v.repairing){
-  const p=r.project(v.x+facing*74,v.z,78),s=p.scale;
+  const p=r.project(v.x+facing*74*size,v.z,78*size),s=p.scale*size;
   const a=Math.sin(t*7)*.4;
   r.line(p,{x:p.x+Math.sin(a)*13*s,y:p.y-13*s},'#142225',5*s);
   r.line(p,{x:p.x+Math.sin(a)*13*s,y:p.y-13*s},'#91f5ce',2*s);

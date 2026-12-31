@@ -109,7 +109,7 @@ test('when neither vehicle is affordable, existing opt-in and opposing missile p
 
 test('Armor Conflict lets each commander call a funded nuclear strike with the original global lock',()=>{
  for(const team of [0,1]){
-  const game=make({rightFaction:'US'}),bank=game.state.support;
+  const game=make({rightFaction:'US',ultimateMode:'classic'}),bank=game.state.support;
   assert.equal(bank.readyAt[team].nuke,0);
   assert.equal(bank.autoEnabled[team].nuke,true);
   Object.assign(bank.readyAt[team],{tank:100,armor:100,steelFlood:100});

@@ -11,6 +11,11 @@ import {initializeScene,updateSceneClock,damageStructure,disturbScene,ruinCover,
 import {initFieldEffects,tickFieldEffects,recordArmorMark,recordFieldEvent,recordCoverMark} from './field-effects.js';
 import {dutyCredit,ammoSupplier,completeAmmoAssist,assignDuty,coalitionProtection,hasAmmunitionSupport,medicGoal,safeCrawlPoint,updateDuties} from './squad-roles.js';
 import {containmentPost} from './frontline-control.js';
+import {updateUltimates} from './ultimates.js';
+import {groundProtection} from './ultimate-ground.js';
+import {levSmokePort} from './leviathan-layout.js';
+import {spaceTideMovement} from './tide-movement.js';
+import {swarmAccuracy,swarmMarked,absorbAegis} from './ultimate-air.js';
 import {applyVitality,facilityGoal,hasUpgrade,initializeOperations,offerGrowth,updateArmorBattle} from './operations.js';
 import {BANNER,isBannerAssaultUnit,bannerGasSpeed,bannerVulnerable,bannerInMist,mistSight,mistCanSee,mistAim} from './banner-rules.js';
 import {advanceBannerAssault,detonateBannerAssault,resetAssaultControl} from './banner-support.js';
@@ -26,14 +31,14 @@ import {advanceInfantryGait,advanceCrawlPose,infantryFiringPoint,attachGrenadePo
 import {ARMOR_CONFLICT_RULES,PLAYABLE_MODES,isReinforcementMode,normalizeMode} from './game-modes.js';
 import {HEAVY_WEAPONS,WEAPONS} from './arsenal.js';
 import {initializeLogistics,joinLogistics,advanceFieldCare,updateLogistics,requestLogistics} from './field-logistics.js';
-import {SUPPORTS,initializeTacticalSupport,heavySupportCount,heavySupportLimit,awardKillPoints,awardDownPoints,requestTacticalSupport,updateTacticalSupport,deployPendingSupport,updateSupportCommander,absorbForcefield,BRADLEY_RULES} from './tactical-support.js';
+import {awardDrone, SUPPORTS,initializeTacticalSupport,heavySupportCount,heavySupportLimit,awardKillPoints,awardDownPoints,requestTacticalSupport,updateTacticalSupport,deployPendingSupport,updateSupportCommander,absorbForcefield,BRADLEY_RULES} from './tactical-support.js';
 import {TUNING,TOWER_DEFENSE_RULES,assessTacticalState,assignTacticalLane,selectLaneEnemy,laneAdvanceGoal,captureApproachGoal,pacificFlankGoal,towerDefensePost,selectTowerThreat,
  spacedInfantryAdvance,infantrySafeDestination,infantryRescueSafe,updateInfantryEvasion} from './tactics.js';
 import {TOWER_FORTIFICATION,approachEnemyRearDefense,createRearDefenses,createTowerBarricade,unitBaseAnchor} from './fortifications.js';
 import {GAU8_ARMOR_SPARK_SECONDS} from './air-support.js';
 import {initializeFieldSupport,updateFieldSupport,updateSupportAI,resupplyAtStation,issueOrder,availableSupplyWeapons,changeSupplyWeapon} from './field-support.js';
 import {updateFieldCoverAI,updateInfantryArmorShelter} from './cover-tactics.js';
-import {armoredFiringPoint,recordWeaponShot,spawnBullets,updateBullets,weaponSpread} from './ballistics.js';
+import {armoredFiringPoint,recordWeaponShot,shotBlockedBy,spawnBullets,updateBullets,weaponSpread} from './ballistics.js';
 import {BATTLE_RULES,COALITION_FACTIONS,COALITION_INFANTRY_CAP,SIMULATION_STEP_SECONDS,deploymentPosition} from './battle-rules.js';
 import {creditT90VeteranProgress,tryLeopardEmergencyRepair,initializeTank,updateTank,resetTankRally,TANK_RULES} from './tank-support.js';
 import {updateNuclearStrike,cancelNuclearStrike} from './nuclear-support.js';
@@ -48,7 +53,8 @@ import {BREACH_RULES} from './game-modes.js';
 import {initBreakthrough,workBreach,advanceBreakthrough,checkBreachVictory,reinforceBreach,breachSeats,routeBreachTruck,breachDeployment,breachNotice} from './breakthrough.js';
 import {grantExperience} from './veterancy.js';
 import {BattleReport} from './battle-report.js';
-import {initializeTrainingRange,recordTrainingDamage,updateTrainingDummy} from './training-range.js';
+import {advanceTraining,trainingControl,beginDrill} from './training-drills.js';
+import {initializeTrainingRange,recordTrainingDamage} from './training-range.js';
 export {CATALOGS,WEAPONS,FACTIONS,MAPS,PLAYABLE_MODES,PLAYABLE_MODES as MODES,WORLD};
 export const ARMOR_WRECK_DURATION=BRADLEY_RULES.WRECK_SECONDS;
 export const ARMOR_WRECK_EFFECT_DURATION=16;
@@ -74,26 +80,8 @@ const sq=n=>n*n;
 const normalize=(x,z)=>{const d=Math.hypot(x,z);return d>.0001?{x:x/d,z:z/d}:{x:0,z:0};};
 const rectContains=(x,z,c,r=0)=>Math.abs(x-c.x)<c.w/2+r&&Math.abs(z-c.z)<c.d/2+r;
 
-/** Line/axis-aligned-box intersection in ground space, returning first ray t. */
-export function rayBox(x,z,dx,dz,c,padding=0){
- const minX=c.x-c.w/2-padding,maxX=c.x+c.w/2+padding;
- const minZ=c.z-c.d/2-padding,maxZ=c.z+c.d/2+padding;
- let lo=0,hi=Infinity;
- if(Math.abs(dx)<1e-8){
-  if(x<minX||x>maxX)return Infinity;
- }else{
-  lo=Math.max(0,((dx>0?minX:maxX)-x)/dx);
-  hi=((dx>0?maxX:minX)-x)/dx;
-  if(lo>hi)return Infinity;
- }
- if(Math.abs(dz)<1e-8){
-  if(z<minZ||z>maxZ)return Infinity;
- }else{
-  lo=Math.max(lo,((dz>0?minZ:maxZ)-z)/dz);
-  hi=Math.min(hi,((dz>0?maxZ:minZ)-z)/dz);
- }
- return lo<=hi?lo:Infinity;
-}
+import {rayBox} from './structure-occlusion.js';
+export {rayBox};
 function rayCircle(x,z,dx,dz,u,r){const px=u.x-x,pz=u.z-z,along=px*dx+pz*dz;if(along<0)return Infinity;const dd=px*px+pz*pz-along*along;if(dd>r*r)return Infinity;return Math.max(0,along-Math.sqrt(r*r-dd));}
 
 function attackerVehicleId(attacker){
@@ -123,7 +111,7 @@ export class Game {
  get projectiles(){return this.grenades;}
  restart(config={}){
   const defaults=this.#legacyFactions?{leftFaction:'Normal',rightFaction:'Stalker'}:DEFAULT_FACTIONS;
-  this.config={map:1,mode:'Battle',...defaults,playerTeam:0,weapon:'AK',seed:Date.now(),...this.config,...config};
+  this.config={map:1,mode:'Battle',ultimateMode:'faction',...defaults,playerTeam:0,weapon:'AK',seed:Date.now(),...this.config,...config};
   if(Object.hasOwn(config,'playerFaction')&&!Object.hasOwn(config,'playerLane'))delete this.config.playerLane;
   this.config.training=config.training===true;
   this.config.mode=this.config.training?'Battle':normalizeMode(this.config.mode);
@@ -200,11 +188,11 @@ export class Game {
  }
  faction(team){return team===0?(this.coalition?this.config.playerFaction:this.config.leftFaction):this.config.rightFaction;}
  coalitionBase(faction){return this.coalition?this.map.coalitionBases[this.coalitionFactions.indexOf(faction)]:undefined;}
- coalitionCount(faction){return this.units.filter(u=>u.team===0&&u.kind==='human'&&u.supportRole!=='runner'&&u.ownerFaction===faction&&u.hp>0).length;}
+ coalitionCount(faction){return this.units.filter(u=>u.team===0&&u.kind==='human'&&!u.ultimateId&&u.supportRole!=='runner'&&u.ownerFaction===faction&&u.hp>0).length;}
  monsterCount(){return monsterCount(this);}
  armorConflictInfantryCount(team){
   let count=0;
-  for(const u of this.units)if(u.team===team&&u.kind==='human'&&u.supportRole!=='runner'&&u.hp>0&&u.state!=='death')count++;
+  for(const u of this.units)if(u.team===team&&u.kind==='human'&&!u.ultimateId&&u.supportRole!=='runner'&&u.hp>0&&u.state!=='death')count++;
   return count;
  }
  randomWeapon(faction){
@@ -278,6 +266,7 @@ export class Game {
   if(old?.state==='player')old.state='idle';
   if(this.front&&old!==u){u.order=null;delete u.orderQueue;delete u.prone;delete u.sprinting;}
   u.player=true;this.playerId=u.id;this.spectating=false;
+  if(this.training)trainingControl(this,u);
   if(isBannerAssaultUnit(u)){if(old!==u)resetAssaultControl(u);return true;}
   if(u.kind==='tank')u.deploymentComplete=true;
   if(this.isDeployedArmor(u)){u.order=null;u.roamPlan=null;u.deployTarget=null;return true;}
@@ -293,7 +282,7 @@ export class Game {
  takeControl(id){const u=typeof id==='object'?id:this.findControllable(id);if(!this.canControl(u))return false;if(Number(this.config.playerTeam)<0){this.config.playerTeam=u.team;joinLogistics(this,u.team);}return this.control(u);}
  spectate(){this.relinquishUnit(this.player);this.playerId=null;this.spectating=true;}
  setAnim(u,anim){if(u.kind==='tank'&&anim==='victory')anim='idle';if(u.anim!==anim){u.anim=anim;u.animTime=0;}}
- emit(type,data={}){observeEvent(this,type,data);this.events.push({type,time:this.state.time,...data});if(this.events.length>300)this.events.splice(0,this.events.length-300);}
+ emit(type,data={}){if(type==='droneDown')awardDrone(this,data);observeEvent(this,type,data);this.events.push({type,time:this.state.time,...data});if(this.events.length>300)this.events.splice(0,this.events.length-300);}
  effect(type,u,extra={}){disturbScene(this,type,u,extra);recordFieldEvent(this,type,u,extra);this.effects.push({type,x:u.x,z:u.z,h:u.h||0,life:type==='explosion'?.65:.35,...(u.ace?{ace:true}:{}),...extra});}
  #emitArmorDamageSmoke(vehicle){
   const health=vehicle.hp/vehicle.maxHp;
@@ -307,13 +296,14 @@ export class Game {
   const x=hull?(hull.minX+hull.maxX)/2-facing*(hull.maxX-hull.minX)*ventOffset:
    vehicle.x-facing*(vehicle.kind==='tank'?110:85);
   const h=hull?hull.minH+hull.height*.83:(vehicle.h??0)+45;
-  this.effect('armorDamageSmoke',{x,z:vehicle.z+seed%7-3,h},{
+  this.effect('armorDamageSmoke',vehicle.ultimateKind==='leviathan'?levSmokePort(vehicle,severe,seed):{x,z:vehicle.z+seed%7-3,h},{
    sourceId:vehicle.id,seed,life:ARMOR_DAMAGE_SMOKE_SECONDS,duration:ARMOR_DAMAGE_SMOKE_SECONDS,
   });
  }
  combatants(){return this.units.concat(this.supports.filter(s=>s.vehicleKind==='bradley'&&living(s)));}
  /** Restrict automatic acquisition of a unit within its friendly smoke cloud. */
  aiCanAcquire(observer,target,range=Infinity,separation=distance(observer,target)){
+  if(swarmMarked(this,observer.team,target))range*=1.25;
   if(separation>moduleSight(observer,range))return false;
   if(observer.bannerGas&&!mistCanSee(this,observer,target,separation))return false;
   if(separation>range||observer.kind!=='monster'&&separation>this.sightLimit&&!sharedSpotted(this,observer.team,target))return false;
@@ -358,6 +348,8 @@ export class Game {
  }
  nearestEnemy(u,max=Infinity){
   if(u.bannerGas)max=Math.min(max,mistSight(this,u));
+  const baseRange=max,linked=!!this.state.ultimates?.some(a=>a.kind==='swarm'&&a.team===u.team);
+  if(linked)max*=1.25;
   const recon=u.kind!=='monster'&&max>this.sightLimit&&hasSharedSight(this,u.team);
   if(!recon&&u.kind!=='monster')max=Math.min(max,this.sightLimit);
   if(!(max>0))return null;
@@ -369,7 +361,7 @@ export class Game {
    const e=roster[i],wounded=e.state==='wounded';
    const dx=e.x-x,dz=e.z-z,squared=dx*dx+dz*dz;
    if(!(squared<(wounded?downDistance:dd))||e.team===u.team||!living(e)||e.h>80||meleeOnly&&armored(e))continue;
-   if((smoke||recon)&&!this.aiCanAcquire(u,e,max,Math.sqrt(squared)))continue;
+   if((linked||smoke||recon)&&!this.aiCanAcquire(u,e,linked?baseRange:max,Math.sqrt(squared)))continue;
    if(wounded){downed=e;downDistance=squared;}
    else{best=e;dd=squared;}
   }
@@ -414,12 +406,12 @@ export class Game {
    for(const s of index.shape){
     if(s.right<left||s.left>right||s.bottom<top||s.top>bottom)continue;
     const c=s.object;
-    if(rayBox(a.x,a.z,dx/d,dz/d,c)<d-22&&this.blocksBulletFor(c,a.team)&&!this.canFireOver(a,c,b))return true;
+    if(shotBlockedBy(this,a,b,dx/d,dz/d,d,c)&&this.blocksBulletFor(c,a.team)&&!this.canFireOver(a,c,b))return true;
    }
    return false;
   }
   return this.covers.some(c=>c.x+c.w/2>=left&&c.x-c.w/2<=right&&c.z+c.d/2>=top&&c.z-c.d/2<=bottom
-   &&rayBox(a.x,a.z,dx/d,dz/d,c)<d-22&&this.blocksBulletFor(c,a.team)&&!this.canFireOver(a,c,b));
+   &&shotBlockedBy(this,a,b,dx/d,dz/d,d,c)&&this.blocksBulletFor(c,a.team)&&!this.canFireOver(a,c,b));
  }
  moveSpeed(u,run=false){
   const gas=bannerGasSpeed(u,this.time);
@@ -443,6 +435,7 @@ export class Game {
   const margin=turningHull&&footprint?{x:footprint.x,z:footprint.z}:footprint;
   const nearby=footprint?this.covers:localWalls(this.#coverIndex,this,u,dx,dz);
   const position=moveWithTerrain(this,u,dx,dz,margin,nearby);u.x=position.x;u.z=position.z;
+  if(this.training)u.z=clamp(u.z,140,this.depth-100);
   if(footprint||u.h>90)return;
   // A push can cross a bin edge. Resolve the uncommon overlap in full map order.
   if(nearby!==this.covers){
@@ -458,7 +451,11 @@ export class Game {
   const magnitude=Math.hypot(dx,dz);
   if(u.covering&&magnitude>.01)this.releaseCover(u);
   const speed=this.moveSpeed(u,run)*(u.crouched?.52:1),oldX=u.x,oldZ=u.z;
-  const nx=magnitude>.0001?dx/magnitude:0,nz=magnitude>.0001?dz/magnitude:0;
+  let nx=magnitude>.0001?dx/magnitude:0,nz=magnitude>.0001?dz/magnitude:0;
+  if(u.ultimateKind==='tide'&&!u.player&&!u.order&&magnitude>.01){
+   const step=spaceTideMovement(this,u,nx,nz);
+   nx=step.x;nz=step.z;
+  }
   this.resolveCover(u,nx*speed*dt,nz*speed*dt*depthMoveMultiplier(u));
   if(u.kind==='tank'){if(Math.abs(u.x-oldX)>.001)u.direction=u.x>oldX?1:-1;u.movementDirection=Math.hypot(u.x-oldX,u.z-oldZ)>.001?u.direction:0;u.trackDistance+=Math.hypot(u.x-oldX,u.z-oldZ);u.moving=u.movementDirection!==0;return;}
   u.moving=magnitude>.01;
@@ -569,7 +566,7 @@ export class Game {
   let ammo=u.mounted?u.mounted.ammo:u.ammo;if(ammo<=0){this.requestReload(u);return false;}
   if(u.supportVehicleId==null)aim=infantryFiringPoint(this,u,aim)??aim;
   let dir=normalize(aim.x-u.x,aim.z-u.z);if(!dir.x&&!dir.z)return false;
-  const spread=weaponSpread(u,w,this.time),angle=Math.atan2(dir.z,dir.x)+this.rand(-spread,spread);dir={x:Math.cos(angle),z:Math.sin(angle)};
+  const spread=weaponSpread(u,w,this.time)*swarmAccuracy(this,u,aim),angle=Math.atan2(dir.z,dir.x)+this.rand(-spread,spread);dir={x:Math.cos(angle),z:Math.sin(angle)};
   if(u.mounted&&dir.x*(u.team===0?1:-1)<.1)return false;
   if(u.mounted)u.mounted.ammo--;else u.ammo--;
   const mountRate=u.mounted?BATTLE_RULES.FIXED_PK_FIRE_RATE_MULTIPLIER:1;
@@ -654,6 +651,7 @@ export class Game {
   }
   if(attacker&&attacker.team!==target.team){
    target.lastDamageTeam=attacker.team;
+   target.lastUltimateId=attacker.ultimateId;
    if(this.coalition)target.lastDamageFaction=attacker.ownerFaction??attacker.faction;
   }
   target.downedByUnitId=experienceOwner(attacker);
@@ -702,6 +700,10 @@ export class Game {
  }
  hit(target,amount,{attacker=null,kind='bullet',knockback=0,forceKnockback=false,knockbackScale=1,impactPoint}={}){
   if(attacker?.hostileOnly&&target?.team===attacker.team)return 0;
+  if(this.state.ultimates?.length&&amount>0&&Number.isFinite(amount)&&!target?.invulnerable){
+   amount=absorbAegis(this,target,amount,attacker,kind);
+   if(amount<=0)return 0;
+  }
   if(target&&target===this.state.signalTower)return damageSignalTower(this,amount,attacker,kind);
   if(!living(target)||target.invulnerable||!Number.isFinite(amount)||amount<=0)return 0;
   if(kind!=='blast'&&attacker&&attacker.team===target.team)return 0;
@@ -710,9 +712,11 @@ export class Game {
   if(kind==='bullet'&&attacker)spotProjectileHit(this,attacker.team,target);
   if(attacker&&attacker.team!==target.team){
    target.lastDamageTeam=attacker.team;
+   target.lastUltimateId=attacker.ultimateId;
    if(this.coalition)target.lastDamageFaction=attacker.ownerFaction??attacker.faction;
   }
   amount*=bonuses(target).protection;
+  if(this.state.ultimates?.length)amount*=groundProtection(this,target,attacker,kind,impactPoint);
   if(coalitionProtection(this,target))amount*=.92;
   if(kind==='bleed'){
    if(armored(target)&&target.state!=='wounded')return 0;
@@ -781,6 +785,13 @@ export class Game {
   if(amount>0&&wounded&&kind!=='burn'){
    target.bleedTime=Math.max(3,target.bleedTime-Math.min(2,amount*.025));
   }else if(amount>0){
+   if(attacker?.ultimateId&&isHordeBoss(target)){
+    const ledger=target.ultimateDamage??={},id=attacker.ultimateId;
+    const prior=ledger[id]??0,limit=target.maxHp*HORDE_BOSS_RULES.NUCLEAR_DAMAGE_FRACTION;
+    amount=Math.min(amount,limit-prior);
+    if(amount<=0)return 0;
+    ledger[id]=prior+amount;
+   }
    target.lastInjury=this.time;target.hp=Math.max(0,target.hp-amount);
    recordImpact(this,target,attacker,old-target.hp,kind);
    if(target.hp<=0){
@@ -811,6 +822,7 @@ export class Game {
   if(!healthy(u)||u.action||u.reloadTime>0||u.grenades<=0||u.faction==='Bandit'||u.cooldown>0)return false;
   aim=mistAim(this,u,aim);
   const dx=aim.x-u.x,dz=aim.z-u.z,d=Math.hypot(dx,dz),duration=1.15,n=normalize(dx,dz),range=Math.min(d,720);u.grenades--;u.cooldown=u.faction==='Stalker'?.48:.75;u.actionAnimStarted=this.time;u.actionAnimDuration=.35;u.fireTime=.35;this.setAnim(u,'grenade');
+  if(this.training&&u.id===this.playerId)beginDrill(this);
   this.grenades.push({id:++this.id,x:u.x,z:u.z,h:65,vx:n.x*range/duration,vz:n.z*range/duration,vh:WORLD.gravity*duration/2,team:u.team,ownerFaction:u.ownerFaction,creator:u.id,damageMultiplier:bonuses(u).damage,ace:isAce(u),ttl:2.6,bounces:0});
   attachGrenadePose(u,this.grenades.at(-1),this.time,dx);
   this.emit('grenade',{unitId:u.id,x:u.x,z:u.z});return true;
@@ -1033,7 +1045,7 @@ export class Game {
   }else if(d<preferred*.38)this.move(u,u.x-enemy.x,(u.z-enemy.z)+u.strafe*60,dt,false);
   else if(laneGoal&&Math.abs(laneGoal.z-u.z)>45&&u.cooldown<.15)this.move(u,0,laneGoal.z-u.z,dt,false);
   else if(!laneGoal&&Math.abs(enemy.z-u.z)>170&&u.cooldown<.15)this.move(u,0,enemy.z-u.z,dt,false);
-  const terrainBlocked=blocked&&d<weapon.range&&this.covers.some(c=>c.terrainSolid&&this.blocksBulletFor(c,u.team)&&rayBox(u.x,u.z,(enemy.x-u.x)/Math.max(1,d),(enemy.z-u.z)/Math.max(1,d),c)<d-22);
+  const terrainBlocked=blocked&&d<weapon.range&&this.covers.some(c=>c.terrainSolid&&this.blocksBulletFor(c,u.team)&&shotBlockedBy(this,u,enemy,(enemy.x-u.x)/Math.max(1,d),(enemy.z-u.z)/Math.max(1,d),d,c));
   u.crouched=!!u.covering||(d>450&&!u.moving);
   this.fireInfantryBurst(u,enemy,d,weapon,terrainBlocked);
  }
@@ -1193,7 +1205,7 @@ export class Game {
   this.accumulator+=seconds;let loops=0;while(this.accumulator>=SIMULATION_STEP_SECONDS&&loops++<16){this.step(SIMULATION_STEP_SECONDS,input);this.accumulator-=SIMULATION_STEP_SECONDS;}
  }
  step(dt,input){
-  if(this.state.paused)return;
+  if(this.state.paused||this.training?.phase==='complete')return;
   // Keep the occupant list current within this tick. Position and health are
   // checked on each read, since movement and combat can affect a seat mid-tick.
   this.#coverOccupants=new Map();
@@ -1206,6 +1218,7 @@ export class Game {
  #advanceBattle(dt,input){
   this.state.time+=this.state.winner!==null?0:dt;
   updateSceneClock(this);
+  if(this.training){advanceTraining(this,dt);if(this.training.phase==='complete')return;}
   if(this.front&&this.winner===null){
    advanceCookoffs(this);directFront(this);
    updateSquadOrders(this,this.units);updateSquadOrders(this,this.supports);
@@ -1238,9 +1251,11 @@ export class Game {
    if(previous&&this.#sectors)this.#sectors[1-previous.team]?.relocate(previous,oldX,oldZ);
    previous=u;oldX=u.x;oldZ=u.z;
    if(u.state==='ride'&&this.state.winner!==null)continue;
-   u.animTime+=dt;u.moving=false;
+   u.animTime+=dt;
+   if(this.training&&u.trainingDummy)continue;
+   u.moving=false;
    if(u.toss&&this.time-u.toss.started>=THROW_POSE.duration)delete u.toss;
-   if(this.training&&u.id!==this.playerId){updateTrainingDummy(this,u);continue;}
+   if(this.training&&u.trainingStand&&u.id!==this.playerId)continue;
    // Carry one tick of overshoot through a burst so small promotion bonuses
    // survive fixed-rate simulation. Never bank time while idle.
    u.cooldown=(u.mounted||u.veteran)&&u.kind==='human'&&u.cooldown>0?u.cooldown-dt:Math.max(0,u.cooldown-dt);
@@ -1287,7 +1302,7 @@ export class Game {
    if(!u.moving&&!u.action&&!u.reloadTime&&u.fireTime<=0&&healthy(u))this.setAnim(u,'idle');
   }
   this.#opponents=null;this.#casualties=null;this.#sectors=null;
-  this.separateUnits();if(this.state.winner===null){this.#blast={};this.updateBullets(dt);this.updateGrenades(dt);updateTacticalSupport(this,dt,input);this.#blast=null;}
+  this.separateUnits();updateUltimates(this,dt);if(this.state.winner===null){this.#blast={};this.updateBullets(dt);this.updateGrenades(dt);updateTacticalSupport(this,dt,input);this.#blast=null;}
   if(this.coalition)advanceSiege(this);
   if(this.state.breakthrough)advanceBreakthrough(this,dt);
   // A battlefield wipe is resolved before an incoming passenger can arrive.
@@ -1485,13 +1500,13 @@ export class Game {
    else if(closeMonsterSpawn(this)&&this.monsterCount()===0&&!this.state.horde?.siege?.stones.length)this.finish(this.state.humanTeam,'守塔成功，怪物已清除');
    return;
   }
-  const counts=[0,0];for(const u of this.units)if(living(u)&&u.supportRole!=='runner')counts[u.team]++;
+  const counts=[0,0];for(const u of this.units)if(living(u)&&u.supportRole!=='runner'&&u.ultimateKind!=='tide')counts[u.team]++;
   for(const u of this.supports)if(this.isDeployedArmor(u)&&living(u))counts[u.team]++;
   if(counts[0]===0&&counts[1]===0)this.finish('draw','双方全灭');else if(counts[0]===0)this.finish(1,'敌方全灭');else if(counts[1]===0)this.finish(0,'敌方全灭');
  }
  finish(winner,message='战斗结束'){
   if(this.state.winner!==null)return;
-  this.state.winner=winner;resetRecon(this);cancelNuclearStrike(this);clearIncendiaryFire(this);
+  this.state.winner=winner;this.state.ultimates=[];resetRecon(this);cancelNuclearStrike(this);clearIncendiaryFire(this);
   this.abramsSmokeZones.length=0;
   this.state.message=message;
   for(const u of this.units){

@@ -1,4 +1,5 @@
 import {PACIFIC_CANNON_SPRITES} from './vehicle-aim.js';
+import {levHullX,levHeight} from './leviathan-layout.js';
 
 export const ZTZ100_PASSIVES=Object.freeze({
  DEFENSE_INITIAL_CHARGES:2,DEFENSE_CAPACITY:4,RECHARGE_SECONDS:10,CRITICAL_RECHARGE_MULTIPLIER:1.40,
@@ -34,7 +35,8 @@ export const isZtz100DefenseShell=round=>round.weapon==='AbramsCannon'||round.we
 
 function canIntercept(game,tank,round){
  const specialShell=round.weapon==='AbramsCannon'&&(round.penetrating||round.leopardCriticalShot);
- return !specialShell&&!game.usesLegacyFactions&&!game.state.paused&&game.state.winner===null&&active(tank)&&
+ const platform=tank.ultimateKind==='leviathan'&&tank.hp>0&&!tank.destroyed&&tank.state!=='wounded';
+ return !specialShell&&!game.usesLegacyFactions&&!game.state.paused&&game.state.winner===null&&(active(tank)||platform)&&
   tank.team!==round.team&&!tank.faults?.aps&&!tank.invulnerable&&(tank.h??0)<=100&&tank.ztz100Defense?.charges>0;
 }
 
@@ -63,6 +65,11 @@ function crossing(tank,from,to,radius){
 }
 
 function launcherFor(tank,point){
+ if(tank.ultimateKind==='leviathan'){
+  const sign=point.x>=tank.x?1:-1;
+  const front=sign===tank.direction;
+  return {launcher:front?'front':'rear',emitter:{x:levHullX(tank,front?667:1670),z:tank.z,h:levHeight(front?331:318)}};
+ }
  const facing=tank.cannon?.facing||tank.direction||(tank.team?-1:1);
  const launcher=(point.x-tank.x)*facing>=0?'front':'rear';
  const [sx,sy]=LAUNCHER_SPRITES[launcher],{origin,scale}=PACIFIC_CANNON_SPRITES.ZTZ100;
@@ -93,7 +100,8 @@ export function findZtz100Intercept(game,round,from,to,radiusFor,threatens){
  const multiplier=extended?ZTZ100_PASSIVES.EXTENDED_INTERCEPT_RANGE_MULTIPLIER:1;
  for(const tank of game.units){
   if(!canIntercept(game,tank,round))continue;
-  const radius=radiusFor(tank)*multiplier;
+  const raw=radiusFor(tank);
+  const radius=tank.ultimateKind==='leviathan'&&raw>0?Math.max(590,raw+85):raw*multiplier;
   if(!(radius>0))continue;
   const hit=crossing(tank,from,to,radius);
   if(!hit||nearest&&nearest.fraction<=hit.fraction)continue;

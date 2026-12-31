@@ -1,3 +1,4 @@
+import {ultimateCard} from './ultimate-rules.js';
 import {BANNER,BANNER_SKILLS} from './banner-rules.js';
 import {COALITION_ARMOR_ROUTE} from './battle-rules.js';
 import {PACIFIC_SUPPORT_RULES} from './pacific-support.js';
@@ -167,6 +168,10 @@ export function factionSupportDefinition(game,team,kind,definition,ownerFaction)
  return {...card,cost,description:kind==='nuke'?card.description.replace('5000 积分',cost+' 积分'):card.description};
 }
 function baseSupportCard(game,team,kind,definition,ownerFaction){
+ if(kind==='nuke'){
+  const card=ultimateCard(game,game.coalition?ownerFaction??game.config.playerFaction:game.faction?.(team),definition);
+  if(card)return card;
+ }
  if(game.coalition&&kind==='nuke')return {...definition,description:'5000 积分启动 10 秒倒计时。引爆后只留下最远的一只怪物，后续怪物会继续涌入。'};
  const faction=factionForSupport(game,team,ownerFaction),profile=Object.hasOwn(models,faction)?models[faction]:null,name=profile?.[kind];
  const factionKey=profile?.key??'us';

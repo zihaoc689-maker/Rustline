@@ -14,7 +14,7 @@ const arrive=g=>{g.state.time+=10;updateNuclearStrike(g,10);};
 
 test('Monster nuclear calls move the blast, crater and AI call report a quarter-map right of center',()=>{
  for(const automated of [false,true]){
-  const g=new Game({mode:'Monster',playerTeam:0,playerFaction:'US',seed:217});
+  const g=new Game({mode:'Monster',ultimateMode:'classic',playerTeam:0,playerFaction:'US',seed:217});
   const owner=automated?'Russia':'US';
   const enemies=g.units.filter(u=>u.team===1).slice(0,2);
   g.units=[g.units.find(u=>u.ownerFaction===owner),...enemies];

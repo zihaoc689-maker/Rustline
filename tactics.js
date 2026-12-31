@@ -54,6 +54,18 @@ function infantryDangerZones(game,team){
  let frame=infantryThreats.get(game);
  if(!frame||frame.state!==game.state||frame.time!==game.time){
   const zones=(game.incendiaryZones??[]).filter(zone=>zone.life>0);
+  for(const u of game.state?.ultimates??[]){
+   if(u.kind!=='rolling'||u.phase==='finished')continue;
+   // The middle lane passes first. Share the reaction clock, but release
+   // each lane separately once the last impact in that strip has passed.
+   if(u.age>=u.warning+u.runSeconds)continue;
+   for(const p of u.planes){
+    if(u.age>=p.impactEnd)continue;
+    const lead=2*Math.abs(p.speed);
+    zones.push({x:p.sweepX+u.dir*lead/2,z:p.z,width:lead+2*u.bombRadius,
+     depth:game.depth/3+2*u.bombRadius,team:u.team,warningSource:u});
+   }
+  }
   for(const support of game.supports){
    const {kind,age,areas,planes,projectiles,impacted,fireEnd}=support;
    if(kind==='banner-mist'&&age<support.endsAt){addWarningZone(zones,support,support.team);continue;}
@@ -123,6 +135,7 @@ function infantryReactedDangerZones(game,u,goal){
  return zones.filter(zone=>{
   const source=zone.warningSource;
   if(!source)return true; // Fire already on the ground remains an immediate hazard.
+  if(source.kind==='rolling')return source.age+1e-9>=INFANTRY_AIRSTRIKE_REACTION_SECONDS;
   const noticedAt=clock?.noticedAt.get(source);
   if(noticedAt!==undefined)return now+1e-9>=noticedAt+INFANTRY_AIRSTRIKE_REACTION_SECONDS;
   if(goal?crossesDanger(zone,u,goal,pad):dangerContains(zone,u,pad)){
@@ -373,6 +386,7 @@ export function towerFrontPressure(game){
 /** Inner and middle rings stay fixed while outer-ring reserves reinforce a pressured approach. */
 export function towerDefensePost(game,u){
  const tower=game.state.signalTower;
+ if(tower&&u.ultimateKind==='tide'&&!u.order&&!u.player&&!u.mounted&&!tower.spawnClosed)return u.towerDefensePoint;
  if(!tower||tower.hp<=0||!availableTowerDefender(u))return null;
  if(tower.spawnClosed){
   const chief=game.state.horde?.bossId;

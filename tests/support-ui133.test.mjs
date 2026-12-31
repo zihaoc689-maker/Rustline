@@ -16,7 +16,10 @@ import {SUPPORTS,SUPPORT_POINT_VALUES,SUPPORT_KILL_POINT_VALUES,STEEL_FLOOD_RULE
 import {AIRSTRIKE_REAR_NOTICE,airstrikeForwardPoint} from '../fortifications.js';
 import {A10_RULES,SU25_RULES,airstrikeTargetRules,normalizeAirstrikeTarget} from '../air-support.js';
 import {TYPHOON_RULES} from '../typhoon-cluster.js';
-import {WZ10_PATTERN,normalizeWz10Target} from '../wz10-support.js';
+import {BANNER_VULNERABILITY_LABEL} from '../banner-rules.js';
+import {PACIFIC_FIELD_REPAIR_DELAY} from '../tank-support.js';
+import {PACIFIC_SUPPORT_RULES} from '../pacific-support.js';
+import {WZ10_RULES,WZ10_PATTERN,normalizeWz10Target} from '../wz10-support.js';
 import {RAFALE_RULES,THERMOBARIC_RULES} from '../incendiary-support.js';
 import {TANK_RULES,PACIFIC_TANK_RULES,tankStationRepairRadius} from '../tank-support.js';
 import {BATTLE_RULES,COALITION_ARMOR_ROUTE} from '../battle-rules.js';
@@ -25,6 +28,9 @@ import {lightGain} from '../light-settings.js';
 import {nuclearFlashAlpha} from '../nuclear-art.js';
 import {SU25_PATTERN,factionSupportDefinition,supportFaction,VEHICLE_PASSIVE_RULES} from '../faction-support.js';
 import {FACTIONS} from '../factions.js';
+import {ultimateTarget,ultimateBlockReason,commandUltimate} from '../ultimates.js';
+import {ultimateById,ULTIMATE_LABELS} from '../ultimate-overlay.js';
+import {ultimatePreview,ultimateInstructions,ultimateStats,ultimateSummary,styleUltimateCard,confirmUltimate} from '../ultimate-ui.js';
 
 const source=fs.readFileSync(new URL('../app.js',import.meta.url),'utf8');
 const section=(begin,end)=>source.slice(source.indexOf(begin),source.indexOf(end,source.indexOf(begin)));
@@ -33,6 +39,7 @@ class Element{
  get textContent(){return this.text+this.children.map(child=>child.textContent).join('');}
  set textContent(value){this.text=String(value);this.children=[];}
  append(...items){this.children.push(...items);}
+ prepend(...items){this.children.unshift(...items);}
  replaceChildren(...items){this.children=items;}
  setAttribute(name,value){this[name]=value;}
 }
@@ -45,7 +52,7 @@ function descendant(node,selector){
  }
 }
 function scene(points,leftFaction='US',config={}){
- const game=new Game({mode:'Battle',playerTeam:0,seed:133,leftFaction,...config}),nodes=new Map(),calls=[],messages=[],events=[];
+ const game=new Game({mode:'Battle',ultimateMode:'classic',playerTeam:0,seed:133,leftFaction,...config}),nodes=new Map(),calls=[],messages=[],events=[];
  game.state.support.points[supportAccount(game,0).slot]=points;game.state.paused=true;
  const original=game.requestSupport.bind(game);game.requestSupport=(...args)=>{calls.push(args);return original(...args);};
  const context={game,population,BREACH_RULES,controlsFor:text=>text,STRATEGIES,journal,office:{remember(){}},BANNER,bannerMist,bannerWall,breachCatalog,breachTargetError,breachBlock,INFANTRY_SUPPORT,infantrySummary,lightGain,config:{...game.config},savePreferences(){context.saved=JSON.parse(JSON.stringify(context.config));},ARMOR_CONFLICT_RULES,allowsTacticalSupport,armorVehiclesPerCall,armorSupportLimit,armorSupportCount,armorSupportCallSize,SUPPORTS,SUPPORT_POINT_VALUES,SUPPORT_KILL_POINT_VALUES,STEEL_FLOOD_RULES,ABRAMS_PENETRATOR_RULES,TANK_TARGET_DAMAGE,BULLET_SPEEDS,WEAPONS,FACTIONS,MISSILE_RULES,BRADLEY_RULES,BRADLEY_MISSILE_RULES,NUCLEAR_RULES,INCENDIARY_RULES,normalizeIncendiaryTarget,A10_RULES,TYPHOON_RULES,RAFALE_RULES,THERMOBARIC_RULES,TANK_RULES,tankStationRepairRadius,nuclearFlashAlpha,heavySupportLimit,tankSupportLimit,tankSupportCount,tankSupportCallSize,supportCooldownSeconds,setAutomaticSupport,supportAccount,factionSupportDefinition,supportFaction,VEHICLE_PASSIVE_RULES,COALITION_ARMOR_ROUTE,
@@ -55,11 +62,57 @@ function scene(points,leftFaction='US',config={}){
   modalOpen:true,closeSupport(restore){context.modalOpen=false;context.closeRestore=restore;},cancelSupport(){context.modalOpen=false;context.supportTarget=null;context.renderer.supportTarget=null;game.state.paused=false;},
   handleBattleEvents(items){events.push(...items);},toast(message){messages.push(message);},hasResult:()=>game.state.winner!==null,hud(){context.hudCalls=(context.hudCalls||0)+1;},
  };
- Object.assign(context,{normalizeAirstrikeTarget,airstrikeTargetRules,SU25_PATTERN,SU25_RULES,WZ10_PATTERN,normalizeWz10Target,
+ Object.assign(context,{BANNER_VULNERABILITY_LABEL,PACIFIC_FIELD_REPAIR_DELAY,PACIFIC_SUPPORT_RULES,WZ10_RULES,ultimateTarget,ultimateBlockReason,commandUltimate,ultimateById,ULTIMATE_LABELS,
+  ultimatePreview,ultimateInstructions,ultimateStats,ultimateSummary,styleUltimateCard,confirmUltimate,paintUltimateCard(){},
+  normalizeAirstrikeTarget,airstrikeTargetRules,SU25_PATTERN,SU25_RULES,WZ10_PATTERN,normalizeWz10Target,
   BURNING_ARMOR_SPREAD_MULTIPLIER,PACIFIC_TANK_RULES,airstrikeTargetRearClear,AIRSTRIKE_REAR_NOTICE});
  vm.createContext(context);vm.runInContext(section('function supportCardSummary(','\nfunction openSupport(){')+'\n'+section('function chooseSupport(kind){',"\n$('#support-open').onclick")+'\n'+section('function drawNuclearUI(){','\nlet hudElapsed')+'\n'+section('function battleClock(','\nfunction hud(){'),context);
  return {game,context,nodes,calls,messages,events};
 }
+test('3.20 · each faction uses its own enabled call and cost, not the legacy blast or its copy',()=>{
+ const original=globalThis.document;
+ try{
+  for(const [faction,kind] of Object.entries({US:'rolling',Russia:'leviathan',Europe:'aegis',Pacific:'swarm',BrokenBanner:'tide'})){
+   const {context,game:g,nodes}=scene(4000,faction,{mode:'ArmorConflict',ultimateMode:'faction',supportPrice:.75});
+   globalThis.document=context.document;
+   const card=()=>{context.drawSupport();return nodes.get('#support-cards').children.find(c=>c.dataset.kind==='nuke');};
+   let section=card();assert.equal(section.dataset.ultimate,kind);
+   assert.equal(descendant(section,'button').disabled,true);assert.equal(descendant(section,'b').textContent,'3750 分');
+   assert.equal(descendant(section,'h3').textContent,ULTIMATE_LABELS[kind]);assert.match(section.textContent,/180 秒/);
+   assert.doesNotMatch(section.textContent,/战术核弹|固定爆点|启动核弹/);
+   g.state.support.readyAt[0].nuke=0;section=card();
+   assert.equal(descendant(section,'button').disabled,false);descendant(section,'button').onclick();
+   if(kind==='rolling'||kind==='swarm'){
+    assert.equal(context.renderer.supportTarget,null);
+    assert.equal(g.state.ultimates.length,1);
+   }else{
+   assert.equal(context.renderer.supportTarget.ultimateKind,kind);
+   assert.equal(g.state.support.points[0],4000);assert.equal(g.state.ultimates.length,0);
+   if(kind==='aegis'){
+    for(const z of [500,1300]){
+     context.renderer.supportTarget=ultimatePreview(g,context.supportTarget,{x:3400,z},null,ultimateTarget);
+     context.confirmSupportTarget();
+     assert.equal(g.state.support.points[0],4000);assert.equal(g.state.ultimates.length,0);
+    }
+    context.renderer.supportTarget=ultimatePreview(g,context.supportTarget,{x:3400,z:2100},null,ultimateTarget);
+   }
+   context.confirmSupportTarget();
+   }
+   assert.equal(g.state.ultimates[0].kind,kind);assert.equal(g.state.nuclearStrike,null);
+   assert.equal(g.state.support.points[0],250);
+   assert.equal(g.state.support.nukeRemaining,undefined);assert.doesNotMatch(section.textContent,/每方 2 次|剩余 \d+ \/ 2 次/);assert.equal(context.renderer.supportTarget,null);
+   assert.equal(descendant(card(),'button').disabled,true);
+  }
+ }finally{if(original===undefined)delete globalThis.document;else globalThis.document=original;}
+});
+test('3.20 · disabled ultimates do not appear on the desk, and cannot be triggered from a stale button',()=>{
+ for(const mode of ['Monster','ArmorConflict','Breakthrough']){
+  const {context,nodes,calls}=scene(5600,'US',{mode,ultimateMode:'off'});
+  context.drawSupport();
+  assert.equal(nodes.get('#support-cards').children.some(c=>c.dataset.kind==='nuke'),false);
+  context.chooseSupport('nuke');assert.equal(calls.length,0);assert.equal(context.supportTarget,null);
+ }
+});
 test('all six cards render and the nuclear card gates the exact 5000-point countdown action',()=>{
  const s=scene(4999);s.context.drawSupport();const cards=s.nodes.get('#support-cards').children;
  assert.match(s.nodes.get('#support-feedback').textContent,/重甲兵 0 \/ 4。增援车有 20%/);

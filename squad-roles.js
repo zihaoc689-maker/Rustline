@@ -94,7 +94,9 @@ export function updateDuties(game,dt){
    if(u.kind!=='tank'&&!u.persistentArmor||!present(u)||u.hp>=u.maxHp&&!u.faults)continue;
    const helper=engineers.find(a=>a.team===u.team&&near(a,u,165));if(!helper)continue;
    dutyCredit(game,helper,'repairs',Math.min(u.maxHp-u.hp,36*seconds));
-   restore(u,36*seconds);u.mendingUntil=game.time+.3;
+   if(u.ultimateKind!=='leviathan')restore(u,36*seconds);
+   else if(u.hp<u.maxHp*.6)u.hp=Math.min(u.maxHp*.6,u.hp+36*seconds);
+   u.mendingUntil=game.time+.3;
   }
  }
  for(const medic of guards){

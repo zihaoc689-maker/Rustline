@@ -1,5 +1,6 @@
 import {drawTruckChassis} from './truck-debris.js';
 import {makeHyenaMount,drawHyenaMount,hyenaWreckMount} from './hyena-mount.js';
+import {bannerVehicleSize} from './banner-vehicles.js';
 import {currentVehicleAim,tankBoreScreen,VEHICLE_AIM_RULES} from './vehicle-aim.js';
 import {REFERENCE_GROUND_SPRITES,referenceGroundBore,referenceTurretOffset} from './reference-vehicle-layout.js';
 
@@ -354,9 +355,10 @@ export function drawReferenceGroundArtwork(r,v,model,cannon,coax,roof,dead,healt
  const damaged=stage!=='healthy';
  const [left,top,right,bottom]=sprite.bounds;
  const shadowWidth=(right-left)*sprite.scale;
- r.groundVehicleShadow?.(v,shadowWidth,46,model==='Hyena'?'wheeled':'tracked');
+ const bodyHeight=46*bannerVehicleSize(model);
+ r.groundVehicleShadow?.(v,shadowWidth,bodyHeight,model==='Hyena'?'wheeled':'tracked');
  const tilt=!dead&&v.bodyMotion?.tilt;
- if(tilt){c.save();c.translate(ground.x,ground.y-46*ground.scale);c.rotate(tilt);c.translate(-ground.x,46*ground.scale-ground.y);}
+ if(tilt){c.save();c.translate(ground.x,ground.y-bodyHeight*ground.scale);c.rotate(tilt);c.translate(-ground.x,bodyHeight*ground.scale-ground.y);}
  inSource(c,ground,sprite,hullFacing,zoom,()=>{
   if(dead&&sprite.articulatedGun&&!art&&c.clip){
    // A canvas without offscreen layers still must not draw the gunner.

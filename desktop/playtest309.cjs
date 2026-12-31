@@ -24,7 +24,7 @@ async function exercise(win,folder){
   const {$,click,field}=test290;
   if(!$('#settings').open)click('#setup');
   click('[data-mode="ArmorConflict"]');
-  field('#player-team','0');field('#left-faction','BrokenBanner');field('#right-faction','US');
+  field('#player-team','0');field('#ultimate-mode','classic');field('#left-faction','BrokenBanner');field('#right-faction','US');
   click('#field-manual');click('[data-guide="banner"]');
   const images=Array.from(document.querySelectorAll('.banner-guide img'));
   await Promise.all(images.map(im=>im.decode()));

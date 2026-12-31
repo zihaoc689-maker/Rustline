@@ -35,7 +35,7 @@ for(const [index,faction] of ['Russia','US','Europe','Pacific'].entries()){
  test(faction+' can order the Armor Conflict nuke on every map without replacing Steel Flood',()=>{
   for(const map of [10,11,12]){
    const t=index%2;
-   const g=new Game({...config,map,playerTeam:t,leftFaction:t?'US':faction,rightFaction:t?faction:'Europe'});
+   const g=new Game({...config,map,ultimateMode:"classic",playerTeam:t,leftFaction:t?'US':faction,rightFaction:t?faction:'Europe'});
    const bank=g.state.support,account=supportAccount(g,t);
    assert.equal(g.map.id,map);
    assert.equal(account.readyAt.nuke,0);

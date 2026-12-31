@@ -242,8 +242,12 @@ function drawTankCannonMuzzle(c,e,age,ink){
  }
 }
 
+import {levScreenBore} from './leviathan-layout.js';
 export function drawVehicleMuzzle(r,e,screenMuzzle){
- if(e.tankBore&&(e.tankBore.referenceVehicle||e.tankBore.sharedPacific||!screenMuzzle?.originalAsset)){
+ if(e.tankBore?.levTarget){
+  const bore=levScreenBore(r,e.tankBore);
+  screenMuzzle={...bore.muzzle,angle:bore.angle};
+ }else if(e.tankBore&&(e.tankBore.referenceVehicle||e.tankBore.sharedPacific||!screenMuzzle?.originalAsset)){
   const bore=tankBoreScreen(r,e.tankBore,e.tankBore.axis);
   screenMuzzle={...bore.at(e.tankBore.muzzle),angle:bore.angle};
  }
@@ -326,6 +330,10 @@ export function drawTankMuzzleSmoke(r,e){
 }
 export function projectileContactScreen(r,contact){
  const armor=contact.visibleArmorContact;
+ if(armor&&contact.projectile?.levArmor){
+  const b=contact.projectile;
+  return projectileProjection(r,b,null,armor)(b);
+ }
  if(armor)return r.project(armor.x,armor.z,armor.h);
  const world=r.project(contact.x,contact.z,contact.h??0);
  if(!contact.projectile)return world;
@@ -511,9 +519,44 @@ function coaxPoint(b,back){
  const distance=Math.max(0,(b.distance??0)-back);
  return {x:b.x-b.dx*back,z:b.z-b.dz*back,h:bulletHeightAt(b,distance)};
 }
-export function projectileProjection(r,b,muzzleOrigin){
+// Project a hit on the visible plating along the actual round's line. Pinning
+// the raw X/H coordinates to the target's centre depth translates the entire
+// final streak (by as much as a vehicle's half-depth on an oblique shot).
+function levPlating(r,armor,x,y,end){
+ const dx=end.x-x,dy=end.y-y;
+ let first=Infinity;
+ for(const contour of armor.contours){
+  let a=contour.at(-1);
+  let p=r.project(a.x,armor.z,a.h);
+  for(const b of contour){
+   const q=r.project(b.x,armor.z,b.h);
+   const sx=q.x-p.x,sy=q.y-p.y,den=dx*sy-dy*sx;
+   if(Math.abs(den)>1e-8){
+    const step=((p.x-x)*sy-(p.y-y)*sx)/den;
+    const along=((p.x-x)*dy-(p.y-y)*dx)/den;
+    if(step>=0&&step<first&&along>=0&&along<=1)first=step;
+   }
+   p=q;
+  }
+ }
+ return first===Infinity?null:{x:x+first*dx,y:y+first*dy};
+}
+export function projectileProjection(r,b,muzzleOrigin,contact=null){
  const world=({x,z,h})=>r.project(x,z,h);
  if(b.canisterFragment)return world;
+ if(b.tankBore?.levTarget){
+  const pose=b.tankBore,{origin}=pose,{pivot,muzzle}=levScreenBore(r,pose);
+  const fraction=pose.clipped?Math.hypot(origin.x-pose.root.x,origin.z-pose.root.z)/Math.max(.0001,pose.cannonLength):1;
+  const x=pivot.x+(muzzle.x-pivot.x)*fraction,y=pivot.y+(muzzle.y-pivot.y)*fraction;
+  const direction=world({x:origin.x+b.dx*b.aimDistance,z:origin.z+b.dz*b.aimDistance,h:b.targetH});
+  const edge=b.levArmor&&levPlating(r,b.levArmor,x,y,direction);
+  const range=Math.max(.001,edge?b.levArmor.distance:contact?b.distance:b.aimDistance);
+  const endpoint=edge??(contact?world(contact):direction);
+  return point=>{
+   const t=Math.max(0,((point.x-origin.x)*b.dx+(point.z-origin.z)*b.dz)/range);
+   return {x:x+(endpoint.x-x)*t,y:y+(endpoint.y-y)*t,scale:muzzle.scale};
+  };
+ }
  // A BMPT round aimed at an armor plate can descend during flight.
  // Render that height continuously through to its swept impact.
  if(b.weapon==='BMPTAutocannon'&&Number.isFinite(b.targetH)&&b.targetH!==b.startH)return world;
@@ -902,7 +945,7 @@ export function drawProjectile(r,b,muzzleOrigin,opacity=1,contact,live=true){
  if(b.canisterShell)return drawZblMotherProjectile(r,b,muzzleOrigin);
  if(b.canisterFragment)return drawZblFragmentTracer(r,b);
  const headWorld={x:b.x,z:b.z,h:b.h??48};
- const project=impactTraceProjection(r,projectileProjection(r,b,muzzleOrigin),headWorld,contact);
+ const project=b.tankBore?.levTarget?projectileProjection(r,b,null,contact):impactTraceProjection(r,projectileProjection(r,b,muzzleOrigin),headWorld,contact);
  const cannon=b.visual==='cannon'||b.blastRadius>0,hmg=b.visual==='hmg';
  const length=b.pellet?24:cannon?58:b.tracerStyle==='hyenaHMG'?HYENA_TRACER.LENGTH:hmg?ROOF_MG_TRACER.LENGTH:34;
  const travel=Math.min(length,Math.max(1,b.distance||0)),head=project(headWorld),c=r.ctx;

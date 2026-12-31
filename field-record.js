@@ -51,7 +51,7 @@ export function recordCall(g,s,spec,kind,deployment={}){
  const entry={kind,label:spec.label,team:s.team,ownerFaction:s.ownerFaction,at:g.time,id:s.id,cost:spec.cost,
   damage:0,kills:0,downs:0,vehicles:0,points:0,affected:deployment.affectedUnits??deployment.passengers??0,active,
   damaging:active||!!s.planes||s.kind==='banner-mist'||kind==='nuke'||kind==='mortar'||s.kind==='missile',
-  closeAt:g.time+(active?6:s.kind==='banner-mist'?22:kind==='a10'?16:kind==='incendiary'?24:kind==='nuke'?11:10)};
+  closeAt:g.time+(spec.ultimateKind?spec.warning+({rolling:19,swarm:50,aegis:55,tide:90,leviathan:120}[spec.ultimateKind]??60):active?6:s.kind==='banner-mist'?22:kind==='a10'?16:kind==='incendiary'?24:kind==='nuke'?11:10)};
  l.calls.push(entry);
  for(const id of [s.id,...(deployment.supportIds??[]),...(s.planes??[]).map(a=>a.id),...(s.cargo??[]).map(a=>a.id)])if(id!=null)l.callById.set(id,entry);
  if(armor(s)||kind==='steelFlood'||kind==='nuke'||spec.cost>=260||s.kind==='banner-mist')story(g,spec.label+' 入场',s.team,s);
@@ -64,7 +64,7 @@ function sourceOf(g,a,target){
  const l=g.front.record;
  const ground=a?.reportSupport==='truckBlast'||a?.reportSupport==='runnerBlast';
  const id=a?experienceOwner(a)??(ground?a.callId??a.id:null):target.state==='wounded'?target.downedByUnitId:null;
- const call=a?l.callById.get(a.callId??a.sourceId??a.supportVehicleId??a.id):target.state==='wounded'?target.downCall:null;
+ const call=a?l.callById.get(a.ultimateId??a.callId??a.sourceId??a.supportVehicleId??a.id):target.state==='wounded'?target.downCall:null;
  let row=l.roster.get(id);
  if(id!=null&&!row){
   const u=g.units.find(u=>u.id===id)??g.supports.find(u=>u.id===id);
@@ -201,6 +201,7 @@ export function sampleField(g,final=false){
   if(c&&!c.notified)c.closeAt=Math.max(c.closeAt,g.time+seconds);
  }
  if(l.calls.length){
+  for(const u of g.state.ultimates??[])extend(u.id,5);
   for(const u of g.units)if(u.hp>0&&u.state!=='death'){
    extend(u.id,5);
    if(u.burning)extend(u.burning.id,4);

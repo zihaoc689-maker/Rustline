@@ -1,5 +1,6 @@
 import {WEAPONS} from './arsenal.js';
 import {armoredFiringPoint,weaponRange} from './ballistics.js';
+import {swarmMarked} from './ultimate-air-swarm.js';
 import {infantryFiringPoint} from './infantry-silhouette.js';
 import {clamp,distance} from './catalog.js';
 import {leopardCalibrationReady,t90AlliedFireTargets,VEHICLE_PASSIVE_RULES} from './faction-support.js';
@@ -345,9 +346,9 @@ export function tankStylePath(game,tank,enemies,{targetOrder,anchor=null,radius=
  const faction=tank.supportFaction;
  if(faction!=='ru'&&faction!=='eu'&&faction!=='us'&&faction!=='wp')return null;
  const forward=tank.team?-1:1;
- const radiusFromAnchor=weaponRange(tank.cannon,WEAPONS.AbramsCannon)+radius;
+ const reach=weaponRange(tank.cannon,WEAPONS.AbramsCannon);
  const contacts=enemies.filter(enemy=>(!charge||(enemy.x-tank.x)*forward>=0)
-  &&(!anchor||distance(anchor,enemy)<=radiusFromAnchor)&&game.aiCanAcquire(tank,enemy));
+  &&(!anchor||distance(anchor,enemy)<=reach*(swarmMarked(game,tank.team,enemy)?1.25:1)+radius)&&game.aiCanAcquire(tank,enemy));
  const options={anchor,radius,forward,charge,slot};
  if(!contacts.length)return faction==='eu'&&charge?leopardAdvance(game,tank,null,options):null;
  let focused;

@@ -1,4 +1,5 @@
 import {bonuses} from './veterancy.js';
+import {levRoot,levReach} from './leviathan-layout.js';
 import {referenceGroundRoot,referenceGunSlot} from './reference-vehicle-layout.js';
 
 // Angles are measured in the game's canonical 2.5D plane (x, z * .68).
@@ -68,6 +69,7 @@ export function ztz100RoofBore(actor,axis){
 }
 
 export function tankBoreRoot(tank,team,facing){
+ if(team==='lev')return levRoot(tank,facing);
  if(team==='wp')return boreRoot(tank,facing,ZTZ100_BORE);
  const {mantlet}=TANK_BORE_DESIGN[team]??TANK_BORE_DESIGN.us;
  return {x:tank.x+facing*mantlet*TANK_ART_SCALE,z:tank.z,h:66*TANK_SIZE_FACTOR};
@@ -77,7 +79,7 @@ export function tankBoreGeometry(tank,team,axis){
  const {mantlet,coaxReach}=TANK_BORE_DESIGN[team]??TANK_BORE_DESIGN.us;
  const artScale=2.4*tankSizeFactor(team);
  const root=tankBoreRoot(tank,team,axis.facing),coaxStart=5*artScale;
- const cannonLength=team==='wp'?boreDistance(ZTZ100_BORE.length,axis):260*TANK_SIZE_FACTOR-mantlet*TANK_ART_SCALE;
+ const cannonLength=team==='lev'?boreDistance(levReach(tank),axis):team==='wp'?boreDistance(ZTZ100_BORE.length,axis):260*TANK_SIZE_FACTOR-mantlet*TANK_ART_SCALE;
  const coaxLength=coaxReach*artScale;
  const at=distance=>borePoint(root,axis,distance);
  return {root,coaxRoot:at(coaxStart),cannon:at(cannonLength),coax:at(coaxLength),cannonLength,coaxLength};
@@ -124,7 +126,7 @@ function vehicleAimOrigin(actor,target,kind){
  }
  const facing=Math.sign(tx-x)||previous;
  if(!tankBoreActor(actor,kind))return {x,z,facing};
- const root=tankBoreRoot({x,z},actor.tankBoreFaction,facing);
+ const root=tankBoreRoot(actor,actor.tankBoreFaction,facing);
  return {...root,facing};
 }
 export const BMPT_AUTOCANNON_MOUNTS=Object.freeze([

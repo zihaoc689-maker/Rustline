@@ -11,8 +11,37 @@ export const SYSTEMS=Object.freeze({
  optic:{name:'观瞄镜',detail:'自主索敌距离降低 40%，散布增加 45%'},
  rack:{name:'弹药舱',detail:'如未修复，被击毁时可能殉爆'},
  aps:{name:'主动防御',detail:'暂停拦截，备弹仍会补充'},
+ secondaryFront:{name:'前副炮塔',detail:'前机炮停火，需回站或工兵检修'},
+ secondaryRear:{name:'后副炮塔',detail:'后机炮停火，需回站或工兵检修'},
 });
+function leviathanModule(v,point){
+ const p=point?.visibleArmorContact??point;
+ if(!Number.isFinite(p?.x)||!Number.isFinite(p.h))return null;
+ const x=(p.x-v.x)*v.direction,h=p.h-(v.h??0);
+ if(h<69)return 'drive';
+ if(h>250)return 'optic';
+ if(h>122&&h<190&&Math.abs(x)>178&&Math.abs(x)<338)return x>0?'secondaryFront':'secondaryRear';
+ if(h>=148&&Math.abs(x)<172)return 'gun';
+ if(x<-245)return 'engine';
+ return null;
+}
+const levResistance={gun:3100,secondaryFront:1900,secondaryRear:1900,optic:1200,engine:2700,drive:3000};
+function damageLeviathan(g,v,impact,amount){
+ if(v.hp<=0||amount<=0)return;
+ const part=leviathanModule(v,impact);
+ const aux=part==='secondaryFront'?0:part==='secondaryRear'?1:null;
+ if(!part||v.faults?.[part]||aux!=null&&v.levAuxDamage[aux]>0)return;
+ const wear=v.wear??={};
+ wear[part]=(wear[part]??0)+amount;
+ if(wear[part]<levResistance[part])return;
+ wear[part]=0;
+ if(aux!=null)v.levAuxDamage[aux]=16;
+ else (v.faults??={})[part]={at:g.time,left:part==='drive'?6:16,lockUntil:part==='drive'?g.time+5:g.time};
+ g.emit('moduleHit',{part,unitId:v.id,team:v.team,severe:true,x:v.x,z:v.z});
+ g.effect('faultSpark',impact.visibleArmorContact??impact,{duration:.76,life:.76,seed:v.id,targetId:v.id});
+}
 export function moduleAt(v,point){
+ if(v.ultimateKind==='leviathan')return leviathanModule(v,point);
  const p=point?.visibleArmorContact??point,box=groundVehicleHull(v);
  if(!box||!Number.isFinite(p?.x)||!Number.isFinite(p.h))return null;
  const dir=v.direction||(v.team?-1:1),turret=v.cannon?.facing??dir;
@@ -25,6 +54,7 @@ export function moduleAt(v,point){
  return x*turret>.07?'gun':x*turret<-.09?'rack':'turret';
 }
 export function damageModule(g,v,impact,amount){
+ if(v.ultimateKind==='leviathan')return damageLeviathan(g,v,impact,amount);
  if(!g.front||v.hp<=0||v.bannerTruck||!impact||amount<=0||g.time<(v.systemsReady??0))return;
  const part=moduleAt(v,impact);
  if(!part||v.faults?.[part]||Object.keys(v.faults??{}).length>=2)return;
@@ -48,7 +78,8 @@ export function repairModules(g,v,dt,station){
  if(!v.faults)return;
  const engineer=g.time<(v.mendingUntil??0);
  for(const [key,f] of Object.entries(v.faults)){
-  f.left-=dt*(station?8:engineer?4:g.time-v.lastArmorDamageAt>=3?1:0);
+  if(v.ultimateKind==='leviathan'&&key!=='drive'&&!station&&!engineer)continue;
+  f.left-=dt*(station?8:engineer?4:v.ultimateKind==='leviathan'||g.time-v.lastArmorDamageAt>=3?1:0);
   if(f.left>1e-6)continue;
   delete v.faults[key];
   g.emit('moduleRestored',{unitId:v.id,team:v.team,part:key});
@@ -56,15 +87,17 @@ export function repairModules(g,v,dt,station){
  if(!Object.keys(v.faults).length)delete v.faults;
 }
 export function driveFactor(v,now){
+ if(v.ultimateKind==='leviathan'&&v.faults?.engine&&!v.faults.drive)return .48;
  const f=v.faults?.drive;
  return !f?1:now<f.lockUntil?0:.62;
 }
 export const isPrimary=actor=>actor?.weaponVehicle?.cannon===actor||actor?.weaponVehicle?.autocannons?.includes(actor);
 export function moduleSight(observer,range){
  const v=observer?.weaponVehicle??observer;
- return v?.faults?.optic?Math.min(1650,range)*.6:range;
+ return v?.faults?.optic?Math.min(1650,range)*(v.ultimateKind==='leviathan'?.40:.6):range;
 }
 export function prepareCookoff(g,v,source){
+ if(v.ultimateKind==='leviathan')return; // its staged six-second wreck is separate
  if(!g.front||!v.faults?.rack||source?.reportSupport==='nuke'||sample(g.config.seed,v.id*797+15)>.52)return;
  v.cookoffAt=g.time+.45;
  v.turretEjected=v.kind==='tank';

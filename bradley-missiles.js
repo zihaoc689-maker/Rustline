@@ -2,6 +2,7 @@ import {mistCanSee,mistAim} from './banner-rules.js';
 import {bonuses,isAce} from './veterancy.js';
 import {clamp} from './catalog.js';
 import {detonateMissile} from './missile-support.js';
+import {sweepAegisMissile} from './ultimate-air-defense.js';
 import {emitMissileSmoke} from './missile-smoke.js';
 import {sweepZtz100Missile} from './ztz100-passives.js';
 
@@ -10,6 +11,12 @@ export const BRADLEY_MISSILE_RULES=Object.freeze({COUNT:2,INTERVAL:.65,DAMAGE:60
 /** Sampling earlier ages drives the visible smoke trail along the real flight. */
 export function bradleyMissilePose(p,age=p.age){
  const progress=clamp(age/p.flightSeconds,0,1),dx=p.targetX-p.originX,dz=p.targetZ-p.originZ,phase=age<0?'pending':progress>=1-1e-8?'impact':'flight';
+ if(p.volley==='vertical'){
+  const t=progress,t2=t*t;
+  const h=p.originH*(1-t2)+1160*t*(1-t);
+  return {x:p.originX+dx*t2,z:p.originZ+dz*t2,h,progress,phase,visible:phase==='flight',direction:dx>=0?1:-1,
+   vx:2*t*dx/p.flightSeconds,vz:2*t*dz/p.flightSeconds,vh:(1160*(1-2*t)-2*t*p.originH)/p.flightSeconds};
+ }
  return {x:p.originX+dx*progress,z:p.originZ+dz*progress,h:p.originH*(1-progress)+BRADLEY_MISSILE_RULES.ARC_HEIGHT*Math.sin(Math.PI*progress),
   progress,phase,visible:phase==='flight',direction:dx>=0?1:-1,
   vx:dx/p.flightSeconds,vz:dz/p.flightSeconds,vh:(-p.originH+BRADLEY_MISSILE_RULES.ARC_HEIGHT*Math.PI*Math.cos(Math.PI*progress))/p.flightSeconds};
@@ -69,13 +76,20 @@ function advanceProjectiles(game,dt,frameOffset=0){
  const projectiles=game.supportMissiles??[];
  const ordered=[...projectiles].sort((a,b)=>(a.flightSeconds-a.age)-(b.flightSeconds-b.age)||a.id-b.id);
  for(const p of ordered){
+  if(p.volley==='vertical'){
+   const a=game.combatants().find(v=>v.id===p.targetId&&v.hp>0&&v.state!=='wounded'&&v.state!=='ride');
+   if(a){
+    const f=1-Math.exp(-12*dt);
+    p.targetX+=(a.x-p.targetX)*f;p.targetZ+=(a.z-p.targetZ)*f;
+   }
+  }
   const startAge=p.age,endAge=Math.min(startAge+dt,p.flightSeconds),target={x:p.targetX,z:p.targetZ,h:0};
   p.prevX=p.x;p.prevZ=p.z;p.prevH=p.h;
   let interceptAge;
   for(let age=startAge;age+1e-9<endAge;){
    const nextAge=Math.min(age+1/30,endAge);
    const from=bradleyMissilePose(p,age),to=bradleyMissilePose(p,nextAge);
-   const hit=sweepZtz100Missile(game,p,from,to,target,p.radius);
+   const hit=sweepAegisMissile(game,p,from,to,p.damage)??sweepZtz100Missile(game,p,from,to,target,p.radius);
    if(hit){
     const span=Math.hypot(to.x-from.x,to.z-from.z,to.h-from.h);
     interceptAge=age+(nextAge-age)*Math.hypot(hit.x-from.x,hit.z-from.z,hit.h-from.h)/span;

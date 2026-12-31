@@ -1,5 +1,7 @@
 // Source PNGs are right-facing. Runtime registration uses the same left-facing
 // coordinate system as the other vehicles. Keep the originals byte-for-byte.
+export const HYENA_SIZE_FACTOR=.9;
+export const bannerVehicleSize=model=>model==='Hyena'?HYENA_SIZE_FACTOR:1;
 export const BANNER_VEHICLES={
  'T-62':{
   file:'banner/iron.png',rightFacingWidth:2172,
@@ -15,7 +17,7 @@ export const BANNER_VEHICLES={
  },
  Hyena:{
   file:'banner/hyena.png',rightFacingWidth:1774,
-  origin:[886,884],scale:.21,bounds:[94,22,1678,884],turretRing:[1307,475],
+  origin:[886,884],scale:.21*HYENA_SIZE_FACTOR,bounds:[94,22,1678,884],turretRing:[1307,475],
   // The operator and tripod swivel over the open bed. The cab remains fixed.
   turret:[[0,0],[1774,0],[1774,476],[1012,476],[1012,280],[946,280],[946,270],[768,270],[768,280],[0,280]],
   gunLayer:[622,171,490,109],gunMask:[[622,171],[1090,171],[1090,280],[946,280],[946,270],[768,270],[768,280],[622,280]],

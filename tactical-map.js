@@ -1,4 +1,6 @@
 import {captureDrag} from './pointer-input.js';
+import {drawUltimateMap,ownedUltimate,ultimateById,ULTIMATE_LABELS} from './ultimate-overlay.js';
+import {updateUltimateCommands} from './ultimate-ui.js';
 import {squadControls,drawOrders,trend,supplyLine,visibleBalance} from './front-map.js';
 import {TEAM_TASKS,TASK_POINTS} from './platoons.js';
 import {mistVisionStatus} from './banner-rules.js';
@@ -84,6 +86,8 @@ export function activeSupports(game){
   if(u.bannerTruck)label(u.team,'死亡快车');
   if(u.supportRole==='runner')label(u.team,'亡命冲锋');
  }
+ for(const u of game.state.ultimates||[])if(u.phase!=='finished')
+  label(u.team,ULTIMATE_LABELS[u.kind]+(u.phase==='warning'?' '+Math.ceil(u.remaining)+' 秒':''));
  const n=game.state.nuclearStrike;
  if(n?.phase==='armed')label(n.team,'战术核弹 '+Math.ceil(n.remaining)+' 秒');
  return {areas,labels};
@@ -97,12 +101,12 @@ function describeOperation(g){
  if(levels)return ['信号塔 '+Math.ceil(s.signalTower.hp/s.signalTower.maxHp*100)+'% · 强化 '+levels.length+'/5',levels.length?levels.map(k=>UPGRADES[k].name).join('、'):'每 3 分钟选择一项联军强化'].join('\n');
  return '战线按上、中、下三路统计可见兵力。\n移动到己方补给点可以整备。';
 }
-export function tacticalMap(game,issue,aim=()=>{}){
+export function tacticalMap(game,issue,aim=()=>{},issueUltimate){
  const dialog=$('#war-map'),canvas=$('#map-board'),ctx=canvas.getContext('2d'),base=document.createElement('canvas');
  base.width=canvas.width;base.height=canvas.height;
  let chartRevision=-1,origin=null,kind=null,next=0,feedback='',lastRoster='',lastBars='',lastNote='',lastSupports=null;
  const W=canvas.width,H=canvas.height,X=x=>x*W/game.width,Z=z=>z*H/game.depth;
- let drag=null;
+ let drag=null,ultOrder=null;
  const orders={...ORDER_LABELS,...TEAM_TASKS};
  const squads=squadControls(game,aim,()=>{origin=null;feedback='';draw();});
  const setHint=()=>{
@@ -112,11 +116,12 @@ export function tacticalMap(game,issue,aim=()=>{}){
    btn.setAttribute('aria-pressed',String(btn.dataset.command===kind));
   }
  };
- function select(value){kind=value;feedback='';setHint();}
+ function select(value){ultOrder=null;kind=value;feedback='';setHint();}
  for(const order of [...POINT_ORDERS,...TASK_POINTS,'charge','retreat','follow','coverExit','spread','silent','repair']){
   const btn=document.createElement('button');btn.dataset.command=order;btn.textContent=orders[order];
   btn.title=({coverExit:'奇偶小组相互掩护，第二组延后 3.2 秒撤离',spread:'拉开间隔，降低密集火力损失',silent:'保持位置并停止开火',repair:'仅装甲部队返回补给站',escort:'选择要保护的友军',suppress:'对目标周围持续射击'})[order]??orders[order];
   btn.onclick=e=>{
+   ultOrder=null;
    if(POINT_ORDERS.includes(order)||TASK_POINTS.includes(order))select(order);
    else feedback=issue(order,{source:origin,queue:e.shiftKey});
    draw();
@@ -161,6 +166,17 @@ export function tacticalMap(game,issue,aim=()=>{}){
    }else circle(a,a.radius,col+'26',col);
   }
   ctx.setLineDash([]);
+  drawUltimateMap(ctx,game,W,H);
+  if(issueUltimate){
+   const current=ownedUltimate(game,game.config.playerTeam,game.coalition?game.config.playerFaction:null);
+   if(ultOrder&&ultOrder.id!==current?.id){ultOrder=null;feedback='本轮支援已结束';}
+   updateUltimateCommands($('#ultimate-map-orders'),game,current,ultOrder?.group,(u,group)=>{
+    const cancel=ultOrder?.group===group&&ultOrder?.id===u.id;
+    ultOrder=cancel?null:{id:u.id,group};
+    feedback=cancel?'已取消指令':ULTIMATE_LABELS[u.kind]+' · 左键指定地点，右键取消';
+    draw();
+   });
+  }
   const summary=labels.map(item=>'<span class="op-team-'+item.team+'">'+item.name+'</span>').join('');
   if(lastSupports!==summary){
    const active=$('#support-map-live');
@@ -201,7 +217,7 @@ export function tacticalMap(game,issue,aim=()=>{}){
   if(html!==lastBars){$('#lane-bars').innerHTML=lastBars=html;}
   $('#front-convoy').textContent=supplyLine(game);
   const roster=armor.map(u=>{
-   const name=u.bannerTruck?'死亡快车':names[u.supportFaction]?.[u.kind==='tank'?0:1]??(u.kind==='tank'?'坦克':'战车');
+   const name=u.ultimateKind==='leviathan'?'利维坦':u.bannerTruck?'死亡快车':names[u.supportFaction]?.[u.kind==='tank'?0:1]??(u.kind==='tank'?'坦克':'战车');
    return '<div><button class="find-armor" title="定位 '+name+'" data-pin="'+u.id+'" style="color:'+(u.team===0?blue:red)+'">'+name+'</button><span>'+(u.faults?'部件受损':u.repairing||u.fieldRepairing||u.workshopUntil>game.time||u.mendingUntil>game.time?'维修中':u.repairRoute?.phase==='withdraw'?'撤回中':laneLabels[mapFront(game,u)])+'</span><strong>'+Math.ceil(u.hp*100/u.maxHp)+'%</strong><button class="take-armor" data-driver="'+u.id+'" '+(game.canControl(u)&&game.player!==u?'':'disabled')+'>'+(game.player===u?'驾驶':'接管')+'</button></div>';
   }).join('')||'<small>暂无装甲单位</small>';
   if(lastRoster!==roster){$('#armor-roster').innerHTML=lastRoster=roster;$('#armor-total').textContent=armor.length;}
@@ -214,6 +230,17 @@ export function tacticalMap(game,issue,aim=()=>{}){
   return {x:Math.max(0,Math.min(1,(e.clientX-r.left)/r.width))*game.width,z:Math.max(0,Math.min(1,(e.clientY-r.top)/r.height))*game.depth};
  }
  canvas.onpointerdown=e=>{
+  if(ultOrder){
+   drag=null;
+   if(e.button===2){feedback='已取消指令';ultOrder=null;}
+   else if(e.button===0){
+    const u=ultimateById(game,ultOrder.id);
+    const result=u?issueUltimate(game,u,mousePoint(e),ultOrder.group):{ok:false,reason:'本轮支援已结束'};
+    feedback=result.ok?'已下达'+ULTIMATE_LABELS[u.kind]+'指令':result.reason||'无法下达指令';
+    if(result.ok||!u)ultOrder=null;
+   }
+   draw();return;
+  }
   if(!canCommandUnit(game.player))return;
   const a=mousePoint(e);
   if(e.button===2){squads.clear();origin=a;feedback='已选择圈内友军 · 左键下达「'+orders[kind]+'」';}
@@ -236,7 +263,7 @@ export function tacticalMap(game,issue,aim=()=>{}){
   const u=game.findControllable(id);if(!u)return;
   aim(u,!!e.target.dataset.driver);
  };
- function close(){drag=null;if(dialog.open)dialog.close();}
+ function close(){drag=null;ultOrder=null;if(dialog.open)dialog.close();}
  function open(){
   if(dialog.open)return;
   origin=null;select('hold');

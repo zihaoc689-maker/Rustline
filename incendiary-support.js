@@ -6,6 +6,7 @@ import {WORLD,clamp,distance} from './catalog.js';
 import {emitMissileSmoke,RAFALE_MISSILE_SMOKE_RULES} from './missile-smoke.js';
 import {leopardControlDurationMultiplier,supportFaction} from './faction-support.js';
 import {sweepZtz100Missile} from './ztz100-passives.js';
+import {sweepAegisMissile,interceptAegisMissile} from './ultimate-air-defense.js';
 import {arcadeMissileArc,arcadeMissileArrival,arcadeMissilePace} from './missile-support.js';
 import {airstrikeForwardPoint,airstrikeRearClear,damageAirstrikeCover,isHostileSandbag} from './fortifications.js';
 import {REFERENCE_AIRCRAFT,referenceAircraftPoint} from './reference-aircraft-layout.js';
@@ -253,6 +254,9 @@ function launchRafaleMissile(game,s,{plane,slot,at},frameStart){
 
 function impactRafaleMissile(game,s,p,point,dt,frameOffset){
  const rules=RAFALE_RULES,attacker={id:s.id,team:s.team,ownerFaction:s.ownerFaction,...point,reportSupport:'rafale'};
+ if(interceptAegisMissile(game,p,point,rules.DAMAGE)){
+  p.intercepted=true;assignRafaleLock(s,p);return;
+ }
  const elapsed=Math.max(0,dt-frameOffset),duration=.88,life=duration-elapsed;
  s.impacts++;
  if(!airstrikeRearClear(game,s.team,point))return;
@@ -310,7 +314,7 @@ function advanceRafaleMissiles(game,s,from,to,frameStart,dt){
    const elapsed=arrived?.elapsed??available;
    const {x,z,h,dx,dz,dh,speed}=arrived?.point??end;
    Object.assign(p,{x,z,h,vx:dx*speed,vz:dz*speed,vh:dh*speed,age:startAge+elapsed});
-   const hit=sweepZtz100Missile(game,p,from,p,target,RAFALE_RULES.IMPACT_RADIUS,
+   const hit=sweepAegisMissile(game,p,from,p,RAFALE_RULES.DAMAGE)??sweepZtz100Missile(game,p,from,p,target,RAFALE_RULES.IMPACT_RADIUS,
     tank=>fireTarget(tank)&&(tank.h??0)<=95&&airstrikeRearClear(game,s.team,tank));
    const smokeEnd=hit?startAge+arc.elapsedAt(Math.hypot(hit.x-from.x,hit.z-from.z,hit.h-from.h)/
     Math.max(epsilon,Math.hypot(x-from.x,z-from.z,h-from.h)),elapsed):p.age;
@@ -505,7 +509,7 @@ export function attachIncendiaryBurn(game,target,source){
  const rules=INCENDIARY_RULES,duration=armored(target)?rules.VEHICLE_STICK_SECONDS:rules.INFANTRY_STICK_SECONDS;
  const burning=target.burning??{elapsed:0,damage:0};
  Object.assign(burning,{id:source.sourceId??source.id,team:source.team,ownerFaction:source.ownerFaction??source.faction,
-  supportVehicleId:source.supportVehicleId,reportSupport:source.reportSupport,x:source.x,z:source.z,remaining:duration,duration});
+  ultimateId:source.ultimateId,ultimateKind:source.ultimateKind,supportVehicleId:source.supportVehicleId,reportSupport:source.reportSupport,x:source.x,z:source.z,remaining:duration,duration});
  target.burning=burning;
  game.incendiaryBurning.add(target);
  return burning;

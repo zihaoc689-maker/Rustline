@@ -71,7 +71,7 @@ export function recordVeteranKill(game,target,attacker,sourceVehicleId){
  const value=EXPERIENCE[kind==='monster'?target.monsterVariant??'walker':kind];
  if(!value)return;
  source.veteran[kind]++;
- grantExperience(game,source,value);
+ grantExperience(game,source,target.ultimateKind==='tide'?value*.2:value);
 }
 export function grantExperience(game,source,value){
  const v=source?.veteran;

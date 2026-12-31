@@ -76,7 +76,7 @@ test('selecting Pacific for Monster preserves three allied fronts and independen
 
 test('Pacific factions have complete support definitions including shared nuke and steel flood cards',()=>{
  for(const mode of ['Battle','ArmorConflict','Monster']){
-  const game=new Game({mode,leftFaction:'Pacific',rightFaction:'Pacific',playerFaction:'Pacific',seed:223});
+  const game=new Game({mode,leftFaction:'Pacific',rightFaction:'Pacific',playerFaction:'Pacific',ultimateMode:'classic',seed:223});
   for(const team of mode==='Monster'?[0]:[0,1]){
    const cards=Object.entries(SUPPORTS).filter(([kind])=>allowsTacticalSupport(mode,kind)).map(([kind,base])=>factionSupportDefinition(game,team,kind,base));
    assert.deepEqual(cards.map(card=>card.label),['侧翼投送','游骑突击车','飞驰轻坦','双线烟幕','火力掩护','战术核弹',...(mode==='ArmorConflict'?['钢铁洪流']:[])]);

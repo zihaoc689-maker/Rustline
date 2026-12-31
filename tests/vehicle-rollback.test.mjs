@@ -40,6 +40,7 @@ test('runtime loads troop atlases and all supplied aircraft and vehicle images',
    '/game/assets/reference-aircraft/su34.png','/game/assets/reference-aircraft/typhoon.png','/game/assets/reference-aircraft/rafale.png',
    ...['rifle','heavy','rocket','flame','pk','runner','convoy','mist'].map(name=>'/game/assets/banner/'+name+'.png'),
    '/game/assets/banner-infantry.png',
+   ...['leviathan','b2','drone','c130j'].map(key=>'/game/assets/ultimate/'+key+'.png'),
   ]);
   assert.ok(assets.atlas instanceof globalThis.Image);assert.equal('vehicleSprites' in assets,false);
   assert.ok(assets.monsterAtlas instanceof globalThis.Image);

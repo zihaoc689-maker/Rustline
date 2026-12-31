@@ -26,6 +26,10 @@ function diagram(u,now){
   const f=u.faults[key];
   return '<span class="failed">'+SYSTEMS[key].name+' · '+(now<f.lockUntil?'锁止':'待修 '+Math.ceil(f.left))+'</span>';
  });
+ if(u.ultimateKind==='leviathan'){
+  for(const [i,time] of (u.levAuxDamage||[]).entries())if(time>0)status.push('<span class="failed">'+(i?'后':'前')+'副炮 · '+Math.ceil(time)+' 秒</span>');
+  if(u.faults?.optic||u.faults?.gun||u.faults?.engine)status.push('<span>返回补给站或呼叫工兵</span>');
+ }
  const path=parts.map(([key,d])=>'<path class="'+(u.faults?.[key]?'red':'')+'" d="'+d+'"><title>'+SYSTEMS[key].name+'　'+SYSTEMS[key].detail+'</title></path>').join('');
  return '<svg viewBox="0 0 112 53" role="img" aria-label="车体部件示意"><path class="steel" d="M3 38V24l64-1 24 2 12 12z"/>'+path+'</svg><div>'+
  (status.length?status.join(''):'<b>系统正常</b><span>部件完好 '+parts.length+'/'+parts.length+'</span>')+'</div>';

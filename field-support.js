@@ -11,13 +11,14 @@ import {updateFieldCoverAI} from './cover-tactics.js';
 
 export const SUPPORT_RULES=Object.freeze({GARRISON_SIZE:3,SUPPLY_RADIUS:112,SUPPLY_COOLDOWN:8,WEAPON_CHANGE_COOLDOWN:.5,ORDER_DURATION:18,FOLLOW_RADIUS:350});
 const ready=u=>u.hp>0&&u.kind==='human'&&u.supportRole!=='runner'&&!['death','wounded','ride'].includes(u.state);
-const gunner=u=>ready(u)&&!u.supportRole&&u.faction!=='Bandit'&&!WEAPONS[u.weapon]?.melee;
+const gunner=u=>ready(u)&&!u.supportRole&&!u.ultimateId&&u.faction!=='Bandit'&&!WEAPONS[u.weapon]?.melee;
 const now=game=>game.state?.time||0;
 const removeOrder=u=>{u.order=null;};
 export const canCommandUnit=u=>!!u&&u.supportRole!=='runner'&&u.hp>0&&(u.kind==='human'||u.kind==='tank'||u.persistentArmor&&u.deploymentComplete)&&!['death','wounded','ride'].includes(u.state);
 
 export function initializeFieldSupport(game){
- createSupplyStations(game);
+ if(game.training)game.supplyStations=[];
+ else createSupplyStations(game);
  game.fieldSupport={nextAssignment:0,garrisonCounts:[0,0],lastOrder:null};
  for(const u of game.units){u.garrisonRole=null;u.garrisonSlot=null;u.order=null;u.supplyReadyAt=0;u.weaponChangeReadyAt=0;}
  updateFieldSupport(game,0);

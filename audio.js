@@ -1,4 +1,5 @@
 import {SupportRadio} from './radio.js';
+import {ultimateSound,ultimateSample} from './ultimate-audio.js';
 import {NuclearWarning} from './nuclear-warning.js';
 const FLAME_SAMPLE='heavy_flame',FLAME_SOUND_SECONDS=.16;
 // Each firearm has a distinct, documented legacy report; each shot owns a voice.
@@ -464,7 +465,7 @@ export class GameAudio{
    const generated=buildAirCue(this.context,name);this.buffers.set(name,generated);return generated;
   }
   if(!this.pending.has(name)){
-   const file=WEAPON_AUDIO[name]?.file||'./assets/audio/'+name+'.wav';
+   const file=ultimateSample(name)||WEAPON_AUDIO[name]?.file||'./assets/audio/'+name+'.wav';
    const request=fetch(file).then(r=>r.ok?r.arrayBuffer():null)
     .then(bytes=>bytes?this.context.decodeAudioData(bytes):null)
     .then(buffer=>{if(buffer)this.buffers.set(name,buffer);this.pending.delete(name);return buffer;})
@@ -777,6 +778,7 @@ export class GameAudio{
     voices.push(this.play('promotion'+e.level,e.x,e.z,listener,false,{gain:own?1.28:e.level===3?.76:.44,audibleRange:range}));
     continue;
    }
+   if(ultimateSound(this,e,listener,voices))continue;
    if(e.type==='nuclearArmed'){voices.push(this.warning.sync(this.radio.game,this.voiceSpeed));continue;}
    if(e.type==='nuclearDetonation'||e.type==='nuclearCancelled')this.warning.reset();
    // Instant team skills never spawn a unit. Announce only successful grants.

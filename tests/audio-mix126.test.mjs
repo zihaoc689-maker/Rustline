@@ -50,7 +50,8 @@ test('unlock resolves the new MP3 paths while preserving the logical effect cach
  assert.equal(audio.buffers.get(JET_FLYBY_AUDIO.sample).duration,JET_FLYBY_AUDIO.duration);
  assert.ok(requests.every(file=>!file.includes(JET_FLYBY_AUDIO.sample)));
  assert.ok(requests.every(file=>!file.includes(WEAPON_AUDIO.HeavyFlamethrower.sample)));
- for(const key of ['Su25_Rocket','Su25_RocketImpact','bannerRunnerBlast','bannerTruckBlast']){assert.ok(audio.buffers.has(key));assert.ok(requests.includes(`./assets/audio/${key}.wav`));}assert.equal(audio.radio.buffers.size,30);
+ for(const key of ['Su25_Rocket','Su25_RocketImpact','bannerRunnerBlast','bannerTruckBlast']){assert.ok(audio.buffers.has(key));assert.ok(requests.includes(`./assets/audio/${key}.wav`));}assert.equal(audio.radio.buffers.size,36);
+ for(const key of ['rolling','leviathan','aegis','swarm','tide','last'])assert.equal(requests.filter(path=>path==='./assets/ultimate/'+key+'.mp3').length,1);
  const newReports=requests.filter(path=>path.startsWith('./assets/support-radio/'));
  assert.equal(newReports.length,24);assert.equal(new Set(newReports).size,24);
  assert.equal(requests.filter(p=>p==='./assets/radio/incendiary.mp3').length,1);

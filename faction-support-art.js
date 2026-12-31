@@ -1,4 +1,5 @@
 import {vehicleLight,fireLight,flashLight,sparkLight,overlappingEffect,distantDetail} from './battle-lighting.js';
+import {drawLeviathan} from './ultimate-ground-art.js';
 import {vehicleGunPose,abramsGunPose} from './vehicle-art.js';
 import {BMPT_AUTOCANNON_MOUNTS,TANK_SIZE_FACTOR,tankSizeFactor,ZBL_SIZE_FACTOR} from './vehicle-aim.js';
 import {drawTankSideProfile} from './tank-side-art.js';
@@ -6,6 +7,7 @@ import {drawIfvSideProfile} from './ifv-side-art.js';
 import {drawA10,drawA10Shadow,drawWz10} from './aircraft-art.js';
 import {drawPacificGroundArtwork} from './pacific-ground-art.js';
 import {drawRedTruck,drawReferenceGroundArtwork,referenceWeaponPose} from './reference-vehicle-art.js';
+import {bannerVehicleSize} from './banner-vehicles.js';
 import {aircraftMuzzle} from './air-support.js';
 import {drawF4E,drawIncendiaryAirstrike,drawIncendiaryShadow} from './incendiary-art.js';
 import {drawReferenceAircraft,drawReferenceAircraftShadow} from './reference-aircraft-art.js';
@@ -65,7 +67,7 @@ function bmptGunPoses(r,v){
 }
 
 function drawGround(r,v,profile,tank){
- const sizeFactor=tank?tankSizeFactor(v.supportFaction):ARMORED_SIZE_FACTOR*(profile.model==='ZBL'?ZBL_SIZE_FACTOR:1);
+ const sizeFactor=tank?tankSizeFactor(v.supportFaction):ARMORED_SIZE_FACTOR*(profile.model==='ZBL'?ZBL_SIZE_FACTOR:bannerVehicleSize(profile.model));
  const p=r.project(v.x,v.z),scale=p.scale*2.4*sizeFactor,facing=v.direction||(v.team?-1:1);
  const dead=!!v.destroyed||v.hp<=0||v.state==='death',health=v.maxHp>0?Math.max(0,Math.min(1,v.hp/v.maxHp)):1;
  const rawStep=Math.floor((v.trackDistance??0)/10)%8,upperTrackStep=(rawStep+8)%8;
@@ -275,6 +277,7 @@ export function drawFactionBradley(r,v){
 }
 
 export function drawFactionTank(r,v){
+ if(v.ultimateKind==='leviathan')return drawLeviathan(r,v);
  return drawGround(r,v,(ground[v.supportFaction]??ground.us).tank,true);
 }
 

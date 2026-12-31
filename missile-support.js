@@ -2,6 +2,7 @@ import {clamp} from './catalog.js';
 import {emitMissileSmoke} from './missile-smoke.js';
 import {airstrikeRearClear,damageAirstrikeCover} from './fortifications.js';
 import {sweepZtz100Missile} from './ztz100-passives.js';
+import {interceptAegisMissile,sweepAegisMissile} from './ultimate-air-defense.js';
 
 export const MISSILE_RULES=Object.freeze({
  WARNING_SECONDS:2,FLIGHT_SECONDS:.7,BLAST_RADIUS:360,DAMAGE:1500,VEHICLE_DAMAGE_MULTIPLIER:2,
@@ -98,8 +99,9 @@ export function updateMissileSupport(game,s,dt){
  }
  const flightEnd=a.WARNING_SECONDS+a.FLIGHT_SECONDS;
  const from=missilePose(s,Math.max(a.WARNING_SECONDS,s.age-dt));
- const hit=s.launched&&!s.impacted&&sweepZtz100Missile(game,s,from,s.pose,{x:s.x,z:s.z,h:0},a.BLAST_RADIUS,
-  tank=>airstrikeRearClear(game,s.team,tank));
+ const hit=s.launched&&!s.impacted&&(sweepAegisMissile(game,s,from,s.pose,a.DAMAGE)??
+  sweepZtz100Missile(game,s,from,s.pose,{x:s.x,z:s.z,h:0},a.BLAST_RADIUS,
+   tank=>airstrikeRearClear(game,s.team,tank)));
  const smokeEnd=hit?a.WARNING_SECONDS+(1-hit.h/a.START_HEIGHT)*a.FLIGHT_SECONDS:flightEnd;
  emitMissileSmoke(game,s,missilePose,a.WARNING_SECONDS,smokeEnd,dt,0,a.SMOKE_STEP_SECONDS);
  if(hit){
@@ -116,9 +118,11 @@ export function updateMissileSupport(game,s,dt){
 export function detonateMissile(game,s,{damage,radius,vehicleMultiplier=1}){
  if(s.intercepted)return false;
  const point={x:s.targetX??s.x,z:s.targetZ??s.z,h:0},sourceId=s.sourceId??s.id,attacker={id:sourceId,team:s.team,ownerFaction:s.ownerFaction,...point,
+  ...(s.ultimateId?{ultimateId:s.ultimateId,ultimateKind:s.ultimateKind}:{}),
   reportSupport:s.kind==='bradleyMissile'?'bradleyMissile':'missile'};
  const protectRear=s.kind==='missile';
  if(protectRear&&!airstrikeRearClear(game,s.team,point))return false;
+ if(game.state?.ultimates?.length&&interceptAegisMissile(game,s,point,damage))return false;
  game.effect('missileExplosion',point,{...(s.ace?{aceImpact:true}:{}),radius,life:MISSILE_RULES.EFFECT_SECONDS,duration:MISSILE_RULES.EFFECT_SECONDS,team:s.team,sourceId,kind:'missile',airToGround:s.kind==='missile'});
  game.effect('cameraShake',point,{life:.55,duration:.55,strength:16,maxPixels:14,startedAt:game.time,sourceId});
  game.emit('explosion',{...point,team:s.team,support:true,kind:'missile',weapon:s.kind==='bradleyMissile'?'BradleyMissile':undefined,supportId:sourceId,projectileId:s.kind==='bradleyMissile'?s.id:undefined,radius});

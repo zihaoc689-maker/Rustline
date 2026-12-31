@@ -1,11 +1,13 @@
 import {BANNER,bannerInMist} from './banner-rules.js';
 import {bonuses,isAce} from './veterancy.js';
 import {WEAPONS} from './arsenal.js';
-import {reportProjectileContact} from './battle-report.js';
+import {trainingShot,reportProjectileContact} from './battle-report.js';
 import {spotProjectileHit} from './air-recon.js';
 import {clamp} from './catalog.js';
-import {constrainedVehicleAim,constrainedVehicleFiringAngle,groundPerspective,tankBoreGeometry,tankBoreSlot,zblCanisterBore,ztz100RoofBore,VEHICLE_AIM_RULES,VEHICLE_TRAVERSE_SPEEDS} from './vehicle-aim.js';
-import {referenceGroundBore,referenceGunSlot} from './reference-vehicle-layout.js';
+import {constrainedVehicleAim,constrainedVehicleFiringAngle,groundPerspective,tankBoreGeometry,tankBoreRoot,tankBoreSlot,zblCanisterBore,ztz100RoofBore,VEHICLE_AIM_RULES,VEHICLE_TRAVERSE_SPEEDS} from './vehicle-aim.js';
+import {referenceGroundBore,referenceGroundRoot,referenceGunSlot} from './reference-vehicle-layout.js';
+import {bulletHeightAt,quadraticRoots,rayBox,structureContact} from './structure-occlusion.js';
+export {bulletHeightAt};
 import {BATTLE_RULES,HEAVY_INFANTRY_HEIGHT_SCALE,SIMULATION_STEP_SECONDS} from './battle-rules.js';
 import {directWeaponDamageMultiplier,t90CloseDefenseTarget,t90TeamFireActive,leopardControlDurationMultiplier,VEHICLE_PASSIVE_RULES} from './faction-support.js';
 import {ZTZ100_PASSIVES,findZtz100Intercept,interceptZtz100Threat,isZtz100DefenseShell,repairZtz100FromShell,triggerZtz100ImpactSpeed} from './ztz100-passives.js';
@@ -64,7 +66,6 @@ export function armoredFiringPoint(target){
  return {target,id:target.id,x,z:(hull.minZ+hull.maxZ)/2,armorAimHeight};
 }
 
-export const bulletHeightAt=(b,distance)=>Number.isFinite(b.startH)&&Number.isFinite(b.targetH)&&b.aimDistance>0?b.startH+(b.targetH-b.startH)*clamp(distance/b.aimDistance,0,1):b.h??48;
 export const COVER_BLOCK_CHANCE=.75;
 const TRACTION_HIT_FEEDBACK_SECONDS=.9;
 const RICOCHET_EFFECT_SECONDS=.40;
@@ -192,14 +193,6 @@ export function recordWeaponShot(unit,weapon,time,interval){
 export function maximumShotSpread(unit,weapon,time){
  return weaponSpread(unit,weapon,time)*(weapon.shotgun?2+PELLET_JITTER:1)+(weapon.coneHalfAngle??0);
 }
-function rayBox(x,z,dx,dz,c){
- let lo=0,hi=Infinity;
- for(const [p,d,mn,mx] of [[x,dx,c.x-c.w/2,c.x+c.w/2],[z,dz,c.z-c.d/2,c.z+c.d/2]]){
-  if(Math.abs(d)<1e-8){if(p<mn||p>mx)return Infinity;continue;}
-  let a=(mn-p)/d,b=(mx-p)/d;if(a>b)[a,b]=[b,a];lo=Math.max(lo,a);hi=Math.min(hi,b);if(lo>hi)return Infinity;
- }
- return lo;
-}
 function rayCircle(x,z,dx,dz,u,r){
  const px=u.x-x,pz=u.z-z,along=px*dx+pz*dz,dd=px*px+pz*pz-along*along;
  // Starting inside a unit is a hit, even if its center is just behind us.
@@ -262,16 +255,6 @@ function contourAimHeight(contour,x){
   if(high-low>width){result=(low+high)/2;width=high-low;}
  }
  return result;
-}
-
-function quadraticRoots(a,b,c){
- if(Math.abs(a)<CONTOUR_EPSILON)return Math.abs(b)<CONTOUR_EPSILON?[]:[-c/b];
- const delta=b*b-4*a*c;
- if(delta<0)return [];
- if(delta===0)return [-b/(2*a)];
- // This form avoids subtracting almost equal numbers near straight flight.
- const q=-.5*(b+(b<0?-1:1)*Math.sqrt(delta));
- return [q/a,c/q];
 }
 
 function sweepContourPiece(contour,x,dx,h,linear,quadratic){
@@ -561,18 +544,54 @@ function blocksProjectile(game,cover,team,penetrating){
   &&(game.blocksBulletFor?.(cover,team)??game.blocksCoverFor(cover,team));
 }
 
+function weaponHeight(u){
+ if(Number.isFinite(u.muzzleHeight))return u.muzzleHeight;
+ const scale=u.supportRole==='heavy'&&!u.mounted?HEAVY_INFANTRY_HEIGHT_SCALE:1;
+ return (u.prone?18.9:u.crouched&&!u.moving?33.6:48.3)*scale;
+}
+
+function weaponReach(u,key){
+ return Number.isFinite(u.muzzleForward)?Math.max(0,u.muzzleForward):((MUZZLE_PIXELS[key]||62)-30)*2.1;
+}
+
+// Both AI sight queries use the same ground broad phase and vertical sweep
+// as a real shot. Leave non-weapon queries (e.g. blast shielding) in ground space.
+export function shotBlockedBy(game,from,to,dx,dz,length,c){
+ const limit=length-22,entry=rayBox(from.x,from.z,dx,dz,c);
+ if(entry>=limit)return false;
+ const actor=from.cannon??from;
+ if(!c.terrainSolid||!(c.h>0)||!actor.weapon)return true;
+ const vehicle=actor.referenceVehicle,model=vehicle?.referenceGroundModel;
+ const key=actor.mounted?'PK':actor.weapon,facing=dx<0?-1:1;
+ const root=model?referenceGroundRoot(vehicle,model,referenceGunSlot(key,vehicle),facing):
+  key==='ZBLCanister'?zblCanisterBore(actor,{dx,dz,facing}).root:
+  actor.tankBoreFaction!=null&&tankBoreSlot(key)?tankBoreRoot(actor,actor.tankBoreFaction,facing):null;
+ const startH=(actor.h??0)+(root?.h??weaponHeight(actor));
+ const steady=vehicle?.kind==='tank'||model==='BMPT'||model==='Hyena'||actor.tankBoreFaction!=null;
+ const targetH=to.armorAimHeight??armoredFiringPoint(to)?.armorAimHeight??
+  (steady?startH:to.state==='wounded'||to.target?.state==='wounded'?18:65);
+ const reach=Math.min(length,weaponReach(actor,key));
+ const ray={x:from.x,z:from.z,dx,dz,h:startH};
+ if(entry<reach&&structureContact(ray,c,game.depth,entry,Math.min(limit,reach))<limit)return true;
+ if(reach>=limit)return false;
+ Object.assign(ray,{startH,targetH,aimDistance:length-reach,distance:-reach});
+ return structureContact(ray,c,game.depth,Math.max(entry,reach),limit)<limit;
+}
+
 export function terrainLineBlocked(game,from,to,allowDemolition=false){
  const dx=to.x-from.x,dz=to.z-from.z,length=Math.hypot(dx,dz);
  if(length<=22)return false;
  return game.covers.some(c=>!(allowDemolition&&c.structureHP>0)&&blocksProjectile(game,c,from.team,true)
-  &&rayBox(from.x,from.z,dx/length,dz/length,c)<length-22);
+  &&shotBlockedBy(game,from,to,dx/length,dz/length,length,c));
 }
 export const penetratorLineBlocked=terrainLineBlocked;
 
 /** Build each round from the same swept muzzle pose as its weapon. */
+import {interceptAegisRound} from './ultimate-air.js';
 export function spawnBullets(game,u,key,aim,angle,spread){
  const w=WEAPONS[key],flame=key==='HeavyFlamethrower',count=flame?w.pelletCount:w.shotgun?5:1;
  const reportShot=game.roundStats?.recordShot(u.team,u.ownerFaction??game.faction?.(u.team),key);
+ if(game.training)trainingShot(game,u,reportShot);
  const penetrator=ABRAMS_PENETRATOR_RULES;
  const penetrating=key==='AbramsCannon'&&isAbramsPenetratorRound(u,u.shotSequence);
  const infantryFirearm=!game.usesLegacyFactions&&u.kind==='human'&&!u.supportRole&&!u.mounted&&!w.supportOnly&&!w.melee;
@@ -589,20 +608,20 @@ export function spawnBullets(game,u,key,aim,angle,spread){
  const directDamageMultiplier=directWeaponDamageMultiplier(u,game.time);
  const closeDefenseOrigin=key==='AbramsRemote'?u.t90CloseDefenseOrigin:null;
  const ignoreCoverIds=game.covers.filter(c=>game.canFireOver(u,c,aim)).map(c=>c.id),shotId=++game.id;
- const muzzleScale=u.supportRole==='heavy'&&!u.mounted?HEAVY_INFANTRY_HEIGHT_SCALE:1;
- const muzzleHeight=Number.isFinite(u.muzzleHeight)?u.muzzleHeight:(u.prone?18.9:u.crouched&&!u.moving?33.6:48.3)*muzzleScale;
+ const muzzleHeight=weaponHeight(u);
  const canister=key==='ZBLCanister';
  const pacificRoof=key==='AbramsRemote'&&u.tankBoreFaction==='wp';
  const reference=u.referenceVehicle,registered=reference&&reference.referenceGroundModel;
  const referenceSlot=registered?referenceGunSlot(key,reference):null;
- const boreSlot=registered?(referenceSlot==='coax'?'coax':'cannon'):
+ const lev=u.levSight;
+ const boreSlot=lev?'cannon':registered?(referenceSlot==='coax'?'coax':'cannon'):
   canister||pacificRoof?'cannon':u.tankBoreFaction!=null?tankBoreSlot(key):null;
  const axis=boreSlot?(Number.isFinite(aim.heading)?aim:constrainedVehicleAim(u,aim)):null;
  const tankOrigin=u;
- const bore=registered?referenceGroundBore(reference,registered,referenceSlot,axis,game.time,VEHICLE_AIM_RULES.DEPTH_SCALE):
+ const bore=lev?lev:registered?referenceGroundBore(reference,registered,referenceSlot,axis,game.time,VEHICLE_AIM_RULES.DEPTH_SCALE):
   axis?(canister?zblCanisterBore(u,axis):pacificRoof?ztz100RoofBore(u,axis):tankBoreGeometry(tankOrigin,u.tankBoreFaction,axis)):null;
  const muzzle=bore?.[boreSlot],centerAngle=axis?Math.atan2(axis.dz,axis.dx):0;
- const h=(u.h||0)+(muzzle?.h??muzzleHeight);
+ const muzzleH=(u.h||0)+(muzzle?.h??muzzleHeight);
  const manualCannon=!!(reference?.player??u.player)&&MAIN_CANNONS.has(key);
  const straightBore=!!bore&&(key==='AbramsRemote'&&(registered||pacificRoof)||key==='BMPTAutocannon'&&registered==='BMPT'||key==='BradleyHMG'&&registered==='Hyena');
  const steadyHeight=manualCannon||straightBore||(registered?reference.kind==='tank'&&referenceSlot!=='roof':bore&&!canister&&!pacificRoof);
@@ -610,7 +629,7 @@ export function spawnBullets(game,u,key,aim,angle,spread){
  // Deliberately selected armor has a target height inside its armor plate.
  const selectedArmor=aim.armorAimHeight==null&&steadyHeight?armoredFiringPoint(victim):null;
  const reticleHeight=manualCannon&&aim.aligned&&!aim.limited&&Number.isFinite(aim.cannonReticleHeight)?aim.cannonReticleHeight:undefined;
- const targetH=aim.armorAimHeight??selectedArmor?.armorAimHeight??reticleHeight??(steadyHeight?h:
+ const targetH=lev?.levTarget.h??aim.armorAimHeight??selectedArmor?.armorAimHeight??reticleHeight??(steadyHeight?muzzleH:
   aim.state==='wounded'||aim.target?.state==='wounded'?18:65);
  const spreadAngle=axis?angle-Math.atan2(aim.z-u.z,aim.x-u.x):0;
  const fanHalfAngle=spread+(flame?w.coneHalfAngle:0);
@@ -621,8 +640,8 @@ export function spawnBullets(game,u,key,aim,angle,spread){
   const pelletAngle=constrainedVehicleFiringAngle(u,(axis?centerAngle+spreadAngle:angle)+fanOffset);
   const dx=Math.cos(pelletAngle),dz=Math.sin(pelletAngle);
   const boreLength=bore?(boreSlot==='coax'?bore.coaxLength:bore.cannonLength):0;
-  const muzzleForward=registered?Math.max(boreLength,(muzzle.x-reference.x)*axis.dx+(muzzle.z-reference.z)*axis.dz):
-   pacificRoof?bore.cannonLength:bore?Math.abs((muzzle.x-tankOrigin.x)/axis.dx):Number.isFinite(u.muzzleForward)?Math.max(0,u.muzzleForward):((MUZZLE_PIXELS[key]||62)-30)*2.1;
+  const muzzleForward=lev?boreLength:registered?Math.max(boreLength,(muzzle.x-reference.x)*axis.dx+(muzzle.z-reference.z)*axis.dz):
+   pacificRoof?bore.cannonLength:bore?Math.abs((muzzle.x-tankOrigin.x)/axis.dx):weaponReach(u,key);
   // A nearby manual infantry aim may lie in front of the physical muzzle.
   // Keep at least a unit of real flight before the round reaches that aim.
   const manualDistance=u.player&&!u.mounted&&!bore&&u.kind==='human'?Math.hypot(aim.x-u.x,aim.z-u.z):Infinity;
@@ -632,7 +651,8 @@ export function spawnBullets(game,u,key,aim,angle,spread){
   const sourceX=registered?muzzle.x-travelX*idealForward:bore?tankOrigin.x:u.x;
   const sourceZ=bore?muzzle.z-travelZ*idealForward:u.z;
   const viewX=Number.isFinite(aim.viewX)?aim.viewX:undefined;
-  const clearance={x:sourceX,z:sourceZ,h,dx:travelX,dz:travelZ,viewX};
+  const clearance={x:sourceX,z:sourceZ,h:muzzleH,dx:travelX,dz:travelZ,viewX};
+  if(lev)Object.assign(clearance,{h:lev.root.h,startH:lev.root.h,targetH:muzzleH,aimDistance:idealForward,distance:0});
   const clearanceEndX=sourceX+travelX*(idealForward+1),clearanceLeft=Math.min(sourceX,clearanceEndX),clearanceRight=Math.max(sourceX,clearanceEndX);
   const relativeX=viewX===undefined?0:Math.max(Math.abs(clearanceLeft-viewX),Math.abs(clearanceRight-viewX));
   const perspectiveRatio=MAX_PERSPECTIVE/MIN_PERSPECTIVE;
@@ -645,7 +665,8 @@ export function spawnBullets(game,u,key,aim,angle,spread){
   for(const c of game.covers){
    if(Math.abs(c.x-sourceX)>forward+1+c.w/2||Math.abs(c.z-sourceZ)>forward+1+c.d/2)continue;
    if(blocksProjectile(game,c,u.team,penetrating)&&!ignoreCoverIds.includes(c.id)){
-    forward=Math.min(forward,Math.max(0,rayBox(sourceX,sourceZ,travelX,travelZ,c)-1));
+    const entry=rayBox(sourceX,sourceZ,travelX,travelZ,c);
+    forward=Math.min(forward,Math.max(0,structureContact(clearance,c,game.depth,entry,forward+1)-1));
    }
   }
   for(const e of game.combatants?.()||game.units){
@@ -657,12 +678,13 @@ export function spawnBullets(game,u,key,aim,angle,spread){
    if(e.kind==='monster'&&(e.x<clearanceLeft-monsterClearanceReach||e.x>clearanceRight+monsterClearanceReach))continue;
    const volumes=isArmoredVehicle(e)?collisionVolumes(e,game.depth):silhouetteHitShape(game,e);
    if(aboveBulletReach(e,volumes))continue;
-   if(straightBore&&key==='AbramsRemote'&&e===victim)roofTargetVolumes=volumes;
+   if((lev||straightBore&&key==='AbramsRemote')&&e===victim)roofTargetVolumes=volumes;
    const reach=forward+1+e.radius+collisionPadding;
    if(!volumes?.length&&!volumes?.infantry&&(Math.abs(e.x-sourceX)>reach||Math.abs(e.z-sourceZ)>reach))continue;
    forward=Math.min(forward,Math.max(0,rayTarget(clearance,e,collisionPadding,volumes,forward+1)-1));
   }
   const clipped=forward<idealForward;
+  const h=lev&&clipped?bulletHeightAt(clearance,forward):muzzleH;
   const x=bore&&!clipped?muzzle.x:sourceX+travelX*forward,z=bore&&!clipped?muzzle.z:sourceZ+travelZ*forward;
   const distanceFromAimOrigin=bore?Math.hypot(aim.x-bore.root.x,aim.z-bore.root.z)+idealForward-boreLength:Math.hypot(aim.x-u.x,aim.z-u.z);
   const aimDistance=Math.max(1,distanceFromAimOrigin-forward);
@@ -670,8 +692,9 @@ export function spawnBullets(game,u,key,aim,angle,spread){
   const radius=u.explosiveRadius??w.explosiveRadius;
   const blastRadius=!penetrating&&Number.isFinite(radius)?Math.max(0,radius):0;
   const tankBore=bore?{root:bore.root,cannon:bore.cannon,axis:{dx:axis.dx,dz:axis.dz},muzzle,origin:{x,z,h},clipped,
+   ...(lev?{referenceVehicle:'Leviathan',levTarget:lev.levTarget,levFraction:lev.levFraction,cannonLength:lev.cannonLength}:{}),
    sharedPacific:canister||u.tankBoreFaction==='wp',...(straightBore?{straight:true}:{}),...(registered?{referenceVehicle:registered,recoil:bore.slide}:{})}:null;
-  const bullet={id:++game.id,shotId,unitId:u.id,team:u.team,ownerFaction:u.ownerFaction,weapon:key,x,z,h,startH:h,targetH,aimDistance,prevX:x,prevZ:z,prevH:h,originX:x,originZ:z,dx,dz,speed,distance:0,range:blastRadius?Math.min(range,aimDistance):range,damage:damage/count,pellet:count>1,pelletIndex:i,knockback,blastRadius,visual:canister||blastRadius||penetrating?'cannon':['BradleyHMG','AbramsCoax','AbramsRemote'].includes(key)?'hmg':undefined,ignoreCoverIds,passedCoverIds:[],trail:[{x,z,h}],age:0,...(isVehicleGun(key)?{muzzleClipped:clipped,sourceVehicleId:u.supportVehicleId}:{}),...(tankBore?{tankBore}:{}),...(tracerStyle?{tracerStyle}:{}),...(penetrating?{penetrating:true,hitUnitIds:[]}:{}),...(u.armorTractionDebuff?{armorTractionDebuff:true}:{}),...(w.armoredDamageMultiplier?{armoredDamageMultiplier:w.armoredDamageMultiplier}:{}),...(u.t90TeamFire?{t90TeamFire:true}:{}),
+  const bullet={id:++game.id,shotId,unitId:u.id,...(u.ultimateId?{ultimateId:u.ultimateId,ultimateKind:u.ultimateKind}:{}),team:u.team,ownerFaction:u.ownerFaction,weapon:key,x,z,h,startH:h,targetH,aimDistance,prevX:x,prevZ:z,prevH:h,originX:x,originZ:z,dx,dz,speed,distance:0,range:blastRadius?Math.min(range,aimDistance):range,damage:damage/count,pellet:count>1,pelletIndex:i,knockback,blastRadius,visual:canister||blastRadius||penetrating?'cannon':['BradleyHMG','AbramsCoax','AbramsRemote'].includes(key)?'hmg':undefined,ignoreCoverIds,passedCoverIds:[],trail:[{x,z,h}],age:0,...(isVehicleGun(key)?{muzzleClipped:clipped,sourceVehicleId:u.supportVehicleId}:{}),...(tankBore?{tankBore}:{}),...(tracerStyle?{tracerStyle}:{}),...(penetrating?{penetrating:true,hitUnitIds:[]}:{}),...(u.armorTractionDebuff?{armorTractionDebuff:true}:{}),...(w.armoredDamageMultiplier?{armoredDamageMultiplier:w.armoredDamageMultiplier}:{}),...(u.t90TeamFire?{t90TeamFire:true}:{}),
    ...(isAce(u)?{ace:true}:{}),...(manualCannon?{manualCannon:true}:{}),...(viewX!==undefined?{viewX}:{}),
    ...(canister?{canisterShell:{count:w.pelletCount,halfAngle:w.coneHalfAngle,burstDistance:Math.min(w.burstDistance,range)}}:{}),
    ...(w.armoredDirectDamageMultiplier?{armoredDirectDamageMultiplier:w.armoredDirectDamageMultiplier}:{}),
@@ -684,7 +707,8 @@ export function spawnBullets(game,u,key,aim,angle,spread){
    const distance=rayTarget(bullet,victim,0,roofTargetVolumes,bullet.range,bullet.speed*SIMULATION_STEP_SECONDS);
    if(distance>1e-6&&distance<=bullet.range){
     const point={x:x+dx*distance,z:z+dz*distance,h:bulletHeightAt(bullet,distance)};
-    bullet.roofArmorContact={...visibleArmorBulletContact(game,victim,point,roofTargetVolumes),distance};
+    if(lev)bullet.levArmor=levArmorSnapshot(victim,roofTargetVolumes,distance);
+    else bullet.roofArmorContact={...visibleArmorBulletContact(game,victim,point,roofTargetVolumes),distance};
    }
   }
   if(reportShot)bullet.reportShot=reportShot;
@@ -775,7 +799,8 @@ function projectileCoverContacts(game,b,length){
  for(const c of game.projectileObstacles?.(b,length)??game.covers){
   if(Math.abs(c.x-b.x)>length+c.w/2||Math.abs(c.z-b.z)>length+c.d/2)continue;
   if(!blocksProjectile(game,c,b.team,b.penetrating)||b.ignoreCoverIds.includes(c.id)||passed.includes(c.id))continue;
-  const d=rayBox(b.x,b.z,b.dx,b.dz,c);
+  const entry=rayBox(b.x,b.z,b.dx,b.dz,c);
+  const d=structureContact(b,c,game.depth,entry,length);
   if(d<=length)contacts.push({c,d});
  }
  return contacts;
@@ -811,8 +836,13 @@ function burstCanister(game,shell,cover){
  });
 }
 
+// Contours are immutable for this pose. Keep the shallow coordinate snapshot
+// only, never a live target reference on a fading trace or lingering blast.
+function levArmorSnapshot(target,volumes,distance){
+ return {z:target.z,distance,contours:volumes.map(v=>v.contour)};
+}
 function projectileAttacker(game,b){
- return game.units.find(u=>u.id===b.unitId)??game.remains?.find(u=>u.id===b.unitId)??{id:b.unitId,supportVehicleId:b.sourceVehicleId,team:b.team,ownerFaction:b.ownerFaction,x:b.originX,z:b.originZ};
+ return game.units.find(u=>u.id===b.unitId)??game.remains?.find(u=>u.id===b.unitId)??{id:b.unitId,...(b.ultimateId?{ultimateId:b.ultimateId,ultimateKind:b.ultimateKind}:{}),supportVehicleId:b.sourceVehicleId,team:b.team,ownerFaction:b.ownerFaction,x:b.originX,z:b.originZ};
 }
 
 function addImpactTrace(game,b,traceLength,travel,visibleArmorContact){
@@ -1032,6 +1062,7 @@ export function updateBullets(game,dt){
   const b=game.bullets[i],elapsed=fragmentSteps?.get(b)??dt;
   const splitAt=b.canisterShell?.burstDistance??Infinity;
   const length=Math.min(b.speed*elapsed,Math.max(0,Math.min(b.range,splitAt)-b.distance));
+  if(game.state?.ultimates?.length&&interceptAegisRound(game,b,length)){game.bullets.splice(i,1);continue;}
   const traceLength=b.canisterShell?125:b.canisterFragment?ZBL_FRAGMENT_TRAIL.LENGTH:
    b.penetrating?ABRAMS_PENETRATOR_TRAIL.LENGTH:b.leopardCriticalShot?LEOPARD_CRITICAL_TRAIL.LENGTH:
    EUROPEAN_CANNON_WAKES[b.tracerStyle]?.LENGTH??IMPACT_TRACER_LENGTH[b.weapon];
@@ -1119,6 +1150,11 @@ export function updateBullets(game,dt){
   if(!hit&&!cover&&!expired)continue;
   attacker??=projectileAttacker(game,b);
   let visibleArmorContact;
+  if(b.tankBore?.levTarget){
+   const armor=volumes.get(hit);
+   if(armor?.length)b.levArmor=levArmorSnapshot(hit,armor,b.distance);
+   else delete b.levArmor;
+  }
   if(b.blastRadius&&(hit||cover||expired)){
    // The BMPT's tracer and blast share the swept endpoint, including airbursts.
    if(b.weapon!=='BMPTAutocannon')visibleArmorContact=visibleArmorBulletContact(game,hit,b,volumes.get(hit));

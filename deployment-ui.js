@@ -5,6 +5,7 @@ import {drawBreachPoster} from './breakthrough-art.js';
 import {FACTIONS} from './factions.js';
 import {renderPromotionGuide} from './veterancy-ui.js';
 import {AIR_RECON} from './air-recon.js';
+import {showUltimateGuide} from './ultimate-ui.js';
 import {sample,WEATHER,ARMOR_PHASES} from './operations.js';
 import {ROLES} from './squad-roles.js';
 import {drawChartBase} from './tactical-map.js';
@@ -332,6 +333,7 @@ export function setupGuide(controls=s=>s){
   if(key==='breakthrough')breachGuideMap(box);
   if(key==='ranks'){renderPromotionGuide(box);return;}
   if(key==='banner'){bannerGuide(box);return;}
+  if(key==='ultimate'){showUltimateGuide(box,posterAssets,controls);return;}
   for(const [name,body]of text[key]){
    const item=document.createElement('div'),head=document.createElement('b'),line=document.createElement('p');
    const format=['basics','orders','records'].includes(key)||key==='breakthrough'&&body.includes('按住 F')?controls:s=>s;

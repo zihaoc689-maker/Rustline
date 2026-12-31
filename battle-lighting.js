@@ -1,9 +1,11 @@
 // Local light is collected from *drawn* objects, using their final screen
 // coordinates. The climate veil goes below the emission, the sights above it.
 import {REFERENCE_GROUND_SPRITES} from './reference-vehicle-layout.js';
+import {bannerVehicleSize} from './banner-vehicles.js';
 import {PACIFIC_CANNON_SPRITES} from './vehicle-aim.js';
 import {skyFrame} from './scene-weather.js';
 import {lightGain} from './light-settings.js';
+import {LEV_LAYOUT,levHeight} from './leviathan-layout.js';
 import {TRANSPORT_LAYOUT,TRANSPORT_HEIGHT,TRANSPORT_WIDTH,TRANSPORT_SCALE} from './transport-art.js';
 
 const clamp=x=>Math.min(1,Math.max(0,x));
@@ -56,6 +58,10 @@ const lensPixels={
 
 export function headlampAnchor(r,v,model){
  const p=r.project(v.x,v.z),s=p.scale;
+ if(model==='Leviathan'){
+  const facing=v.direction||(v.team?-1:1);
+  return {x:p.x+facing*(LEV_LAYOUT.originX-LEV_LAYOUT.lamp[0])*LEV_LAYOUT.scale*s,y:p.y-levHeight(LEV_LAYOUT.lamp[1])*s,ground:p.y,scale:s,facing,originX:p.x};
+ }
  const sprite=REFERENCE_GROUND_SPRITES[model]??PACIFIC_CANNON_SPRITES[model];
  const facing=sprite?v.direction||(v.team?-1:1):(v.team?-1:1);
  if(!sprite){
@@ -68,7 +74,7 @@ export function headlampAnchor(r,v,model){
  const [sx,sy]=lensPixels[model];
  const pacific=!!PACIFIC_CANNON_SPRITES[model];
  const anchorX=pacific?r.snap(p.x):p.x,anchorY=pacific?r.snap(p.y):p.y;
- const pivotY=p.y-(pacific?48:46)*s,tilt=v.bodyMotion?.tilt||0;
+ const pivotY=p.y-(pacific?48:46*bannerVehicleSize(model))*s,tilt=v.bodyMotion?.tilt||0;
  const dx=anchorX-p.x+(sprite.origin[0]-sx)*sprite.scale*s*facing;
  const dy=anchorY-pivotY+(sy-sprite.origin[1])*sprite.scale*s;
  return {

@@ -5,6 +5,7 @@ import {airCannonCover,airstrikeRearClear,damageAirstrikeCover} from './fortific
 import {emitMissileSmoke,WZ10_ROCKET_SMOKE_RULES,WZ10_HEAVY_MISSILE_SMOKE_RULES} from './missile-smoke.js';
 import {arcadeMissileArc,arcadeMissileArrival,arcadeMissilePace} from './missile-support.js';
 import {sweepZtz100Missile} from './ztz100-passives.js';
+import {sweepAegisMissile,interceptAegisMissile} from './ultimate-air-defense.js';
 
 export const WZ10_PATTERN='wz10-cover';
 export const WZ10_ROCKET_RACKS=Object.freeze(['left','right']);
@@ -255,6 +256,7 @@ function impact(game,s,p,point={x:p.targetX,z:p.targetZ,h:0}){
  const attacker={id:p.unitId??s.planes[0].id,team:s.team,ownerFaction:s.ownerFaction,...point,reportSupport:'wz10'};
  const radius=cannon?rules.CANNON_RADIUS:heavy?rules.HEAVY_MISSILE_RADIUS:rules.ROCKET_RADIUS;
  const blastDamage=heavy?rules.HEAVY_MISSILE_DAMAGE:rules.ROCKET_DAMAGE;
+ if(!cannon&&interceptAegisMissile(game,p,point,blastDamage)){p.intercepted=true;return;}
  const armoredDamage=heavy?rules.HEAVY_MISSILE_ARMOR_MULTIPLIER:rules.ARMOR_ROCKET_MULTIPLIER;
  s.impacts++;
  if(!airstrikeRearClear(game,s.team,point))return;
@@ -331,7 +333,8 @@ function advanceHeavyMissile(game,s,p,targets,span,frameOffset){
  const arrived=arcadeMissileArrival(previous,end,destination,arc,fuseRadius);
  const elapsed=arrived?.elapsed??available,{x,z,h,dx,dz,dh,speed}=arrived?.point??end;
  Object.assign(p,{prevX:previous.x,prevZ:previous.z,prevH:previous.h,x,z,h,dx,dz,dh,age:startAge+elapsed,distance:p.distance+arc.distanceAt(elapsed),flightSpeed:speed});
- const hit=sweepZtz100Missile(game,p,previous,p,destination,rules.HEAVY_MISSILE_RADIUS,tank=>airstrikeRearClear(game,s.team,tank));
+ const hit=sweepAegisMissile(game,p,previous,p,rules.HEAVY_MISSILE_DAMAGE)??
+  sweepZtz100Missile(game,p,previous,p,destination,rules.HEAVY_MISSILE_RADIUS,tank=>airstrikeRearClear(game,s.team,tank));
  const smokeEnd=hit?startAge+arc.elapsedAt(Math.hypot(hit.x-previous.x,hit.z-previous.z,hit.h-previous.h)/
   Math.max(epsilon,Math.hypot(x-previous.x,z-previous.z,h-previous.h)),elapsed):p.age;
  emitMissileSmoke(game,p,(_,sample)=>{
@@ -381,7 +384,8 @@ function wz10ExhaustPose(projectile,age){
 function advanceRocketSmoke(game,s,p,dt){
  const from={x:p.prevX,z:p.prevZ,h:p.prevH},point={x:p.targetX,z:p.targetZ,h:0};
  const rules=WZ10_ROCKET_SMOKE_RULES,radius=WZ10_RULES.ROCKET_RADIUS;
- const intercepted=sweepZtz100Missile(game,p,from,p,point,radius,tank=>insideAirstrike(s,tank)&&airstrikeRearClear(game,s.team,tank));
+ const intercepted=sweepAegisMissile(game,p,from,p,WZ10_RULES.ROCKET_DAMAGE)??
+  sweepZtz100Missile(game,p,from,p,point,radius,tank=>insideAirstrike(s,tank)&&airstrikeRearClear(game,s.team,tank));
  const span=Math.hypot(p.x-from.x,p.z-from.z,p.h-from.h);
  const endAge=Math.min(p.age,p.flightSeconds),startAge=clamp(p.age-dt,0,p.flightSeconds);
  const flightEnd=intercepted&&span>0?endAge-(endAge-startAge)*

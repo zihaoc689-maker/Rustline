@@ -139,7 +139,7 @@ module.exports=async function verifyLogisticsAndSignals(win,folder){
   return prefs.formations?.['ArmorConflict/Europe']?.automaticLogistics?.rush===false&&
    prefs.matchConfig?.mode==='Monster'&&prefs.matchConfig?.automaticLogistics?.rush!==false;
  });
- logistics.noErrors=await run(()=>!__errors.length&&/v(?:2\.9[3456789]|3\.(?:0[0123456789]|1[0123456]))\b/.test(document.title));
+ logistics.noErrors=await run(()=>!__errors.length&&/v(?:2\.9[3456789]|3\.(?:0[0123456789]|1[0123456]|20|21))\b/.test(document.title));
  const matches=[['opening','menu'],['win','victory'],['restart','menu'],['loss','defeat'],['neutral','ceasefire']];
  report.ok=!!report.ok&&Object.values(logistics).every(v=>v===true||v&&typeof v==='object'&&Object.values(v).every(Boolean))&&
   matches.every(([k,name])=>signals[k].playing===name&&signals[k].duration>2&&signals[k].level<.5&&signals[k].loaded>=54&&

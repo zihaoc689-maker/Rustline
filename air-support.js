@@ -4,6 +4,7 @@ import {airCannonCover,airstrikeRearClear,damageAirstrikeCover} from './fortific
 import {SU25_PATTERN,supportFaction} from './faction-support.js';
 import {TYPHOON_PATTERN,TYPHOON_RULES,prepareTyphoonClusters,updateTyphoonClusters} from './typhoon-cluster.js';
 import {sweepZtz100Missile} from './ztz100-passives.js';
+import {sweepAegisMissile,interceptAegisMissile} from './ultimate-air-defense.js';
 import {REFERENCE_AIRCRAFT,referenceAircraftPoint} from './reference-aircraft-layout.js';
 import {monsterSpritePose} from './monster-silhouette.js';
 
@@ -208,6 +209,7 @@ function monsterImpactFromAbove(game,unit,point,fallbackRadius){
 }
 
 function impact(game,s,p){
+ if(p.kind==='rocket'&&interceptAegisMissile(game,p,{x:p.targetX,z:p.targetZ},p.damage))return;
  const point={x:p.targetX,z:p.targetZ,h:0},attacker={id:p.planeId,team:s.team,ownerFaction:s.ownerFaction,x:point.x,z:point.z,
   reportSupport:s.attackPattern===SU25_PATTERN?'su25':'a10'};s.impacts++;
  if(!airstrikeRearClear(game,s.team,point))return;
@@ -277,10 +279,13 @@ export function updateAirstrike(game,s,dt){
  for(let i=s.projectiles.length-1;i>=0;i--){
   const p=s.projectiles[i];p.prevX=p.x;p.prevZ=p.z;p.prevH=p.h;p.age=Math.max(0,s.age-p.bornAt);const t=clamp(p.age/p.flightSeconds,0,1);
   p.x=p.originX+(p.targetX-p.originX)*t;p.z=p.originZ+(p.targetZ-p.originZ)*t;p.h=p.originH*(1-t);
-  if(p.kind==='rocket'&&sweepZtz100Missile(game,p,{x:p.prevX,z:p.prevZ,h:p.prevH},p,
-   {x:p.targetX,z:p.targetZ,h:0},p.radius,tank=>insideAirstrike(s,tank)&&airstrikeRearClear(game,s.team,tank))){
-   s.projectiles.splice(i,1);
-   continue;
+  if(p.kind==='rocket'){
+   const from={x:p.prevX,z:p.prevZ,h:p.prevH};
+   if(sweepAegisMissile(game,p,from,p,p.damage)??sweepZtz100Missile(game,p,from,p,
+    {x:p.targetX,z:p.targetZ,h:0},p.radius,tank=>insideAirstrike(s,tank)&&airstrikeRearClear(game,s.team,tank))){
+    s.projectiles.splice(i,1);
+    continue;
+   }
   }
   p.trail.push({x:p.x,z:p.z,h:p.h});if(p.trail.length>6)p.trail.shift();
   if(t>=1){arrived.push(p);s.projectiles.splice(i,1);}
